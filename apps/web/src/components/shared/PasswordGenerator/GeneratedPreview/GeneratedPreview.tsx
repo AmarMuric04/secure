@@ -1,4 +1,4 @@
-import { ArrowDownToLine, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
@@ -8,8 +8,8 @@ import { EASE_OUT } from "@/lib/motion";
 const GeneratedPreview: React.FC<{
 	value: string | null;
 	onRegenerate: () => void;
-	onUse: () => void;
-}> = ({ value, onRegenerate, onUse }) => {
+	action: React.ReactNode;
+}> = ({ value, onRegenerate, action }) => {
 	const [spinCount, setSpinCount] = useState(0);
 
 	const handleRegenerate = () => {
@@ -47,15 +47,7 @@ const GeneratedPreview: React.FC<{
 					Regenerate
 				</Button>
 
-				<Button
-					type="button"
-					size="sm"
-					disabled={!value}
-					onClick={onUse}
-				>
-					<ArrowDownToLine />
-					Use password
-				</Button>
+				{action}
 			</div>
 		</div>
 	);
