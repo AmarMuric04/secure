@@ -44,9 +44,9 @@ const readGenerated = ({
 	}
 };
 
-const PasswordGenerator: React.FC<{ onGenerate: (value: string) => void }> = ({
-	onGenerate,
-}) => {
+const PasswordGenerator: React.FC<{
+	renderAction: (value: string | null) => React.ReactNode;
+}> = ({ renderAction }) => {
 	const [mode, setMode] = useState<(typeof MODES)[number]["value"]>(
 		MODES[0].value,
 	);
@@ -101,12 +101,6 @@ const PasswordGenerator: React.FC<{ onGenerate: (value: string) => void }> = ({
 		setPreview(readGenerated({ mode, passwordOptions, passphraseOptions }));
 	};
 
-	const handleUse = () => {
-		if (preview) {
-			onGenerate(preview);
-		}
-	};
-
 	return (
 		<div className="flex flex-col gap-4">
 			<div
@@ -147,7 +141,7 @@ const PasswordGenerator: React.FC<{ onGenerate: (value: string) => void }> = ({
 			<GeneratedPreview
 				value={preview}
 				onRegenerate={handleRegenerate}
-				onUse={handleUse}
+				action={renderAction(preview)}
 			/>
 
 			<AnimatePresence mode="wait" initial={false}>

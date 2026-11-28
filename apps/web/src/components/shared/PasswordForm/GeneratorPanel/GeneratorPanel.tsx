@@ -1,4 +1,4 @@
-import { Dices, X } from "lucide-react";
+import { ArrowDownToLine, Dices, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { PasswordGenerator } from "@/components/shared/PasswordGenerator";
@@ -10,6 +10,18 @@ const GeneratorPanel: React.FC<{
 	onGenerate: (value: string) => void;
 	onClose: () => void;
 }> = ({ isOpen, onGenerate, onClose }) => {
+	const renderUseButton = (value: string | null) => (
+		<Button
+			type="button"
+			size="sm"
+			disabled={!value}
+			onClick={() => value && onGenerate(value)}
+		>
+			<ArrowDownToLine />
+			Use password
+		</Button>
+	);
+
 	return (
 		<AnimatePresence initial={false}>
 			{isOpen && (
@@ -37,7 +49,7 @@ const GeneratorPanel: React.FC<{
 								<X />
 							</Button>
 						</div>
-						<PasswordGenerator onGenerate={onGenerate} />
+						<PasswordGenerator renderAction={renderUseButton} />
 					</div>
 				</motion.section>
 			)}
