@@ -26,8 +26,16 @@ const VaultListPanel: React.FC<{
 	categoryId: string | null;
 	isFavoritesOnly: boolean;
 	selectedId: string | null;
+	hasKeyboardShortcuts: boolean;
 	headerActions: React.ReactNode;
-}> = ({ vault, categoryId, isFavoritesOnly, selectedId, headerActions }) => {
+}> = ({
+	vault,
+	categoryId,
+	isFavoritesOnly,
+	selectedId,
+	hasKeyboardShortcuts,
+	headerActions,
+}) => {
 	const navigate = useNavigate();
 	const { data: user } = secure.auth.useSession();
 
@@ -58,6 +66,10 @@ const VaultListPanel: React.FC<{
 	);
 
 	useEffect(() => {
+		if (!hasKeyboardShortcuts) {
+			return;
+		}
+
 		const handleKeyDown = (event: KeyboardEvent) => {
 			const isTyping =
 				event.target instanceof Element &&
@@ -101,7 +113,7 @@ const VaultListPanel: React.FC<{
 		window.addEventListener("keydown", handleKeyDown);
 
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [entries, selectedId]);
+	}, [entries, selectedId, hasKeyboardShortcuts]);
 
 	const handleSortChange = (field: (typeof VAULT_SORT_FIELDS)[number]) => {
 		setSort(toggleVaultSort({ current: sort, field }));

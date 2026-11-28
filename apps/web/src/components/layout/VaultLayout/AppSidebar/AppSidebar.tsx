@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, type useLocation } from "@tanstack/react-router";
 import {
 	buildSecurityReport,
 	listFavoriteEntries,
@@ -26,10 +26,10 @@ import { AutoLockCard } from "./AutoLockCard";
 import { CategoryNavGroup } from "./CategoryNavGroup";
 import { SidebarNavItem } from "./SidebarNavItem";
 
-const AppSidebar: React.FC<{ lockAtRef: React.RefObject<number> }> = ({
-	lockAtRef,
-}) => {
-	const { pathname, search } = useLocation();
+const AppSidebar: React.FC<{
+	lockAtRef: React.RefObject<number>;
+	location: Pick<ReturnType<typeof useLocation>, "pathname" | "search">;
+}> = ({ lockAtRef, location: { pathname, search } }) => {
 	const { state } = useSidebar();
 	const vault = secure.vault.useVault({ includeDeleted: false });
 	const audit = secure.vault.useVaultAudit();

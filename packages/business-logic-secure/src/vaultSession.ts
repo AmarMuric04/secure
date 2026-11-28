@@ -71,6 +71,7 @@ const useVaultGeneration = () =>
 export {
 	closeVault,
 	deferUnlock,
+	getVaultGeneration,
 	getVaultKey,
 	openVault,
 	runDeferredUnlock,
