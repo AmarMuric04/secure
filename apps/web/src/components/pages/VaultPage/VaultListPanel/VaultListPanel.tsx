@@ -129,7 +129,7 @@ const VaultListPanel: React.FC<{
 					{!vault.isPending && (
 						<AnimatedCount
 							value={entries.length}
-							className="text-subtle"
+							className="animate-reveal text-subtle"
 						/>
 					)}
 					<span className="ml-auto flex items-center gap-1">
