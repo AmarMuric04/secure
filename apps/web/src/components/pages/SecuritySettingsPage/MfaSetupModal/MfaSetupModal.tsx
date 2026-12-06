@@ -5,7 +5,8 @@ import { useState } from "react";
 import { CodeInput } from "@/components/shared/CodeInput";
 import { CopyButton } from "@/components/shared/CopyButton";
 import { FormError } from "@/components/shared/FormError";
-import { Button, Modal, Spinner } from "@/components/ui";
+import { PendingState } from "@/components/shared/PendingState";
+import { Button, Modal, Skeleton } from "@/components/ui";
 
 const MfaSetupForm: React.FC<{
 	onCancel: () => void;
@@ -32,14 +33,6 @@ const MfaSetupForm: React.FC<{
 		);
 	};
 
-	if (mfaSetup.isPending) {
-		return (
-			<div className="flex h-64 items-center justify-center">
-				<Spinner />
-			</div>
-		);
-	}
-
 	if (mfaSetup.isError) {
 		return (
 			<div className="space-y-4">
@@ -56,14 +49,22 @@ const MfaSetupForm: React.FC<{
 		);
 	}
 
-	const { secret, otpauthUrl } = mfaSetup.data;
-
 	return (
 		<form className="space-y-5" onSubmit={handleSubmit}>
 			<div className="flex flex-col items-center gap-4 rounded-xl bg-muted p-5 ring-1 ring-border">
-				<div className="rounded-lg bg-white p-3 ring-1 ring-border">
-					<QRCodeSVG value={otpauthUrl} size={168} level="M" />
-				</div>
+				{mfaSetup.data ? (
+					<div className="animate-reveal rounded-lg bg-white p-3 ring-1 ring-border">
+						<QRCodeSVG
+							value={mfaSetup.data.otpauthUrl}
+							size={168}
+							level="M"
+						/>
+					</div>
+				) : (
+					<PendingState label="Preparing QR code">
+						<Skeleton className="size-48 rounded-lg" />
+					</PendingState>
+				)}
 				<p className="text-center text-[13px] text-muted-foreground">
 					Scan with Google Authenticator, Authy or a similar app
 				</p>
@@ -74,10 +75,23 @@ const MfaSetupForm: React.FC<{
 					Cannot scan? Enter this key instead
 				</p>
 				<div className="flex items-center gap-1 rounded-lg bg-card py-1 pr-1 pl-3 ring-1 ring-input ring-inset">
-					<code className="min-w-0 flex-1 font-mono text-[13px] break-all">
-						{secret}
-					</code>
-					<CopyButton value={secret} label="Secret" />
+					{mfaSetup.data ? (
+						<code className="min-w-0 flex-1 animate-reveal font-mono text-[13px] break-all">
+							{mfaSetup.data.secret}
+						</code>
+					) : (
+						<PendingState
+							label="Preparing setup key"
+							className="flex h-[1lh] min-w-0 flex-1 items-center text-[13px]"
+						>
+							<Skeleton className="h-3 w-62 max-w-full" />
+						</PendingState>
+					)}
+					<CopyButton
+						value={mfaSetup.data?.secret ?? ""}
+						label="Secret"
+						disabled={!mfaSetup.data}
+					/>
 				</div>
 			</div>
 
@@ -105,7 +119,7 @@ const MfaSetupForm: React.FC<{
 				</Button>
 				<Button
 					type="submit"
-					disabled={code.length !== 6}
+					disabled={!mfaSetup.data || code.length !== 6}
 					isLoading={enableMfa.isPending}
 				>
 					Verify and turn on

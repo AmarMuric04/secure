@@ -41,21 +41,18 @@ const VaultPreferences: React.FC<{
 		ReturnType<typeof secure.auth.useSession>["data"]
 	>["settings"];
 }> = ({ settings }) => {
-	const updateProfile = secure.user.useUpdateProfile();
 	const { addToast } = useToast();
+	const updateProfile = secure.user.useUpdateProfile({
+		onError: (error) =>
+			addToast({
+				type: "error",
+				title: "Preferences not saved",
+				message: error.message,
+			}),
+	});
 
 	const handleSave = (changes: Partial<typeof settings>) => {
-		updateProfile.mutate(
-			{ settings: changes },
-			{
-				onError: (error) =>
-					addToast({
-						type: "error",
-						title: "Preferences not saved",
-						message: error.message,
-					}),
-			},
-		);
+		updateProfile.mutate({ settings: changes });
 	};
 
 	const handleSortChange = (value: string) => {
@@ -77,7 +74,6 @@ const VaultPreferences: React.FC<{
 					description="Lock the vault after this much inactivity"
 					value={String(settings.autoLockMinutes)}
 					options={AUTO_LOCK_OPTIONS}
-					isDisabled={updateProfile.isPending}
 					onChange={(value) =>
 						handleSave({ autoLockMinutes: Number(value) })
 					}
@@ -87,7 +83,6 @@ const VaultPreferences: React.FC<{
 					description="Wipe copied secrets after this long"
 					value={String(settings.clearClipboardSeconds)}
 					options={CLEAR_CLIPBOARD_OPTIONS}
-					isDisabled={updateProfile.isPending}
 					onChange={(value) =>
 						handleSave({ clearClipboardSeconds: Number(value) })
 					}
@@ -97,7 +92,6 @@ const VaultPreferences: React.FC<{
 					description="Flag passwords that have not been changed for this long"
 					value={String(settings.passwordMaxAgeDays)}
 					options={MAX_AGE_OPTIONS}
-					isDisabled={updateProfile.isPending}
 					onChange={(value) =>
 						handleSave({ passwordMaxAgeDays: Number(value) })
 					}
@@ -113,14 +107,12 @@ const VaultPreferences: React.FC<{
 					description="Order of entries in your vault list"
 					value={settings.defaultSort}
 					options={SORT_OPTIONS}
-					isDisabled={updateProfile.isPending}
 					onChange={handleSortChange}
 				/>
 				<PreferenceSwitch
 					label="Password strength"
 					description="Show strength bars next to your passwords"
 					isChecked={settings.showPasswordStrength}
-					isDisabled={updateProfile.isPending}
 					onChange={(isChecked) =>
 						handleSave({ showPasswordStrength: isChecked })
 					}
@@ -129,7 +121,6 @@ const VaultPreferences: React.FC<{
 					label="Website icons"
 					description="Fetched from Google, which then sees the sites you have saved"
 					isChecked={settings.showFavicons}
-					isDisabled={updateProfile.isPending}
 					onChange={(isChecked) =>
 						handleSave({ showFavicons: isChecked })
 					}

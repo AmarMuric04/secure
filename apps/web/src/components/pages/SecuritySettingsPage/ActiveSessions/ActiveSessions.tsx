@@ -1,10 +1,17 @@
 import { secure } from "business-logic-secure";
 
+import { PendingState } from "@/components/shared/PendingState";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { SettingsSection } from "@/components/shared/SettingsSection";
-import { Button, Skeleton, useToast } from "@/components/ui";
+import { Button, useToast } from "@/components/ui";
 
 import { SessionRow } from "./SessionRow";
+import { SessionRowSkeleton } from "./SessionRowSkeleton";
+
+const TITLE = "Signed-in devices";
+
+const DESCRIPTION =
+	"Where your account is signed in. Signing a device out ends its session right away.";
 
 const ActiveSessions: React.FC = () => {
 	const sessions = secure.auth.useActiveSessions();
@@ -39,17 +46,6 @@ const ActiveSessions: React.FC = () => {
 		});
 	};
 
-	if (sessions.isPending) {
-		return (
-			<SettingsSection title="Signed-in devices">
-				<div className="space-y-3 py-4">
-					<Skeleton className="h-9 w-full" />
-					<Skeleton className="h-9 w-full" />
-				</div>
-			</SettingsSection>
-		);
-	}
-
 	if (sessions.isError) {
 		return (
 			<QueryErrorState
@@ -60,32 +56,50 @@ const ActiveSessions: React.FC = () => {
 		);
 	}
 
+	if (sessions.isPending) {
+		return (
+			<SettingsSection title={TITLE} description={DESCRIPTION}>
+				<PendingState label="Loading signed-in devices">
+					<SessionRowSkeleton />
+				</PendingState>
+			</SettingsSection>
+		);
+	}
+
 	return (
 		<SettingsSection
-			title="Signed-in devices"
-			description="Where your account is signed in. Signing a device out ends its session right away."
+			title={TITLE}
+			description={DESCRIPTION}
 			footer={
 				otherCount > 0 && (
-					<Button
-						variant="outline"
-						size="sm"
-						isLoading={revokeOtherSessions.isPending}
-						disabled={isRevoking}
-						onClick={handleRevokeOthers}
-					>
-						Sign out all other devices
-					</Button>
+					<div className="animate-reveal">
+						<Button
+							variant="outline"
+							size="sm"
+							isLoading={revokeOtherSessions.isPending}
+							disabled={isRevoking}
+							onClick={handleRevokeOthers}
+						>
+							Sign out all other devices
+						</Button>
+					</div>
 				)
 			}
 		>
-			{sessions.data.map((session) => (
-				<SessionRow
-					key={session.id}
-					session={session}
-					isRevoking={isRevoking}
-					onRevoke={handleRevoke}
-				/>
-			))}
+			<div className="animate-reveal divide-y divide-border">
+				{sessions.data.map((session) => (
+					<SessionRow
+						key={session.id}
+						session={session}
+						isRevoking={
+							revokeSession.isPending &&
+							revokeSession.variables === session.id
+						}
+						isDisabled={isRevoking}
+						onRevoke={handleRevoke}
+					/>
+				))}
+			</div>
 		</SettingsSection>
 	);
 };
