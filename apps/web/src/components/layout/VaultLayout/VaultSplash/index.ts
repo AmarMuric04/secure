@@ -1,1 +1,0 @@
-export { VaultSplash } from "./VaultSplash";

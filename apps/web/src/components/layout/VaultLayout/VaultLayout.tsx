@@ -11,7 +11,6 @@ import { useAutoLock } from "@/lib/useAutoLock";
 
 import { UnlockScreen } from "./UnlockScreen";
 import { VaultShell } from "./VaultShell";
-import { VaultSplash } from "./VaultSplash";
 
 const SPLIT_VIEW_ROUTE_ID = "/vault/";
 const UnlockedVault: React.FC<{ autoLockMinutes: number }> = ({
@@ -40,7 +39,7 @@ const UnlockedVault: React.FC<{ autoLockMinutes: number }> = ({
 };
 
 const VaultLayout: React.FC = () => {
-	const { data: user, isPending } = secure.auth.useSession();
+	const { data: user } = secure.auth.useSession();
 	const { isUnlocked } = secure.vault.useVaultLock();
 
 	const [isLockScreenDismissed, setIsLockScreenDismissed] =
@@ -50,17 +49,13 @@ const VaultLayout: React.FC = () => {
 		setIsLockScreenDismissed(false);
 	}
 
-	if (isPending) {
-		return <VaultSplash message="Checking your session" />;
-	}
-
-	if (!user) {
+	if (user === null) {
 		return <Navigate to="/login" />;
 	}
 
 	return (
 		<>
-			{isUnlocked && (
+			{isUnlocked && user && (
 				<UnlockedVault
 					autoLockMinutes={user.settings.autoLockMinutes}
 				/>
@@ -68,7 +63,6 @@ const VaultLayout: React.FC = () => {
 
 			{!isLockScreenDismissed && (
 				<UnlockScreen
-					email={user.email}
 					isUnlocked={isUnlocked}
 					onDismiss={() => setIsLockScreenDismissed(true)}
 				/>

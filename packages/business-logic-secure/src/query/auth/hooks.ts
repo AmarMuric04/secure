@@ -1,7 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { createSalt, createVaultKey, deriveMasterKeys } from "crypto-service";
 import {
 	confirmRegistration,
+	type getSession,
 	getSalt,
 	login,
 	logout,
@@ -18,6 +24,29 @@ import {
 } from "../../vaultSession";
 import { sessionQueryOptions } from "./queryOptions";
 
+const clearPreviousAccount = async (queryClient: QueryClient) => {
+	const { queryKey } = sessionQueryOptions();
+
+	await queryClient.cancelQueries({ queryKey });
+	queryClient.removeQueries({
+		predicate: (query) => query.queryKey[0] !== queryKey[0],
+	});
+	queryClient.setQueryData(queryKey, null);
+};
+
+const writeSignedInUser = async ({
+	queryClient,
+	user,
+}: {
+	queryClient: QueryClient;
+	user: NonNullable<Awaited<ReturnType<typeof getSession>>>;
+}) => {
+	const { queryKey } = sessionQueryOptions();
+
+	await queryClient.cancelQueries({ queryKey });
+	queryClient.setQueryData(queryKey, user);
+};
+
 const useSession = () => useQuery(sessionQueryOptions());
 
 const useLogin = () => {
@@ -31,6 +60,9 @@ const useLogin = () => {
 			email: string;
 			password: string;
 		}) => {
+			closeVault();
+			await clearPreviousAccount(queryClient);
+
 			const { salt } = await getSalt(email);
 			const masterKeys = await deriveMasterKeys({ password, salt });
 			const result = await login({
@@ -48,12 +80,9 @@ const useLogin = () => {
 
 			return result;
 		},
-		onSuccess: (result) => {
+		onSuccess: async (result) => {
 			if (result.status === "authenticated") {
-				queryClient.setQueryData(
-					sessionQueryOptions().queryKey,
-					result.user,
-				);
+				await writeSignedInUser({ queryClient, user: result.user });
 			}
 		},
 	});
@@ -64,15 +93,15 @@ const useVerifyMfa = () => {
 
 	return useMutation({
 		mutationFn: async (verification: Parameters<typeof verifyMfa>[0]) => {
+			await clearPreviousAccount(queryClient);
+
 			const { user } = await verifyMfa(verification);
 
 			await runDeferredUnlock().catch(() => null);
 
 			return user;
 		},
-		onSuccess: (user) => {
-			queryClient.setQueryData(sessionQueryOptions().queryKey, user);
-		},
+		onSuccess: (user) => writeSignedInUser({ queryClient, user }),
 	});
 };
 
@@ -113,15 +142,15 @@ const useConfirmRegistration = () => {
 
 	return useMutation({
 		mutationFn: async (confirmation: { token: string; code: string }) => {
+			await clearPreviousAccount(queryClient);
+
 			const { user } = await confirmRegistration(confirmation);
 
 			await runDeferredUnlock();
 
 			return user;
 		},
-		onSuccess: (user) => {
-			queryClient.setQueryData(sessionQueryOptions().queryKey, user);
-		},
+		onSuccess: (user) => writeSignedInUser({ queryClient, user }),
 	});
 };
 

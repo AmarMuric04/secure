@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { markPasswordUsed } from "secure-service";
 
 import { DEFAULT_PASSWORD_MAX_AGE_DAYS } from "../../service/passwordAge";
@@ -36,6 +41,7 @@ const useVaultAudit = () => {
 			}),
 		enabled: !!vault.data,
 		staleTime: Infinity,
+		placeholderData: keepPreviousData,
 	});
 };
 
