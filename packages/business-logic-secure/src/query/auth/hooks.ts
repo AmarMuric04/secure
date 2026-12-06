@@ -22,17 +22,8 @@ import {
 	openVault,
 	runDeferredUnlock,
 } from "../../vaultSession";
+import { clearAccountData } from "./clearAccountData";
 import { sessionQueryOptions } from "./queryOptions";
-
-const clearPreviousAccount = async (queryClient: QueryClient) => {
-	const { queryKey } = sessionQueryOptions();
-
-	await queryClient.cancelQueries({ queryKey });
-	queryClient.removeQueries({
-		predicate: (query) => query.queryKey[0] !== queryKey[0],
-	});
-	queryClient.setQueryData(queryKey, null);
-};
 
 const writeSignedInUser = async ({
 	queryClient,
@@ -61,7 +52,7 @@ const useLogin = () => {
 			password: string;
 		}) => {
 			closeVault();
-			await clearPreviousAccount(queryClient);
+			await clearAccountData(queryClient);
 
 			const { salt } = await getSalt(email);
 			const masterKeys = await deriveMasterKeys({ password, salt });
@@ -93,7 +84,7 @@ const useVerifyMfa = () => {
 
 	return useMutation({
 		mutationFn: async (verification: Parameters<typeof verifyMfa>[0]) => {
-			await clearPreviousAccount(queryClient);
+			await clearAccountData(queryClient);
 
 			const { user } = await verifyMfa(verification);
 
@@ -142,7 +133,7 @@ const useConfirmRegistration = () => {
 
 	return useMutation({
 		mutationFn: async (confirmation: { token: string; code: string }) => {
-			await clearPreviousAccount(queryClient);
+			await clearAccountData(queryClient);
 
 			const { user } = await confirmRegistration(confirmation);
 
@@ -161,8 +152,8 @@ const useLogout = () => {
 		mutationFn: logout,
 		onSettled: () => {
 			closeVault();
-			queryClient.clear();
-			queryClient.setQueryData(sessionQueryOptions().queryKey, null);
+
+			return clearAccountData(queryClient);
 		},
 	});
 };
