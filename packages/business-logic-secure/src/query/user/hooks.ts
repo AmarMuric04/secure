@@ -14,6 +14,7 @@ import {
 
 import { deriveAuthHash } from "../../service/vaultKeys";
 import { closeVault } from "../../vaultSession";
+import { clearAccountData } from "../auth/clearAccountData";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { mfaSetupQueryOptions } from "./queryOptions";
 
@@ -106,8 +107,8 @@ const useDeleteAccount = () => {
 			deleteAccount(await deriveAuthHash(password)),
 		onSuccess: () => {
 			closeVault();
-			queryClient.clear();
-			queryClient.setQueryData(sessionQueryOptions().queryKey, null);
+
+			return clearAccountData(queryClient);
 		},
 	});
 };
