@@ -85,7 +85,7 @@ component only calls `mutate`.
   `passwordStrength` 0–4, `isCompromised`, `isReused` (computed across active
   entries), `createdAt`, `updatedAt`, `lastUsedAt`, `passwordChangedAt`,
   `deletedAt`; dates are ISO strings). Disabled while locked.
-  `useVaultKeys()`, `useVaultLock()` (`{ isUnlocked, lock }`),
+  `useVaultKeys({ enabled })`, `useVaultLock()` (`{ isUnlocked, lock }`),
   `useUnlockVault()` (password), `useCreateMasterPassword()` (password),
   `useCreatePassword()` / `useUpdatePassword()` (the full entry: `title`,
   `username?`, `password`, `url?`, `notes?`, `customFields?`, `categoryId`
@@ -154,17 +154,43 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   `Route.useSearch()` / `Route.useParams()` imported from the route file
   (ESLint `nima/restrict-imports`).
 - `src/components/layout/` — `AppLayout` (theme + toasts), `AuthLayout`,
-  `VaultLayout` (`AppSidebar`, `NavUser`, `UnlockScreen`, `VaultSplash`).
+  `VaultLayout` (`AppSidebar`, `NavUser`, `UnlockScreen`).
 - `src/components/shared/` — components used by more than one page
   (`FormError`, `CodeInput`, `GoogleButton`, `AuthDivider`, …).
 - `src/components/ui/` — the shadcn-style kit (Button with `isLoading`,
   `Input`/`PasswordInput` with `label`, Card family, `Modal`,
-  `ConfirmDialog`, `EmptyState`, `Spinner`, `Select`, `DropdownMenu`,
+  `ConfirmDialog`, `EmptyState`, `Spinner` (buttons and inline actions only), `Select`, `DropdownMenu`,
   `Checkbox`, `Tooltip`, `Sheet`, `Sidebar`, `DashboardPageHeader`,
   `DashboardContent`, `useToast` with `addToast({ type, title, message })`).
   Import from `@/components/ui`. Not linted; keep edits minimal.
-- Loading: gate on `isPending` and render the kit's `Skeleton`/`Spinner`;
-  `isError` renders the error with a retry.
+- Loading states:
+  - Gate page content on `isPending` and render a skeleton built from the
+    kit's `Skeleton`, wrapped in `PendingState` (`@/components/shared/PendingState`,
+    `label` required). Never a bare centered spinner, pulsing block or
+    "Loading…" text for page content.
+  - A skeleton mirrors the real layout: same containers, paddings, gaps and
+    each element's exact height, width and radius, so nothing moves when data
+    lands. Put the skeleton where the content goes, not a stand-in page.
+  - `PendingState` stays invisible for 180ms then fades in, so a fast answer
+    shows nothing and then the content. Never add a timer for this.
+  - The content that replaces a skeleton gets `animate-reveal` on its root
+    (soft rise; a plain fade under reduced motion). Transform and opacity
+    only: never animate height or layout.
+  - `PendingState` is a `role="status"` region whose sr-only label labels
+    the region for assistive technology; it mounts together with its text,
+    so it is not reliably announced. Never put `aria-busy` on it. The
+    `Skeleton` blocks are `aria-hidden`.
+  - Reduced motion: the skeleton sheen and spinner rotation stop, reveal is a
+    plain fade. Every new loading animation honours
+    `prefers-reduced-motion`.
+  - `Spinner` is only for buttons and inline actions (an input's submit, a
+    row action), never page content. Buttons show it through
+    `isLoading`, which keeps the button's width; never prepend a spinner to
+    a label.
+  - Signed-out visitors never see a session-check loader: while
+    `useSession` is pending, render the signed-out UI (or nothing in that
+    slot, at its final size).
+  - `isError` renders the error with a retry (`QueryErrorState`).
 
 ## Components
 

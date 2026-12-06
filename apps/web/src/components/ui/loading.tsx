@@ -1,22 +1,46 @@
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+
+const SPINNER_TICKS = Array.from({ length: 8 }, (_, index) => index);
 
 interface SpinnerProps {
 	size?: "sm" | "md" | "lg";
 	className?: string;
 }
 
-export function Spinner({ size = "md", className }: SpinnerProps) {
+export function Spinner({ size = "sm", className }: SpinnerProps) {
 	const sizes = {
-		sm: "h-4 w-4",
-		md: "h-6 w-6",
-		lg: "h-8 w-8",
+		sm: "size-4",
+		md: "size-5",
+		lg: "size-6",
 	};
 
 	return (
-		<Loader2
-			className={cn("animate-spin text-subtle", sizes[size], className)}
-		/>
+		<svg
+			data-slot="spinner"
+			viewBox="0 0 16 16"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth={1.75}
+			strokeLinecap="round"
+			aria-hidden="true"
+			className={cn("shrink-0", sizes[size], className)}
+		>
+			{SPINNER_TICKS.map((index) => (
+				<line
+					key={index}
+					x1="8"
+					y1="1.75"
+					x2="8"
+					y2="4.5"
+					transform={`rotate(${index * 45} 8 8)`}
+					opacity={0.16 + (0.84 * index) / SPINNER_TICKS.length}
+					className="motion-safe:animate-spinner-tick"
+					style={{
+						animationDelay: `${(index / SPINNER_TICKS.length - 1) * 0.8}s`,
+					}}
+				/>
+			))}
+		</svg>
 	);
 }
 

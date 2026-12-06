@@ -5,6 +5,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+	--animate-pending: fade-in 0.3s var(--ease-out-quint) 180ms both;
+	--animate-reveal: rise-in 0.4s var(--ease-out-quint) both;
+	--animate-skeleton: skeleton-sheen 1.8s linear infinite;
+	--animate-spinner-tick: spinner-tick 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--animate-pending: fade-in 1ms linear 180ms both;
+		--animate-reveal: fade-in 0.2s ease-out both;
+	}
+}
+
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -216,5 +230,35 @@
 	from {
 		opacity: 0;
 		transform: translateY(8px);
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes conceal {
+	to {
+		visibility: hidden;
+	}
+}
+
+@keyframes spinner-tick {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.16;
+	}
+}
+
+@keyframes skeleton-sheen {
+	from {
+		background-position: 100vw 0;
+	}
+	to {
+		background-position: -100vw 0;
 	}
 }

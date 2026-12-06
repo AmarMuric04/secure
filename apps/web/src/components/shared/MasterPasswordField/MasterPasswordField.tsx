@@ -1,7 +1,7 @@
-import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
-import { PasswordDots } from "@/components/ui";
+import { PasswordDots, Spinner } from "@/components/ui";
 import { useInputSelection } from "@/lib/useInputSelection";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +92,7 @@ const MasterPasswordField: React.FC<{
 				<button
 					type="submit"
 					aria-label="Unlock"
+					aria-busy={submit.isBusy}
 					disabled={submit.isBusy}
 					className={cn(
 						"absolute top-1.75 right-1.75 grid size-11 place-items-center overflow-hidden rounded-[13px] transition-[background-color,color,box-shadow,transform] duration-250 ease-out-quint active:scale-93",
@@ -106,12 +107,9 @@ const MasterPasswordField: React.FC<{
 							submit.isBusy && "translate-x-6 opacity-0",
 						)}
 					/>
-					<Loader2
-						className={cn(
-							"col-start-1 row-start-1 size-4 animate-spin transition-opacity duration-200",
-							!submit.isBusy && "opacity-0",
-						)}
-					/>
+					{submit.isBusy && (
+						<Spinner className="col-start-1 row-start-1 animate-[fade-in_0.2s_ease-out]" />
+					)}
 				</button>
 			)}
 		</div>
