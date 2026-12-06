@@ -11,7 +11,7 @@ import { FILTER_DETAILS } from "../issueDetails";
 const FilterLink: React.FC<{
 	issue: (typeof SECURITY_FILTER_KEYS)[number] | undefined;
 	label: string;
-	count: number;
+	count: number | undefined;
 	icon: React.ComponentType<{ className?: string }>;
 	tone: string;
 	isActive: boolean;
@@ -37,25 +37,24 @@ const FilterLink: React.FC<{
 				/>
 			)}
 			<Icon
-				className={cn(
-					"relative size-4",
-					count > 0 ? tone : "text-subtle",
-				)}
+				className={cn("relative size-4", count ? tone : "text-subtle")}
 			/>
 			<span className="relative min-w-0 flex-1 truncate font-medium">
 				{label}
 			</span>
-			<span className="relative font-mono text-xs text-subtle tabular-nums">
-				{count}
-			</span>
+			{count !== undefined && (
+				<span className="relative animate-reveal font-mono text-xs text-subtle tabular-nums">
+					{count}
+				</span>
+			)}
 		</Link>
 	);
 };
 
 const SecurityFilters: React.FC<{
 	selected: (typeof SECURITY_FILTER_KEYS)[number] | undefined;
-	issueCount: number;
-	counts: Record<(typeof SECURITY_FILTER_KEYS)[number], number>;
+	issueCount: number | undefined;
+	counts: Record<(typeof SECURITY_FILTER_KEYS)[number], number> | undefined;
 }> = ({ selected, issueCount, counts }) => {
 	return (
 		<nav
@@ -79,7 +78,7 @@ const SecurityFilters: React.FC<{
 					<FilterLink
 						issue={filter}
 						label={FILTER_DETAILS[filter].label}
-						count={counts[filter]}
+						count={counts?.[filter]}
 						icon={FILTER_DETAILS[filter].icon}
 						tone={FILTER_DETAILS[filter].tone}
 						isActive={selected === filter}

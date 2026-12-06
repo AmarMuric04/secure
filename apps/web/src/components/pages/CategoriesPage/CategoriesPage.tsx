@@ -79,6 +79,7 @@ const CategoriesPage: React.FC = () => {
 		<div>
 			<CategoriesHeader
 				summary={summary}
+				isPending={vault.isPending}
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
 				onCreate={() => setIsCreating(true)}
@@ -95,7 +96,7 @@ const CategoriesPage: React.FC = () => {
 			)}
 
 			{vault.isSuccess && visibleFolders.length > 0 && (
-				<ul className="divide-y divide-border border-y border-t-foreground/15 border-b-border">
+				<ul className="animate-reveal divide-y divide-border border-y border-t-foreground/15 border-b-border">
 					<AnimatePresence initial={false}>
 						{visibleFolders.map((folder, index) => (
 							<motion.li
@@ -112,6 +113,11 @@ const CategoriesPage: React.FC = () => {
 							>
 								<CategoryRow
 									folder={folder}
+									isDeleting={
+										deleteCategory.isPending &&
+										deleteCategory.variables.id ===
+											folder.category.id
+									}
 									onEdit={() =>
 										setEditingCategory(folder.category)
 									}
@@ -127,13 +133,14 @@ const CategoriesPage: React.FC = () => {
 
 			{vault.isSuccess && allFolders.length === 0 && (
 				<EmptyState
+					className="animate-reveal"
 					title="No categories yet"
 					description="Make one for work, banking or anything else, then file logins into it from the entry form."
 				/>
 			)}
 
 			{vault.isSuccess && searchQuery && visibleFolders.length === 0 && (
-				<p className="py-16 text-center text-sm text-muted-foreground">
+				<p className="animate-reveal py-16 text-center text-sm text-muted-foreground">
 					No category matches “{searchQuery}”.
 				</p>
 			)}

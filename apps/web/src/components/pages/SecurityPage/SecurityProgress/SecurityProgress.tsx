@@ -1,29 +1,15 @@
 import { motion } from "motion/react";
 
-import { PageHeader } from "@/components/shared/PageHeader";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const SecurityProgress: React.FC<{
-	healthyCount: number;
-	total: number;
-	healthyPercentage: number;
-	actions: React.ReactNode;
-}> = ({ healthyCount, total, healthyPercentage, actions }) => {
-	const isClear = healthyCount === total;
-	const remainder = isClear
-		? "nothing to fix right now"
-		: `${total - healthyCount} left to fix`;
-
+	healthyPercentage: number | undefined;
+	isClear: boolean;
+}> = ({ healthyPercentage, isClear }) => {
 	return (
-		<div>
-			<PageHeader
-				title="Security"
-				description={`${healthyCount} of ${total} passwords healthy, ${remainder}`}
-				actions={actions}
-			/>
-
-			<div className="-mt-1 h-2 overflow-hidden rounded-full bg-accent">
+		<div className="-mt-1 h-2 overflow-hidden rounded-full bg-accent">
+			{healthyPercentage !== undefined && (
 				<motion.div
 					initial={{ width: 0 }}
 					animate={{ width: `${healthyPercentage}%` }}
@@ -33,7 +19,7 @@ const SecurityProgress: React.FC<{
 						isClear ? "bg-success" : "bg-foreground",
 					)}
 				/>
-			</div>
+			)}
 		</div>
 	);
 };

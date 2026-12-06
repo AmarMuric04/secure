@@ -61,14 +61,14 @@ const TrashItemActions: React.FC<{ id: string; title: string }> = ({
 	};
 
 	return (
-		<div className="flex shrink-0 items-center gap-0.5 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0">
+		<div className="flex shrink-0 items-center gap-0.5 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-busy:opacity-100 sm:opacity-0">
 			<Button
 				variant="ghost"
 				size="sm"
 				onClick={handleRestore}
 				isLoading={restorePassword.isPending}
 			>
-				{!restorePassword.isPending && <RotateCcw />}
+				<RotateCcw />
 				<span className="max-sm:sr-only">Restore</span>
 			</Button>
 

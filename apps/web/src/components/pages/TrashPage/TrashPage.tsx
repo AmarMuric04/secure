@@ -38,14 +38,14 @@ const TrashContent: React.FC<{
 
 	if (entries.length === 0) {
 		return (
-			<p className="py-16 text-center text-sm text-muted-foreground">
+			<p className="animate-reveal py-16 text-center text-sm text-muted-foreground">
 				Nothing in the trash matches “{searchQuery}”.
 			</p>
 		);
 	}
 
 	return (
-		<>
+		<div className="animate-reveal">
 			<TrashSelectionStrip
 				selectedIds={visibleSelectedIds}
 				isAllSelected={isAllSelected}
@@ -60,7 +60,7 @@ const TrashContent: React.FC<{
 				selectedIds={visibleSelectedIds}
 				onToggleSelected={handleToggleSelected}
 			/>
-		</>
+		</div>
 	);
 };
 
@@ -79,6 +79,7 @@ const TrashPage: React.FC = () => {
 		<div>
 			<TrashHeader
 				entryIds={trashedEntries.map((entry) => entry.id)}
+				hasActions={vault.isPending || trashedEntries.length > 0}
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
 			/>

@@ -1,12 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
+import { PendingState } from "@/components/shared/PendingState";
+import { Skeleton } from "@/components/ui";
+
 const PageHeader: React.FC<{
 	title: string;
-	description?: string;
+	description?: React.ReactNode;
+	pendingDescription?: { label: string; placeholder: string };
 	back?: { to: string; label: string };
 	actions?: React.ReactNode;
-}> = ({ title, description, back, actions }) => {
+}> = ({ title, description, pendingDescription, back, actions }) => {
 	return (
 		<header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
 			<div className="min-w-0">
@@ -22,7 +26,17 @@ const PageHeader: React.FC<{
 				<h1 className="text-[1.75rem] leading-[1.1] font-medium tracking-[-0.035em] text-balance sm:text-[2rem]">
 					{title}
 				</h1>
-				{description && (
+				{pendingDescription && (
+					<PendingState
+						label={pendingDescription.label}
+						className="mt-2 text-pretty text-muted-foreground"
+					>
+						<Skeleton className="inline rounded-sm box-decoration-clone text-transparent">
+							{pendingDescription.placeholder}
+						</Skeleton>
+					</PendingState>
+				)}
+				{!pendingDescription && description && (
 					<p className="mt-2 text-pretty text-muted-foreground">
 						{description}
 					</p>

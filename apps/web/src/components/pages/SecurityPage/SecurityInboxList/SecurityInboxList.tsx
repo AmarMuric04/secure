@@ -9,6 +9,7 @@ import { EASE_OUT } from "@/lib/motion";
 import { FILTER_DETAILS } from "../issueDetails";
 import { SecurityAllClear } from "../SecurityAllClear";
 import { SecurityIssueRow } from "../SecurityIssueRow";
+import { SecuritySkeleton } from "../SecuritySkeleton";
 
 const ALL_ISSUES_DETAILS = {
 	title: "Everything that needs attention",
@@ -17,7 +18,7 @@ const ALL_ISSUES_DETAILS = {
 
 const SecurityInboxList: React.FC<{
 	issue: (typeof SECURITY_FILTER_KEYS)[number] | undefined;
-	entries: ReturnType<typeof buildSecurityInbox>["entries"];
+	entries: ReturnType<typeof buildSecurityInbox>["entries"] | undefined;
 }> = ({ issue, entries }) => {
 	const details = issue ? FILTER_DETAILS[issue] : ALL_ISSUES_DETAILS;
 
@@ -41,11 +42,13 @@ const SecurityInboxList: React.FC<{
 				</motion.div>
 			</AnimatePresence>
 
-			{entries.length === 0 ? (
-				<SecurityAllClear isFiltered={!!issue} />
-			) : (
-				<ul key={issue ?? "all"}>
-					<AnimatePresence>
+			{!entries && <SecuritySkeleton />}
+
+			{entries?.length === 0 && <SecurityAllClear isFiltered={!!issue} />}
+
+			{!!entries?.length && (
+				<ul key={issue ?? "all"} className="animate-reveal">
+					<AnimatePresence initial={false}>
 						{entries.map((item, index) => (
 							<SecurityIssueRow
 								key={item.entry.id}

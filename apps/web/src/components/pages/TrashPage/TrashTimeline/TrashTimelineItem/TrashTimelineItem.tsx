@@ -15,7 +15,6 @@ import { TrashItemActions } from "./TrashItemActions";
 
 const TrashTimelineItem: React.FC<{
 	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
-	order: number;
 	isSelected: boolean;
 	isSelectionMode: boolean;
 	isLast: boolean;
@@ -23,7 +22,6 @@ const TrashTimelineItem: React.FC<{
 	ref?: React.Ref<HTMLLIElement>;
 }> = ({
 	entry,
-	order,
 	isSelected,
 	isSelectionMode,
 	isLast,
@@ -44,14 +42,8 @@ const TrashTimelineItem: React.FC<{
 		<motion.li
 			ref={ref}
 			layout
-			initial={{ opacity: 0, y: 8 }}
-			animate={{ opacity: 1, y: 0 }}
 			exit={{ opacity: 0, x: -32, transition: { duration: 0.25 } }}
-			transition={{
-				duration: 0.4,
-				ease: EASE_OUT,
-				delay: Math.min(order, 12) * 0.035,
-			}}
+			transition={{ duration: 0.4, ease: EASE_OUT }}
 			className="group flex gap-3"
 		>
 			<div className="flex w-8 shrink-0 flex-col items-center">

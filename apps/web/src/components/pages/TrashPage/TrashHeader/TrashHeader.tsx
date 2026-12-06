@@ -7,17 +7,16 @@ import { EmptyTrashButton } from "../EmptyTrashButton";
 
 const TrashHeader: React.FC<{
 	entryIds: string[];
+	hasActions: boolean;
 	searchQuery: string;
 	onSearchChange: (query: string) => void;
-}> = ({ entryIds, searchQuery, onSearchChange }) => {
-	const hasEntries = entryIds.length > 0;
-
+}> = ({ entryIds, hasActions, searchQuery, onSearchChange }) => {
 	return (
 		<PageHeader
 			title="Trash"
 			description={`Deleted passwords stay here for ${TRASH_RETENTION_DAYS} days before they are removed for good.`}
 			actions={
-				hasEntries && (
+				hasActions && (
 					<>
 						<VaultSearchInput
 							value={searchQuery}
