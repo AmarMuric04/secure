@@ -3,16 +3,15 @@ import { secure } from "business-logic-secure";
 import { MotionConfig } from "motion/react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
-import { Spinner } from "@/components/ui";
 
 import { AuthHeader } from "./AuthHeader";
 import { AuthNotes } from "./AuthNotes";
 
 const AuthLayout: React.FC = () => {
-	const { data: user, isPending } = secure.auth.useSession();
+	const { data: user } = secure.auth.useSession();
 
 	if (user) {
-		return <Navigate to="/vault" />;
+		return <Navigate to="/vault" replace />;
 	}
 
 	return (
@@ -22,13 +21,7 @@ const AuthLayout: React.FC = () => {
 
 				<main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-16 px-5 pt-10 pb-20 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:pt-20 xl:gap-20">
 					<div className="w-full max-w-sm">
-						{isPending ? (
-							<div className="flex justify-center py-16">
-								<Spinner />
-							</div>
-						) : (
-							<Outlet />
-						)}
+						<Outlet />
 					</div>
 
 					<AuthNotes />

@@ -29,16 +29,7 @@ const TrashTimeline: React.FC<{
 						transition={{ duration: 0.4, ease: EASE_OUT }}
 						aria-label={group.label}
 					>
-						<motion.div
-							initial={{ opacity: 0, y: 6 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{
-								duration: 0.35,
-								ease: EASE_OUT,
-								delay: groupIndex * 0.12,
-							}}
-							className="flex items-center gap-3"
-						>
+						<div className="flex items-center gap-3">
 							<div className="flex w-8 shrink-0 flex-col items-center self-stretch">
 								<span
 									className={cn(
@@ -55,15 +46,14 @@ const TrashTimeline: React.FC<{
 									{group.entries.length}
 								</span>
 							</h2>
-						</motion.div>
+						</div>
 
 						<ul>
 							<AnimatePresence mode="popLayout">
-								{group.entries.map((entry, entryIndex) => (
+								{group.entries.map((entry) => (
 									<TrashTimelineItem
 										key={entry.id}
 										entry={entry}
-										order={groupIndex * 3 + entryIndex + 1}
 										isSelected={selectedIds.includes(
 											entry.id,
 										)}

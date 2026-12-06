@@ -1,45 +1,44 @@
+import { PendingState } from "@/components/shared/PendingState";
 import { Skeleton } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 const ROW_KEYS = [0, 1, 2, 3];
-const FILTER_KEYS = [0, 1, 2, 3];
+const TITLE_WIDTHS = ["w-28", "w-36", "w-24", "w-32"];
+const DETAIL_WIDTHS = ["w-56", "w-48", "w-60", "w-44"];
 
 const SecuritySkeleton: React.FC = () => {
 	return (
-		<div aria-busy="true">
-			<Skeleton className="h-3.5 w-16" />
-			<Skeleton className="mt-2 h-8 w-56" />
-			<Skeleton className="mt-5 h-2 w-full rounded-full" />
-
-			<div className="mt-10 grid gap-6 md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-10">
-				<div className="flex gap-1 md:flex-col">
-					{FILTER_KEYS.map((key) => (
-						<Skeleton
-							key={key}
-							className="h-9 w-28 rounded-lg md:w-full"
-						/>
-					))}
-				</div>
-				<div>
-					<Skeleton className="h-5 w-60" />
-					<Skeleton className="mt-2 h-3.5 w-80 max-w-full" />
-					<div className="mt-3 border-t border-border">
-						{ROW_KEYS.map((key) => (
-							<div
-								key={key}
-								className="flex items-center gap-3.5 border-b border-border py-3"
-							>
-								<Skeleton className="size-9 rounded-[11px]" />
-								<div className="flex-1 space-y-1.5">
-									<Skeleton className="h-4 w-36" />
-									<Skeleton className="h-3.5 w-48" />
-								</div>
-								<Skeleton className="h-8 w-16 rounded-md" />
+		<PendingState label="Loading security issues">
+			{ROW_KEYS.map((key) => (
+				<div
+					key={key}
+					className="flex items-center gap-3 border-b border-border py-3 last:border-b-0"
+				>
+					<div className="flex min-w-0 flex-1 items-center gap-3.5">
+						<Skeleton className="size-9 shrink-0 rounded-[11px]" />
+						<div className="min-w-0 flex-1">
+							<div className="flex h-5 items-center">
+								<Skeleton
+									className={cn("h-3.5", TITLE_WIDTHS[key])}
+								/>
 							</div>
-						))}
+							<div className="flex h-[19.5px] items-center">
+								<Skeleton
+									className={cn(
+										"h-3 max-w-full",
+										DETAIL_WIDTHS[key],
+									)}
+								/>
+							</div>
+						</div>
 					</div>
+
+					<Skeleton className="hidden h-5.5 w-14 shrink-0 rounded-full sm:block" />
+
+					<Skeleton className="h-8 w-16 shrink-0 rounded-lg" />
 				</div>
-			</div>
-		</div>
+			))}
+		</PendingState>
 	);
 };
 

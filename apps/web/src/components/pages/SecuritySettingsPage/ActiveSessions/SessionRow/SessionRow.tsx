@@ -16,8 +16,9 @@ const SessionRow: React.FC<{
 		isCurrent: boolean;
 	};
 	isRevoking: boolean;
+	isDisabled: boolean;
 	onRevoke: (id: string) => void;
-}> = ({ session, isRevoking, onRevoke }) => {
+}> = ({ session, isRevoking, isDisabled, onRevoke }) => {
 	const Icon = MOBILE_PATTERN.test(session.userAgent ?? "")
 		? Smartphone
 		: Monitor;
@@ -49,7 +50,8 @@ const SessionRow: React.FC<{
 				<Button
 					variant="ghost"
 					size="sm"
-					disabled={isRevoking}
+					disabled={isDisabled}
+					isLoading={isRevoking}
 					onClick={() => onRevoke(session.id)}
 				>
 					Sign out

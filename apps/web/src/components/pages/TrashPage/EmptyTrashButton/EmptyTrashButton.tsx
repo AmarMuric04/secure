@@ -35,7 +35,7 @@ const EmptyTrashButton: React.FC<{ entryIds: string[] }> = ({ entryIds }) => {
 			<Button
 				variant="ghost"
 				onClick={() => setIsOpen(true)}
-				disabled={deletePassword.isPending}
+				disabled={count === 0 || deletePassword.isPending}
 				className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
 			>
 				<Trash2 />

@@ -105,9 +105,7 @@ const TrashSelectionStrip: React.FC<{
 									onClick={handleRestoreSelected}
 									isLoading={restorePassword.isPending}
 								>
-									{!restorePassword.isPending && (
-										<RotateCcw />
-									)}
+									<RotateCcw />
 									Restore
 								</Button>
 								<Button

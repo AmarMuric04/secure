@@ -8,9 +8,8 @@ const PreferenceSwitch: React.FC<{
 	label: string;
 	description: string;
 	isChecked: boolean;
-	isDisabled?: boolean;
 	onChange: (isChecked: boolean) => void;
-}> = ({ label, description, isChecked, isDisabled, onChange }) => {
+}> = ({ label, description, isChecked, onChange }) => {
 	const switchId = useId();
 
 	return (
@@ -20,10 +19,9 @@ const PreferenceSwitch: React.FC<{
 				type="button"
 				role="switch"
 				aria-checked={isChecked}
-				disabled={isDisabled}
 				onClick={() => onChange(!isChecked)}
 				className={cn(
-					"flex h-6 w-10.5 shrink-0 items-center rounded-full p-0.75 transition-colors duration-250 ease-out-quint outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60",
+					"flex h-6 w-10.5 shrink-0 items-center rounded-full p-0.75 transition-colors duration-250 ease-out-quint outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card",
 					isChecked
 						? "justify-end bg-foreground"
 						: "justify-start bg-input",

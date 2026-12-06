@@ -5,12 +5,10 @@ import {
 	secure,
 } from "business-logic-secure";
 import { Plus, Shield } from "lucide-react";
-import { motion } from "motion/react";
 
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button, EmptyState } from "@/components/ui";
-import { EASE_OUT } from "@/lib/motion";
 
 import { AnalyticsSkeleton } from "./AnalyticsSkeleton";
 import { AttentionList } from "./AttentionList";
@@ -19,27 +17,10 @@ import { ScoreSummary } from "./ScoreSummary";
 import { StrengthBreakdown } from "./StrengthBreakdown";
 import { TopCategories } from "./TopCategories";
 
-const STAGGER = {
-	hidden: {},
-	visible: { transition: { staggerChildren: 0.08 } },
-};
-const RISE = {
-	hidden: { opacity: 0, y: 10 },
-	visible: {
-		opacity: 1,
-		y: 0,
-		transition: { duration: 0.45, ease: EASE_OUT },
-	},
-};
-
 const AnalyticsContent: React.FC = () => {
 	const vault = secure.vault.useVault({ includeDeleted: false });
 	const { data: user } = secure.auth.useSession();
 	const audit = secure.vault.useVaultAudit();
-
-	if (vault.isPending) {
-		return <AnalyticsSkeleton />;
-	}
 
 	if (vault.isError) {
 		return (
@@ -51,7 +32,17 @@ const AnalyticsContent: React.FC = () => {
 		);
 	}
 
-	if (!audit.data) {
+	if (audit.isError) {
+		return (
+			<QueryErrorState
+				title="Failed to check your passwords"
+				message={audit.error.message}
+				onRetry={() => void audit.refetch()}
+			/>
+		);
+	}
+
+	if (vault.isPending || !audit.data) {
 		return <AnalyticsSkeleton />;
 	}
 
@@ -66,6 +57,7 @@ const AnalyticsContent: React.FC = () => {
 	if (!analytics) {
 		return (
 			<EmptyState
+				className="animate-reveal"
 				icon={<Shield className="h-8 w-8 text-muted-foreground" />}
 				title="Nothing to analyze yet"
 				description="Add some passwords to see your security analytics."
@@ -82,32 +74,25 @@ const AnalyticsContent: React.FC = () => {
 	}
 
 	return (
-		<motion.div
-			variants={STAGGER}
-			initial="hidden"
-			animate="visible"
-			className="space-y-3"
-		>
-			<motion.div variants={RISE}>
-				<ScoreSummary
-					securityScore={analytics.securityScore}
-					stats={analytics.stats}
-				/>
-			</motion.div>
+		<div className="animate-reveal space-y-3">
+			<ScoreSummary
+				securityScore={analytics.securityScore}
+				stats={analytics.stats}
+			/>
 
-			<motion.div variants={RISE} className="grid gap-3 lg:grid-cols-2">
+			<div className="grid gap-3 lg:grid-cols-2">
 				<StrengthBreakdown buckets={analytics.strengthBreakdown} />
 				<HealthChecks
 					checks={analytics.healthChecks}
 					total={analytics.stats.total}
 				/>
-			</motion.div>
+			</div>
 
-			<motion.div variants={RISE} className="grid gap-3 lg:grid-cols-2">
+			<div className="grid gap-3 lg:grid-cols-2">
 				<TopCategories categories={analytics.topCategories} />
 				<AttentionList stats={analytics.stats} />
-			</motion.div>
-		</motion.div>
+			</div>
+		</div>
 	);
 };
 

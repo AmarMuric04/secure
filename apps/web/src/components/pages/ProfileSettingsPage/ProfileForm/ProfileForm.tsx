@@ -30,7 +30,7 @@ const ProfileForm: React.FC<{
 	const trimmedName = name.trim();
 	const isUnchanged = trimmedName === initialName.trim();
 	const initial = (trimmedName || email).charAt(0).toUpperCase();
-	const isActionVisible = !isUnchanged || updateProfile.isSuccess;
+	const isActionVisible = !isUnchanged || !updateProfile.isIdle;
 
 	const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
 		setName(event.target.value);
@@ -131,6 +131,7 @@ const ProfileForm: React.FC<{
 								type="button"
 								variant="ghost"
 								size="sm"
+								disabled={updateProfile.isPending}
 								onClick={handleReset}
 							>
 								Discard

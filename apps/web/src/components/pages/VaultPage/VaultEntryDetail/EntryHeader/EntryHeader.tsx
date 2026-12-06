@@ -18,10 +18,13 @@ const EntryHeader: React.FC<{
 	const updatePassword = secure.vault.useUpdatePassword();
 
 	const websiteLink = toWebsiteLink(entry.url);
+	const isFavorite = updatePassword.isPending
+		? !!updatePassword.variables.favorite
+		: entry.favorite;
 
 	const handleToggleFavorite = () => {
 		updatePassword.mutate(
-			{ ...entry, favorite: !entry.favorite },
+			{ ...entry, favorite: !isFavorite },
 			{
 				onError: (error) =>
 					addToast({
@@ -68,20 +71,18 @@ const EntryHeader: React.FC<{
 					<Button
 						variant="ghost"
 						size="icon"
-						aria-pressed={entry.favorite}
+						aria-pressed={isFavorite}
 						aria-label={
-							entry.favorite
+							isFavorite
 								? "Remove from favorites"
 								: "Add to favorites"
 						}
-						disabled={updatePassword.isPending}
 						className="rounded-lg text-muted-foreground"
 						onClick={handleToggleFavorite}
 					>
 						<Star
 							className={cn(
-								entry.favorite &&
-									"fill-current text-foreground",
+								isFavorite && "fill-current text-foreground",
 							)}
 						/>
 					</Button>

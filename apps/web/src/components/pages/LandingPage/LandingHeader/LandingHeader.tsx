@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 
 import { VaultMark } from "@/components/shared/VaultMark";
 import { Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 const SECTION_LINKS = [
 	{ href: "#how-it-works", label: "How it works" },
@@ -11,41 +12,47 @@ const SECTION_LINKS = [
 	{ href: "#by-design", label: "By design" },
 ];
 
-const HeaderActions: React.FC<{
-	isLoading: boolean;
-	isAuthenticated: boolean;
-}> = ({ isLoading, isAuthenticated }) => {
-	if (isLoading) {
-		return <span className="h-9 w-32 animate-pulse rounded-lg bg-accent" />;
-	}
-
-	if (isAuthenticated) {
-		return (
-			<Button asChild variant="ink">
-				<Link to="/vault">Open your vault</Link>
-			</Button>
-		);
-	}
-
+const HeaderActions: React.FC<{ isAuthenticated: boolean }> = ({
+	isAuthenticated,
+}) => {
 	return (
-		<>
-			<Link
-				to="/login"
-				className="px-2 py-1 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+		<div className="grid items-center justify-items-end">
+			<div
+				inert={isAuthenticated}
+				className={cn(
+					"col-start-1 row-start-1 flex items-center gap-1.5 transition-opacity duration-300 ease-out sm:gap-3",
+					isAuthenticated && "opacity-0",
+				)}
 			>
-				Sign in
-			</Link>
-			<Button asChild variant="ink">
-				<Link to="/register">Create a vault</Link>
-			</Button>
-		</>
+				<Link
+					to="/login"
+					className="px-2 py-1 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+				>
+					Sign in
+				</Link>
+				<Button asChild variant="ink">
+					<Link to="/register">Create a vault</Link>
+				</Button>
+			</div>
+
+			<div
+				inert={!isAuthenticated}
+				className={cn(
+					"col-start-1 row-start-1 transition-opacity duration-300 ease-out",
+					!isAuthenticated && "opacity-0",
+				)}
+			>
+				<Button asChild variant="ink">
+					<Link to="/vault">Open your vault</Link>
+				</Button>
+			</div>
+		</div>
 	);
 };
 
-const LandingHeader: React.FC<{
-	isLoading: boolean;
-	isAuthenticated: boolean;
-}> = ({ isLoading, isAuthenticated }) => {
+const LandingHeader: React.FC<{ isAuthenticated: boolean }> = ({
+	isAuthenticated,
+}) => {
 	const { resolvedTheme, setTheme } = useTheme();
 
 	const isDark = resolvedTheme === "dark";
@@ -95,10 +102,7 @@ const LandingHeader: React.FC<{
 					)}
 				</button>
 
-				<HeaderActions
-					isLoading={isLoading}
-					isAuthenticated={isAuthenticated}
-				/>
+				<HeaderActions isAuthenticated={isAuthenticated} />
 			</div>
 		</header>
 	);

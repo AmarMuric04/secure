@@ -56,7 +56,9 @@ const VaultBrowser: React.FC<{
 						categories={vault.data.categories}
 					/>
 				) : (
-					<VaultDetailEmpty isPending={vault.isPending} />
+					<VaultDetailEmpty
+						isEntryPending={vault.isPending && !!selectedId}
+					/>
 				)}
 			</motion.div>
 		</AnimatePresence>

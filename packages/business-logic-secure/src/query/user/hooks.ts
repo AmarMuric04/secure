@@ -1,8 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import {
 	deleteAccount,
 	disableMfa,
 	enableMfa,
+	type getSession,
 	updateProfile,
 } from "secure-service";
 
@@ -11,13 +17,83 @@ import { closeVault } from "../../vaultSession";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { mfaSetupQueryOptions } from "./queryOptions";
 
-const useUpdateProfile = () => {
+const UPDATE_PROFILE_SCOPE = "updateProfile";
+
+const confirmedUsers = new WeakMap<
+	QueryClient,
+	NonNullable<Awaited<ReturnType<typeof getSession>>>
+>();
+
+const useUpdateProfile = ({
+	onError,
+}: {
+	onError?: (error: Error) => void;
+} = {}) => {
 	const queryClient = useQueryClient();
+	const { queryKey } = sessionQueryOptions();
+
+	const hasOtherPendingUpdate = () =>
+		queryClient.isMutating({ mutationKey: [UPDATE_PROFILE_SCOPE] }) > 1;
 
 	return useMutation({
+		mutationKey: [UPDATE_PROFILE_SCOPE],
+		scope: { id: UPDATE_PROFILE_SCOPE },
 		mutationFn: updateProfile,
-		onSuccess: ({ user }) => {
-			queryClient.setQueryData(sessionQueryOptions().queryKey, user);
+		onMutate: async (changes) => {
+			const user = queryClient.getQueryData(queryKey);
+
+			if (!user) {
+				confirmedUsers.delete(queryClient);
+			}
+
+			if (user && !hasOtherPendingUpdate()) {
+				confirmedUsers.set(queryClient, user);
+			}
+
+			await queryClient.cancelQueries({ queryKey });
+
+			queryClient.setQueryData(
+				queryKey,
+				(current) =>
+					current && {
+						...current,
+						name: changes.name ?? current.name,
+						settings: { ...current.settings, ...changes.settings },
+					},
+			);
+		},
+		onError: (error) => {
+			if (onError) {
+				onError(error);
+			}
+
+			if (
+				!queryClient.getQueryData(queryKey) ||
+				hasOtherPendingUpdate()
+			) {
+				return;
+			}
+
+			const confirmedUser = confirmedUsers.get(queryClient);
+
+			if (confirmedUser) {
+				queryClient.setQueryData(queryKey, confirmedUser);
+			}
+
+			void queryClient.invalidateQueries({ queryKey });
+		},
+		onSuccess: async ({ user }) => {
+			confirmedUsers.set(queryClient, user);
+
+			if (
+				!queryClient.getQueryData(queryKey) ||
+				hasOtherPendingUpdate()
+			) {
+				return;
+			}
+
+			await queryClient.cancelQueries({ queryKey });
+			queryClient.setQueryData(queryKey, (current) => current && user);
 		},
 	});
 };

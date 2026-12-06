@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui";
 
 const GoogleIcon: React.FC = () => (
@@ -22,16 +24,31 @@ const GoogleIcon: React.FC = () => (
 );
 
 const GoogleButton: React.FC = () => {
+	const [isRedirecting, setIsRedirecting] = useState(false);
+
+	useEffect(() => {
+		const handlePageShow = () => setIsRedirecting(false);
+
+		window.addEventListener("pageshow", handlePageShow);
+
+		return () => window.removeEventListener("pageshow", handlePageShow);
+	}, []);
+
+	const handleClick = () => {
+		setIsRedirecting(true);
+		window.location.assign("/api/auth/google");
+	};
+
 	return (
 		<Button
-			asChild
+			type="button"
 			variant="outline"
 			className="h-11 w-full gap-2.5 bg-transparent ring-foreground/20 hover:bg-foreground/5"
+			isLoading={isRedirecting}
+			onClick={handleClick}
 		>
-			<a href="/api/auth/google">
-				<GoogleIcon />
-				Continue with Google
-			</a>
+			<GoogleIcon />
+			Continue with Google
 		</Button>
 	);
 };

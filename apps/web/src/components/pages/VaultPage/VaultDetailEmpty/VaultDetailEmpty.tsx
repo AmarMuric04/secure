@@ -1,14 +1,12 @@
 import { Lock } from "lucide-react";
 
-import { Spinner } from "@/components/ui";
+import { VaultEntryDetailSkeleton } from "../VaultEntryDetailSkeleton";
 
-const VaultDetailEmpty: React.FC<{ isPending: boolean }> = ({ isPending }) => {
-	if (isPending) {
-		return (
-			<div className="grid flex-1 place-items-center">
-				<Spinner />
-			</div>
-		);
+const VaultDetailEmpty: React.FC<{ isEntryPending: boolean }> = ({
+	isEntryPending,
+}) => {
+	if (isEntryPending) {
+		return <VaultEntryDetailSkeleton />;
 	}
 
 	return (

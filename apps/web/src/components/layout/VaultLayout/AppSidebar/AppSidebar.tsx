@@ -72,7 +72,7 @@ const AppSidebar: React.FC<{
 									!isFavorites &&
 									!activeCategoryId
 								}
-								count={passwords.length}
+								count={vault.data?.passwords.length}
 							>
 								<Link to="/vault">
 									<LayoutGrid />
@@ -82,7 +82,11 @@ const AppSidebar: React.FC<{
 							<SidebarNavItem
 								label="Favorites"
 								isActive={isFavorites}
-								count={listFavoriteEntries(passwords).length}
+								count={
+									vault.data
+										? listFavoriteEntries(passwords).length
+										: undefined
+								}
 							>
 								<Link
 									to="/vault"
@@ -96,12 +100,12 @@ const AppSidebar: React.FC<{
 								label="Needs attention"
 								isActive={pathname === "/vault/security"}
 								count={
-									audit.data
-										? buildSecurityReport({
-												passwords,
-												audit: audit.data,
-											}).issueCount
-										: 0
+									vault.data &&
+									audit.data &&
+									buildSecurityReport({
+										passwords,
+										audit: audit.data,
+									}).issueCount
 								}
 								isWarning
 							>
@@ -114,7 +118,7 @@ const AppSidebar: React.FC<{
 					</SidebarGroupContent>
 				</SidebarGroup>
 
-				{vault.data && vault.data.categories.length > 0 && (
+				{(vault.isPending || !!vault.data?.categories.length) && (
 					<CategoryNavGroup
 						vault={vault.data}
 						activeCategoryId={activeCategoryId}

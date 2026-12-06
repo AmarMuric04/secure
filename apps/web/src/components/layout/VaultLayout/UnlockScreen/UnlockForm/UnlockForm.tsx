@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 
 import { CombinationDial } from "@/components/shared/CombinationDial";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { cn } from "@/lib/utils";
+
+import { UnlockFormSkeleton } from "./UnlockFormSkeleton";
+import { UnlockHeading } from "./UnlockHeading";
 
 const MIN_MASTER_PASSWORD_LENGTH = 12;
 
@@ -26,12 +30,12 @@ const readSetupError = ({
 };
 
 const UnlockForm: React.FC<{
-	isSetup: boolean;
+	account: { email: string; isSetup: boolean } | null;
 	isUnlocked: boolean;
-	email: string;
-	loadError: string | null;
+	isRevealed: boolean;
+	loadError: { message: string | undefined; onRetry: () => void } | null;
 	onOpened: () => void;
-}> = ({ isSetup, isUnlocked, email, loadError, onOpened }) => {
+}> = ({ account, isUnlocked, isRevealed, loadError, onOpened }) => {
 	const unlockVault = secure.vault.useUnlockVault();
 	const createMasterPassword = secure.vault.useCreateMasterPassword();
 
@@ -40,9 +44,9 @@ const UnlockForm: React.FC<{
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [isCapsLockOn, setIsCapsLockOn] = useState(false);
 
+	const isSetup = !!account?.isSetup;
 	const mutation = isSetup ? createMasterPassword : unlockVault;
-	const visibleError = errorMessage ?? loadError;
-	const dialStatus = visibleError ? "error" : "idle";
+	const dialStatus = errorMessage || loadError ? "error" : "idle";
 	const hint = isCapsLockOn ? "Caps Lock is on" : "";
 
 	useEffect(() => {
@@ -102,65 +106,76 @@ const UnlockForm: React.FC<{
 				/>
 			</div>
 
-			<h1 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.045em] text-balance sm:text-5xl">
-				{isSetup ? "Set your master password" : "Vault locked"}
-			</h1>
-			<p className="mt-4 text-pretty text-muted-foreground">
-				{isSetup
-					? "It encrypts your vault on this device and is separate from your sign-in."
-					: "Enter your master password to continue."}
-			</p>
-
-			<p className="mt-6 w-full truncate border-y border-foreground/15 py-3 text-sm text-muted-foreground">
-				Signed in as{" "}
-				<span className="font-medium text-foreground">{email}</span>
-			</p>
-
-			<div className="mt-7 flex w-full flex-col gap-3">
-				<MasterPasswordField
-					value={password}
-					label="Master password"
-					autoComplete={isSetup ? "new-password" : "current-password"}
-					isInvalid={!!visibleError}
-					isDisabled={mutation.isPending || isUnlocked}
-					autoFocus
-					submit={
-						isSetup ? undefined : { isBusy: mutation.isPending }
-					}
-					onChange={handlePasswordChange}
-					onCapsLockChange={setIsCapsLockOn}
+			{loadError && (
+				<QueryErrorState
+					title="Couldn't open your vault"
+					message={loadError.message}
+					onRetry={loadError.onRetry}
 				/>
+			)}
 
-				{isSetup && (
-					<MasterPasswordField
-						value={confirmation}
-						label="Confirm master password"
-						autoComplete="new-password"
-						isInvalid={!!visibleError}
-						isDisabled={mutation.isPending || isUnlocked}
-						submit={{ isBusy: mutation.isPending }}
-						onChange={handleConfirmationChange}
-						onCapsLockChange={setIsCapsLockOn}
-					/>
-				)}
-			</div>
+			{!loadError && !account && <UnlockFormSkeleton />}
 
-			<p
-				key={visibleError ?? hint}
-				aria-live="polite"
-				className={cn(
-					"mt-3 min-h-5 text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
-					visibleError ? "text-destructive" : "text-subtle",
-				)}
-			>
-				{visibleError ?? hint}
-			</p>
+			{!loadError && account && (
+				<div
+					className={cn(
+						"flex w-full flex-col items-center",
+						isRevealed && "animate-reveal",
+					)}
+				>
+					<UnlockHeading isSetup={isSetup} email={account.email} />
 
-			{isSetup && (
-				<p className="mt-2 text-xs text-subtle">
-					We never see your master password. If you forget it, your
-					stored passwords cannot be recovered.
-				</p>
+					<div className="mt-7 flex w-full flex-col gap-3">
+						<MasterPasswordField
+							value={password}
+							label="Master password"
+							autoComplete={
+								isSetup ? "new-password" : "current-password"
+							}
+							isInvalid={!!errorMessage}
+							isDisabled={mutation.isPending || isUnlocked}
+							autoFocus
+							submit={
+								isSetup
+									? undefined
+									: { isBusy: mutation.isPending }
+							}
+							onChange={handlePasswordChange}
+							onCapsLockChange={setIsCapsLockOn}
+						/>
+
+						{isSetup && (
+							<MasterPasswordField
+								value={confirmation}
+								label="Confirm master password"
+								autoComplete="new-password"
+								isInvalid={!!errorMessage}
+								isDisabled={mutation.isPending || isUnlocked}
+								submit={{ isBusy: mutation.isPending }}
+								onChange={handleConfirmationChange}
+								onCapsLockChange={setIsCapsLockOn}
+							/>
+						)}
+					</div>
+
+					<p
+						key={errorMessage ?? hint}
+						aria-live="polite"
+						className={cn(
+							"mt-3 min-h-5 text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
+							errorMessage ? "text-destructive" : "text-subtle",
+						)}
+					>
+						{errorMessage ?? hint}
+					</p>
+
+					{isSetup && (
+						<p className="mt-2 text-xs text-subtle">
+							We never see your master password. If you forget it,
+							your stored passwords cannot be recovered.
+						</p>
+					)}
+				</div>
 			)}
 		</form>
 	);

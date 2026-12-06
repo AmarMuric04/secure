@@ -10,10 +10,11 @@ import {
 
 const CategoryActions: React.FC<{
 	count: number;
+	isDeleting: boolean;
 	triggerClassName?: string;
 	onEdit: () => void;
 	onDelete: () => void;
-}> = ({ count, triggerClassName, onEdit, onDelete }) => {
+}> = ({ count, isDeleting, triggerClassName, onEdit, onDelete }) => {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -21,6 +22,7 @@ const CategoryActions: React.FC<{
 					variant="ghost"
 					size="icon-sm"
 					aria-label="Category actions"
+					isLoading={isDeleting}
 					className={triggerClassName}
 				>
 					<MoreHorizontal />

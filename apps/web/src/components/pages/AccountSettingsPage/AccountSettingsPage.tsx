@@ -53,7 +53,7 @@ const AccountSettingsPage: React.FC = () => {
 							isLoading={logout.isPending}
 							onClick={handleSignOut}
 						>
-							{!logout.isPending && <LogOut />}
+							<LogOut />
 							Sign out
 						</Button>
 					</SettingsRow>

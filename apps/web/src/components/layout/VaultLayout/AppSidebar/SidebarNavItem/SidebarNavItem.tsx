@@ -36,7 +36,7 @@ const SidebarNavItem: React.FC<{
 			{count !== undefined && (
 				<SidebarMenuBadge
 					className={cn(
-						"top-2 font-normal",
+						"top-2 animate-reveal font-normal",
 						isWarning && count > 0 ? "text-warning" : "text-subtle",
 					)}
 				>

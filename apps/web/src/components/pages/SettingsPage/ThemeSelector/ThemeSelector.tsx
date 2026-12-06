@@ -15,22 +15,19 @@ const THEMES = [
 
 const ThemeSelector: React.FC = () => {
 	const { theme, setTheme } = useTheme();
-	const updateProfile = secure.user.useUpdateProfile();
 	const { addToast } = useToast();
+	const updateProfile = secure.user.useUpdateProfile({
+		onError: (error) =>
+			addToast({
+				type: "error",
+				title: "Theme not saved",
+				message: error.message,
+			}),
+	});
 
 	const handleThemeSelect = (value: (typeof THEMES)[number]["value"]) => {
 		setTheme(value);
-		updateProfile.mutate(
-			{ settings: { theme: value } },
-			{
-				onError: (error) =>
-					addToast({
-						type: "error",
-						title: "Theme not saved",
-						message: error.message,
-					}),
-			},
-		);
+		updateProfile.mutate({ settings: { theme: value } });
 	};
 
 	return (

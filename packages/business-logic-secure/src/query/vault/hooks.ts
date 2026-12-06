@@ -35,7 +35,8 @@ const useVault = ({ includeDeleted }: { includeDeleted: boolean }) => {
 	});
 };
 
-const useVaultKeys = () => useQuery(vaultKeysQueryOptions());
+const useVaultKeys = ({ enabled }: { enabled: boolean }) =>
+	useQuery({ ...vaultKeysQueryOptions(), enabled });
 
 const useVaultLock = () => {
 	const queryClient = useQueryClient();
@@ -90,8 +91,11 @@ const useCreatePassword = () =>
 const useUpdatePassword = () => {
 	const queryClient = useQueryClient();
 
-	return useInvalidatingMutation(
-		async (entry: Parameters<typeof sealEntry>[0] & { id: string }) => {
+	return useMutation({
+		scope: { id: "updatePassword" },
+		mutationFn: async (
+			entry: Parameters<typeof sealEntry>[0] & { id: string },
+		) => {
 			const previous = queryClient
 				.getQueriesData<Awaited<ReturnType<typeof decryptVault>>>({
 					queryKey: VAULT_QUERY_KEY,
@@ -105,7 +109,9 @@ const useUpdatePassword = () => {
 				isPasswordChanged: previous?.password !== entry.password,
 			});
 		},
-	);
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY }),
+	});
 };
 
 const useRecoverEntries = () => {

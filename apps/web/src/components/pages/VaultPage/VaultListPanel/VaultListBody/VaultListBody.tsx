@@ -5,14 +5,16 @@ import {
 } from "business-logic-secure";
 import { Key } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
-import { Button, Skeleton } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 import { VaultListRow } from "../../VaultListRow";
+import { VaultListSkeleton } from "../VaultListSkeleton";
 
-const SKELETON_ROWS = ["first", "second", "third", "fourth", "fifth", "sixth"];
 const STAGGERED_ROW_LIMIT = 14;
 const LIST_VARIANTS = {
 	hidden: {},
@@ -44,30 +46,28 @@ const VaultListBody: React.FC<{
 	hasQuery,
 	onClearSearch,
 }) => {
+	const [skeletonListKey, setSkeletonListKey] = useState(
+		vault.isPending ? listKey : null,
+	);
+
 	const groups = isGrouped
 		? groupEntriesByInitial(entries)
 		: [{ initial: null, entries }];
 	const staggeredIds = entries
 		.slice(0, STAGGERED_ROW_LIMIT)
 		.map((entry) => entry.id);
+	const isReplacingSkeleton = listKey === skeletonListKey;
+
+	if (vault.isPending && !isReplacingSkeleton) {
+		setSkeletonListKey(listKey);
+	}
+
+	if (!vault.isPending && skeletonListKey && !isReplacingSkeleton) {
+		setSkeletonListKey(null);
+	}
 
 	if (vault.isPending) {
-		return (
-			<div className="space-y-1 px-2.5">
-				{SKELETON_ROWS.map((row) => (
-					<div
-						key={row}
-						className="flex items-center gap-3 px-2.5 py-2"
-					>
-						<Skeleton className="size-9 rounded-[11px]" />
-						<div className="flex-1 space-y-1.5">
-							<Skeleton className="h-3.5 w-28" />
-							<Skeleton className="h-3 w-40" />
-						</div>
-					</div>
-				))}
-			</div>
-		);
+		return <VaultListSkeleton isGrouped={isGrouped} />;
 	}
 
 	if (vault.isError) {
@@ -82,7 +82,7 @@ const VaultListBody: React.FC<{
 
 	if (entries.length === 0) {
 		return (
-			<div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-subtle">
+			<div className="flex animate-reveal flex-col items-center gap-3 px-6 py-12 text-center text-subtle">
 				<Key className="size-5" />
 				{hasQuery ? "Nothing matches your search" : "Nothing here yet"}
 				{hasQuery && (
@@ -99,9 +99,12 @@ const VaultListBody: React.FC<{
 			key={listKey}
 			layoutScroll
 			variants={LIST_VARIANTS}
-			initial="hidden"
+			initial={isReplacingSkeleton ? false : "hidden"}
 			animate="visible"
-			className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3"
+			className={cn(
+				"min-h-0 flex-1 overflow-y-auto px-2.5 pb-3",
+				isReplacingSkeleton && "animate-reveal",
+			)}
 		>
 			{groups.map((group) => (
 				<div key={group.initial ?? "all"}>

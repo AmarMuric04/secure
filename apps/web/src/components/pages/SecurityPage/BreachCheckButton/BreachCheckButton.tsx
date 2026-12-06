@@ -39,10 +39,11 @@ const BreachCheckButton: React.FC<{
 		<Button
 			variant="outline"
 			size="sm"
+			disabled={passwords.length === 0}
 			isLoading={checkBreaches.isPending}
 			onClick={handleCheck}
 		>
-			{!checkBreaches.isPending && <ScanSearch />}
+			<ScanSearch />
 			Check for breaches
 		</Button>
 	);

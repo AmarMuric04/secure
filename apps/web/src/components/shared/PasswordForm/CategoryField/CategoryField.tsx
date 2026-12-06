@@ -146,7 +146,7 @@ const CategoryField: React.FC<{
 							className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle"
 						/>
 						{createCategory.isPending ? (
-							<Spinner size="sm" />
+							<Spinner className="size-3.5 text-subtle" />
 						) : (
 							<CornerDownLeft className="size-3.5 shrink-0 text-subtle" />
 						)}

@@ -51,7 +51,7 @@ const deferUnlock = (unlock: () => Promise<CryptoKey>) => {
 const runDeferredUnlock = async () => {
 	const unlock = pendingUnlock;
 
-	pendingUnlock = null;
+	closeVault();
 
 	if (unlock) {
 		openVault(await unlock());

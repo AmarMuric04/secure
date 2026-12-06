@@ -5,6 +5,9 @@ import { cn } from "@/lib/utils";
 
 const PLACEHOLDER_ICON_WIDTH = 16;
 
+const toLetter = (title: string) =>
+	(title.trim().charAt(0) || "?").toUpperCase();
+
 const SiteIcon: React.FC<{
 	title: string;
 	url?: string;
@@ -14,13 +17,22 @@ const SiteIcon: React.FC<{
 
 	const [failedUrls, setFailedUrls] = useState<string[]>([]);
 	const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+	const [previousTitle, setPreviousTitle] = useState(title);
+	const [hasLetterChanged, setHasLetterChanged] = useState(false);
 
 	const candidates = user?.settings.showFavicons ? toFaviconUrls(url) : [];
 	const currentUrl = candidates.find(
 		(candidate) => !failedUrls.includes(candidate),
 	);
 	const isLoaded = !!currentUrl && loadedUrl === currentUrl;
-	const letter = (title.trim().charAt(0) || "?").toUpperCase();
+	const letter = toLetter(title);
+
+	if (title !== previousTitle) {
+		setPreviousTitle(title);
+		setHasLetterChanged(
+			hasLetterChanged || letter !== toLetter(previousTitle),
+		);
+	}
 
 	const handleFailure = (failedUrl: string) => {
 		setFailedUrls((current) => [...current, failedUrl]);
@@ -48,7 +60,12 @@ const SiteIcon: React.FC<{
 					src={currentUrl}
 					alt=""
 					referrerPolicy="no-referrer"
-					className={cn(imageClassName, !isLoaded && "hidden")}
+					className={cn(
+						imageClassName,
+						isLoaded
+							? "motion-safe:animate-[fade-in_0.2s_ease-out]"
+							: "hidden",
+					)}
 					onLoad={handleLoad}
 					onError={() => handleFailure(currentUrl)}
 				/>
@@ -56,7 +73,10 @@ const SiteIcon: React.FC<{
 			{!isLoaded && (
 				<span
 					key={letter}
-					className="motion-safe:animate-[dial-dot-in_0.3s_var(--ease-pop)]"
+					className={cn(
+						hasLetterChanged &&
+							"motion-safe:animate-[dial-dot-in_0.3s_var(--ease-pop)]",
+					)}
 				>
 					{letter}
 				</span>

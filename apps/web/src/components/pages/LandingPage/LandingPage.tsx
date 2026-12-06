@@ -10,17 +10,14 @@ import { LandingHeader } from "./LandingHeader";
 import { LimitsSection } from "./LimitsSection";
 
 const LandingPage: React.FC = () => {
-	const { data: user, isPending } = secure.auth.useSession();
+	const { data: user } = secure.auth.useSession();
 
 	const isAuthenticated = !!user;
 
 	return (
 		<MotionConfig reducedMotion="user">
 			<div className="min-h-screen overflow-x-clip bg-background">
-				<LandingHeader
-					isLoading={isPending}
-					isAuthenticated={isAuthenticated}
-				/>
+				<LandingHeader isAuthenticated={isAuthenticated} />
 
 				<main>
 					<HeroSection isAuthenticated={isAuthenticated} />

@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { buildCategoryFolders, decryptVault } from "business-logic-secure";
 import { Lock } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import { CategoryActions } from "../CategoryActions";
 import { CategoryIcon } from "../CategoryIcon";
 
@@ -30,9 +32,10 @@ const CategoryRow: React.FC<{
 			Awaited<ReturnType<typeof decryptVault>>["passwords"][number]
 		>
 	>[number];
+	isDeleting: boolean;
 	onEdit: () => void;
 	onDelete: () => void;
-}> = ({ folder, onEdit, onDelete }) => {
+}> = ({ folder, isDeleting, onEdit, onDelete }) => {
 	const { category, count, previewEntries } = folder;
 	const isEditable = !category.isLocked && !category.isDefault;
 	const previewLine = toPreviewLine({
@@ -41,7 +44,12 @@ const CategoryRow: React.FC<{
 	});
 
 	return (
-		<div className="group relative flex items-center gap-4 py-4">
+		<div
+			className={cn(
+				"group relative flex items-center gap-4 py-4 transition-opacity duration-200",
+				isDeleting && "opacity-50",
+			)}
+		>
 			<CategoryIcon icon={category.icon} color={category.color} />
 
 			<div className="min-w-0 flex-1">
@@ -64,6 +72,7 @@ const CategoryRow: React.FC<{
 			{isEditable ? (
 				<CategoryActions
 					count={count}
+					isDeleting={isDeleting}
 					triggerClassName="relative z-10 -mr-1.5 text-muted-foreground"
 					onEdit={onEdit}
 					onDelete={onDelete}
