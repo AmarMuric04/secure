@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
 import { ErrorPage } from "@/components/pages";
+import { PAGE_SCROLL_ID } from "@/lib/scroll";
 
 import { routeTree } from "./routeTree.gen";
 
@@ -12,6 +13,7 @@ const router = createRouter({
 	defaultErrorComponent: ErrorPage,
 	defaultPreload: "intent",
 	scrollRestoration: true,
+	scrollToTopSelectors: [`[data-scroll-restoration-id="${PAGE_SCROLL_ID}"]`],
 });
 
 const queryClient = new QueryClient({
