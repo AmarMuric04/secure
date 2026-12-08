@@ -8,8 +8,9 @@ indistinguishable from the best code already here.
 
 SecureVault: a zero-knowledge password manager. The browser derives keys from
 the master password and encrypts every entry before it leaves the device; the
-server only ever stores ciphertext, a bcrypt hash of a derived auth hash, and
-the vault key wrapped by a key only the master password can produce.
+server stores ciphertext, a bcrypt hash of a derived auth hash, the vault key
+wrapped by a key only the master password can produce, and a little plain
+metadata (category ids, timestamps, entry count and sizes).
 
 Tech: React 19, TypeScript (strict), Vite, TanStack Router (file-based routes),
 TanStack Query, Zod, Tailwind v4, shadcn-style Radix components. Backend: Hono
@@ -189,6 +190,10 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   key and uploads it (`PUT /api/vault/keys`, requires the auth hash), after
   which the account is `keyVersion` 2. Keep `deriveMasterKeys`
   byte-compatible with this scheme.
+- What a malicious server can still do, and the landing page says so
+  (`LimitsSection`): see category ids, timestamps, entry count and ciphertext
+  sizes; hide or trash entries; move them between categories; roll one back
+  to an older copy of itself. Keep public copy in line with this list.
 - Render user content as text only. No `dangerouslySetInnerHTML`.
 - The CSP in `apps/web/vercel.json` allows scripts from `'self'` only; no
   inline scripts (theme bootstrapping lives in `public/theme-init.js`).
