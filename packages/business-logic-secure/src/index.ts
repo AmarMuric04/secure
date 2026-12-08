@@ -12,4 +12,5 @@ export { createQueryClient } from "./query/lock";
 export * from "./query/user/queryOptions";
 export * from "./query/vault/queryOptions";
 export { secure } from "./secure";
+export { readSessionHint } from "./sessionHint";
 export * from "./service";

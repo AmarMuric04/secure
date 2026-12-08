@@ -250,7 +250,10 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
     a label.
   - Signed-out visitors never see a session-check loader: while
     `useSession` is pending, render the signed-out UI (or nothing in that
-    slot, at its final size).
+    slot, at its final size). The one exception is `readSessionHint()`, a
+    boolean the session query keeps in `localStorage`: while pending,
+    `AuthLayout` sends a browser that was last signed in straight to
+    `/vault`, whose unlock screen is the waiting state.
   - `isError` renders the error with a retry (`QueryErrorState`).
 
 ## Components
