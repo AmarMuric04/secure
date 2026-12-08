@@ -296,3 +296,450 @@ describe("ids chosen by the client", () => {
 		expect(body).toEqual({ createdCount: 2, skippedCount: 1 });
 	});
 });
+
+const CURRENT_CLIENT = 2;
+
+const claimFormat = (cookie: string) =>
+	callApi({
+		path: "/vault/format/claim",
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+	});
+
+const createSealedEntry = async ({
+	cookie,
+	categoryId = null,
+}: {
+	cookie: string;
+	categoryId?: string | null;
+}) => {
+	const response = await callApi({
+		path: "/vault/passwords",
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+		body: {
+			id: new Types.ObjectId().toString(),
+			encryptionVersion: 2,
+			encryptedData: "sealed",
+			iv: "iv",
+			categoryId,
+		},
+	});
+	const { password } = (await response.json()) as {
+		password: { id: string; revision: number };
+	};
+
+	return password;
+};
+
+describe("claiming the new format", () => {
+	beforeEach(resetDatabase);
+
+	test("only a current client can claim, and older clients are blocked after", async () => {
+		const { userId, cookie } = await createSignedInUser("f@sealed.test");
+		const outdated = await callApi({
+			path: "/vault/format/claim",
+			cookie,
+			clientVersion: 1,
+		});
+
+		expect(outdated.status).toBe(409);
+		expect(await readStatus(claimFormat(cookie))).toBe(204);
+		expect(await readStatus(claimFormat(cookie))).toBe(204);
+
+		const user = await UserModel.findById(userId).lean();
+
+		expect(user?.minClientVersion).toBe(2);
+		expect(
+			await readStatus(
+				callApi({
+					method: "GET",
+					path: "/vault",
+					cookie,
+					clientVersion: 1,
+				}),
+			),
+		).toBe(409);
+	});
+
+	test("new-format writes need a claimed account, and old-format writes stop after", async () => {
+		const { cookie } = await createSignedInUser("g@sealed.test");
+		const early = await callApi({
+			path: "/vault/passwords",
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+			body: {
+				id: new Types.ObjectId().toString(),
+				encryptionVersion: 2,
+				encryptedData: "sealed",
+				iv: "iv",
+				categoryId: null,
+			},
+		});
+
+		expect(early.status).toBe(409);
+
+		await claimFormat(cookie);
+
+		expect(
+			await readStatus(
+				callApi({
+					path: "/vault/passwords",
+					cookie,
+					clientVersion: CURRENT_CLIENT,
+					body: SEALED_ENTRY,
+				}),
+			),
+		).toBe(409);
+		expect(
+			await readStatus(
+				callApi({
+					path: "/vault/categories",
+					cookie,
+					clientVersion: CURRENT_CLIENT,
+					body: { name: "Travel" },
+				}),
+			),
+		).toBe(409);
+
+		const entry = await createSealedEntry({ cookie });
+		const stored = await readStoredEntry(entry.id);
+
+		expect(stored?.encryptionVersion).toBe(2);
+		expect(stored?.tags).toBeUndefined();
+		expect(stored?.favorite).toBeUndefined();
+		expect(stored?.passwordChangedAt).toBeUndefined();
+	});
+
+	test("a new-format edit needs the revision and drops old plaintext", async () => {
+		const { cookie } = await createSignedInUser("h@sealed.test");
+		const legacy = await createEntry({ cookie });
+
+		await claimFormat(cookie);
+
+		const update = (expectedRevision?: number) =>
+			callApi({
+				method: "PUT",
+				path: `/vault/passwords/${legacy.id}`,
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+				body: {
+					encryptionVersion: 2,
+					encryptedData: "sealed",
+					iv: "iv",
+					categoryId: null,
+					...(expectedRevision === undefined
+						? {}
+						: { expectedRevision }),
+				},
+			});
+
+		expect(await readStatus(update())).toBe(400);
+		expect(await readStatus(update(0))).toBe(200);
+
+		const stored = await readStoredEntry(legacy.id);
+
+		expect(stored?.encryptionVersion).toBe(2);
+		expect(stored?.tags).toBeUndefined();
+		expect(stored?.passwordStrength).toBeUndefined();
+		expect(stored?.revision).toBe(1);
+	});
+});
+
+describe("moving an account to the new format", () => {
+	beforeEach(resetDatabase);
+
+	test("re-seals what is unchanged and skips what changed meanwhile", async () => {
+		const { userId, cookie } = await createSignedInUser("i@sealed.test");
+		const unchanged = await createEntry({ cookie });
+		const edited = await createEntry({ cookie });
+		const category = await CategoryModel.create({
+			userId,
+			name: "Finance",
+			icon: "💳",
+			color: "#10B981",
+		});
+		const stranger = await createSignedInUser("j@sealed.test");
+		const foreign = await createEntry({ cookie: stranger.cookie });
+
+		await PasswordEntryModel.updateOne(
+			{ _id: edited.id },
+			{ $inc: { revision: 1 } },
+		);
+		await claimFormat(cookie);
+
+		const migrate = () =>
+			callApi({
+				path: "/vault/format/migrate",
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+				body: {
+					entries: [unchanged, edited, foreign].map(({ id }) => ({
+						id,
+						expectedRevision: 0,
+						encryptedData: "sealed",
+						iv: "iv",
+					})),
+					categories: [
+						{
+							id: category._id.toString(),
+							expectedRevision: 0,
+							encryptedData: "sealed",
+							iv: "iv",
+						},
+					],
+				},
+			});
+		const firstResponse = await migrate();
+		const first = (await firstResponse.json()) as {
+			migratedCount: number;
+			skippedCount: number;
+		};
+
+		expect(first).toEqual({ migratedCount: 2, skippedCount: 2 });
+
+		const [storedUnchanged, storedEdited, storedForeign, storedCategory] =
+			await Promise.all([
+				readStoredEntry(unchanged.id),
+				readStoredEntry(edited.id),
+				readStoredEntry(foreign.id),
+				CategoryModel.findById(category._id).lean(),
+			]);
+
+		expect(storedUnchanged?.encryptionVersion).toBe(2);
+		expect(storedUnchanged?.encryptedData).toBe("sealed");
+		expect(storedUnchanged?.tags).toBeUndefined();
+		expect(storedUnchanged?.revision).toBe(1);
+		expect(storedEdited?.encryptionVersion).toBe(1);
+		expect(storedForeign?.encryptedData).toBe("ciphertext");
+		expect(storedCategory?.encryptionVersion).toBe(2);
+		expect(storedCategory?.name).toBeUndefined();
+
+		const secondResponse = await migrate();
+		const second = (await secondResponse.json()) as {
+			migratedCount: number;
+		};
+
+		expect(second.migratedCount).toBe(0);
+	});
+
+	test("is refused before the account is claimed", async () => {
+		const { cookie } = await createSignedInUser("k@sealed.test");
+		const entry = await createEntry({ cookie });
+		const response = await callApi({
+			path: "/vault/format/migrate",
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+			body: {
+				entries: [
+					{
+						id: entry.id,
+						expectedRevision: 0,
+						encryptedData: "sealed",
+						iv: "iv",
+					},
+				],
+				categories: [],
+			},
+		});
+
+		expect(response.status).toBe(409);
+	});
+});
+
+describe("re-sealing a single entry", () => {
+	beforeEach(resetDatabase);
+
+	test("applies at the expected revision only and leaves the edit time alone", async () => {
+		const { cookie } = await createSignedInUser("l@sealed.test");
+
+		await claimFormat(cookie);
+
+		const entry = await createSealedEntry({ cookie });
+		const before = await readStoredEntry(entry.id);
+		const reseal = (expectedRevision: number) =>
+			callApi({
+				method: "PATCH",
+				path: "/vault/passwords/payload",
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+				body: {
+					changes: [
+						{
+							id: entry.id,
+							expectedRevision,
+							encryptedData: "used",
+							iv: "iv",
+						},
+					],
+				},
+			});
+		const appliedResponse = await reseal(0);
+		const applied = (await appliedResponse.json()) as {
+			updatedCount: number;
+		};
+		const staleResponse = await reseal(0);
+		const stale = (await staleResponse.json()) as {
+			skippedCount: number;
+		};
+		const after = await readStoredEntry(entry.id);
+
+		expect(applied.updatedCount).toBe(1);
+		expect(stale.skippedCount).toBe(1);
+		expect(after?.encryptedData).toBe("used");
+		expect(after?.updatedAt.getTime()).toBe(before?.updatedAt.getTime());
+	});
+});
+
+describe("categories in the new format", () => {
+	beforeEach(resetDatabase);
+
+	test("are created with the client's id and keep no plaintext", async () => {
+		const { cookie } = await createSignedInUser("m@sealed.test");
+
+		await claimFormat(cookie);
+
+		const id = new Types.ObjectId().toString();
+		const create = () =>
+			callApi({
+				path: "/vault/categories",
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+				body: {
+					id,
+					encryptionVersion: 2,
+					encryptedData: "sealed",
+					iv: "iv",
+				},
+			});
+
+		expect(await readStatus(create())).toBe(201);
+		expect(await readStatus(create())).toBe(409);
+		expect(
+			await readStatus(
+				callApi({
+					method: "PUT",
+					path: `/vault/categories/${id}`,
+					cookie,
+					clientVersion: CURRENT_CLIENT,
+					body: {
+						encryptionVersion: 2,
+						order: 4,
+						expectedRevision: 0,
+					},
+				}),
+			),
+		).toBe(200);
+
+		const stored = await CategoryModel.findById(id).lean();
+
+		expect(stored?.encryptedData).toBe("sealed");
+		expect(stored?.order).toBe(4);
+		expect(stored?.name).toBeUndefined();
+	});
+
+	test("an old-format rename keeps the icon and colour", async () => {
+		const { cookie } = await createSignedInUser("n@sealed.test");
+		const created = await callApi({
+			path: "/vault/categories",
+			cookie,
+			body: { name: "Travel", icon: "✈️", color: "#112233" },
+		});
+		const { category } = (await created.json()) as {
+			category: { id: string };
+		};
+
+		await callApi({
+			method: "PUT",
+			path: `/vault/categories/${category.id}`,
+			cookie,
+			body: { name: "Trips" },
+		});
+
+		const stored = await CategoryModel.findById(category.id).lean();
+
+		expect(stored?.name).toBe("Trips");
+		expect(stored?.icon).toBe("✈️");
+		expect(stored?.color).toBe("#112233");
+	});
+});
+
+describe("a claimed account that isn't fully moved yet", () => {
+	beforeEach(resetDatabase);
+
+	test("a reorder can't strip an old-format category", async () => {
+		const { userId, cookie } = await createSignedInUser("o@sealed.test");
+		const category = await CategoryModel.create({
+			userId,
+			name: "Finance",
+			icon: "💳",
+			color: "#10B981",
+		});
+
+		await claimFormat(cookie);
+
+		const reorder = await callApi({
+			method: "PUT",
+			path: `/vault/categories/${category._id.toString()}`,
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+			body: { encryptionVersion: 2, order: 3, expectedRevision: 0 },
+		});
+		const stored = await CategoryModel.findById(category._id).lean();
+
+		expect(reorder.status).toBe(409);
+		expect(stored?.name).toBe("Finance");
+		expect(stored?.encryptionVersion).toBe(1);
+	});
+
+	test("old routes can't write plaintext onto it", async () => {
+		const { cookie } = await createSignedInUser("p@sealed.test");
+
+		await claimFormat(cookie);
+
+		const entry = await createSealedEntry({ cookie });
+		const responses = await Promise.all([
+			callApi({
+				method: "PATCH",
+				path: `/vault/passwords/${entry.id}/used`,
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+			}),
+			callApi({
+				method: "PATCH",
+				path: "/vault/passwords/breach",
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+				body: { changes: [{ id: entry.id, isCompromised: true }] },
+			}),
+		]);
+		const stored = await readStoredEntry(entry.id);
+
+		expect(responses.map(({ status }) => status)).toEqual([409, 409]);
+		expect(stored?.lastUsedAt).toBeUndefined();
+		expect(stored?.isCompromised).toBeUndefined();
+	});
+
+	test("an upper-case id is refused so the record stays readable", async () => {
+		const { cookie } = await createSignedInUser("q@sealed.test");
+
+		await claimFormat(cookie);
+
+		expect(
+			await readStatus(
+				callApi({
+					path: "/vault/passwords",
+					cookie,
+					clientVersion: CURRENT_CLIENT,
+					body: {
+						id: new Types.ObjectId().toString().toUpperCase(),
+						encryptionVersion: 2,
+						encryptedData: "sealed",
+						iv: "iv",
+						categoryId: null,
+					},
+				}),
+			),
+		).toBe(400);
+	});
+});

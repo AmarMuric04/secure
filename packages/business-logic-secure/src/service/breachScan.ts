@@ -38,24 +38,25 @@ const scanForBreaches = async ({
 	);
 };
 
-const readBreachFlagChanges = ({
+const readBreachFlagChanges = <
+	Entry extends { id: string; isCompromised: boolean },
+>({
 	passwords,
 	breachCounts,
 }: {
-	passwords: { id: string; isCompromised: boolean }[];
+	passwords: Entry[];
 	breachCounts: Record<string, number>;
 }) =>
-	passwords
-		.filter((entry) => entry.id in breachCounts)
-		.map((entry) => ({
-			id: entry.id,
-			isCompromised: (breachCounts[entry.id] ?? 0) > 0,
-		}))
-		.filter(
-			(change) =>
-				change.isCompromised !==
-				passwords.find((entry) => entry.id === change.id)
-					?.isCompromised,
-		);
+	passwords.flatMap((entry) => {
+		if (!(entry.id in breachCounts)) {
+			return [];
+		}
+
+		const isCompromised = (breachCounts[entry.id] ?? 0) > 0;
+
+		return isCompromised === entry.isCompromised
+			? []
+			: [{ ...entry, isCompromised }];
+	});
 
 export { readBreachFlagChanges, scanForBreaches };

@@ -2,9 +2,10 @@ import { requestApi } from "../../../client";
 import { createdCategorySchema } from "./schema";
 
 const createCategory = (category: {
-	name: string;
-	icon: string;
-	color: string;
+	id: string;
+	encryptionVersion: 2;
+	encryptedData: string;
+	iv: string;
 }) =>
 	requestApi({
 		method: "POST",

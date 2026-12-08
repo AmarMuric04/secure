@@ -8,6 +8,7 @@ import {
 } from "crypto-service";
 import {
 	changeMasterPassword,
+	claimVaultFormat,
 	createVaultKeys,
 	getVaultKeys,
 	readErrorCause,
@@ -16,7 +17,7 @@ import {
 
 const INCORRECT_PASSWORD_MESSAGE = "Incorrect master password";
 
-const openWithMasterKeys = async (
+const readVaultKey = async (
 	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
 ) => {
 	const { keyVersion, encryptedVaultKey } = await getVaultKeys();
@@ -45,6 +46,16 @@ const openWithMasterKeys = async (
 	});
 
 	return sealed.vaultKey;
+};
+
+const openWithMasterKeys = async (
+	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
+) => {
+	const vaultKey = await readVaultKey(masterKeys);
+
+	await claimVaultFormat();
+
+	return vaultKey;
 };
 
 const readMasterSalt = async () => {
@@ -80,6 +91,7 @@ const createMasterPassword = async (password: string) => {
 	const { vaultKey, encryptedVaultKey } = await createVaultKey(wrappingKey);
 
 	await createVaultKeys({ salt, authHash, encryptedVaultKey });
+	await claimVaultFormat();
 
 	return vaultKey;
 };

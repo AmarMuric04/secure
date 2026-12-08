@@ -3,6 +3,7 @@ import { factory } from "../../http/factory";
 import { requireSession } from "../../http/session";
 import { categoryRoutes } from "./categories";
 import { entryRoutes } from "./entries";
+import { formatRoutes } from "./format";
 import { keyRoutes } from "./keys";
 
 const vaultRoutes = factory
@@ -11,6 +12,7 @@ const vaultRoutes = factory
 	.use(requireCurrentClient)
 	.route("/keys", keyRoutes)
 	.route("/categories", categoryRoutes)
+	.route("/format", formatRoutes)
 	.route("/", entryRoutes);
 
 export { vaultRoutes };

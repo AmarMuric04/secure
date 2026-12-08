@@ -1,16 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createRecordId } from "crypto-service";
 import {
 	createCategory,
 	createPasswordEntry,
 	deleteCategory,
 	deletePasswordEntry,
+	migrateVault,
 	restorePasswordEntry,
 	updateCategory,
 	updatePasswordEntry,
 } from "secure-service";
 
 import { readRecoverySalts, recoverEntries } from "../../service/entryRecovery";
-import { type decryptVault, sealEntry } from "../../service/vaultEntries";
+import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
+import {
+	type decryptVault,
+	sealCategory,
+	sealEntry,
+} from "../../service/vaultEntries";
+import { buildFormatMigration } from "../../service/vaultFormat";
 import {
 	createMasterPassword,
 	openWithPassword,
@@ -81,8 +89,16 @@ const useInvalidatingMutation = <Variables, Result>(
 };
 
 const useCreatePassword = () =>
-	useInvalidatingMutation(async (entry: Parameters<typeof sealEntry>[0]) =>
-		createPasswordEntry(await sealEntry(entry)),
+	useInvalidatingMutation(
+		async (entry: Parameters<typeof sealEntry>[0]["entry"]) =>
+			createPasswordEntry(
+				await sealEntry({
+					id: createRecordId(),
+					entry,
+					lastUsedAt: null,
+					passwordChangedAt: new Date().toISOString(),
+				}),
+			),
 	);
 
 const useUpdatePassword = () => {
@@ -91,9 +107,11 @@ const useUpdatePassword = () => {
 	return useMutation({
 		scope: { id: "updatePassword" },
 		mutationFn: async (
-			entry: Parameters<typeof sealEntry>[0] & {
+			entry: Parameters<typeof sealEntry>[0]["entry"] & {
 				id: string;
 				revision: number;
+				lastUsedAt: string | null;
+				passwordChangedAt: string | null;
 			},
 		) => {
 			const previous = queryClient
@@ -103,10 +121,18 @@ const useUpdatePassword = () => {
 				.flatMap(([, data]) => data?.passwords ?? [])
 				.find((candidate) => candidate.id === entry.id);
 
+			const isPasswordChanged =
+				!previous || previous.password !== entry.password;
+
 			return updatePasswordEntry({
-				id: entry.id,
-				...(await sealEntry(entry)),
-				isPasswordChanged: previous?.password !== entry.password,
+				...(await sealEntry({
+					id: entry.id,
+					entry,
+					lastUsedAt: entry.lastUsedAt,
+					passwordChangedAt: isPasswordChanged
+						? new Date().toISOString()
+						: entry.passwordChangedAt,
+				})),
 				expectedRevision: entry.revision,
 			});
 		},
@@ -135,26 +161,46 @@ const useRecoverEntries = () => {
 				entries,
 			});
 
-			await Promise.all(
-				recovered.map(async ({ entry, secrets }) =>
-					updatePasswordEntry({
+			const resealed = await Promise.all(
+				recovered.map(async ({ entry, secrets }) => {
+					const { encryptedData, iv } = await sealEntry({
 						id: entry.id,
-						...(await sealEntry({
+						entry: {
 							...secrets,
 							categoryId: entry.categoryId,
 							tags: entry.tags,
 							favorite: entry.favorite,
 							isCompromised: entry.isCompromised,
-						})),
-						isPasswordChanged: false,
+						},
+						lastUsedAt: entry.lastUsedAt,
+						passwordChangedAt: entry.passwordChangedAt,
+					});
+
+					return {
+						id: entry.id,
 						expectedRevision: entry.revision,
-					}),
-				),
+						encryptedData,
+						iv,
+					};
+				}),
 			);
+			let savedCount = 0;
+
+			for (const batch of toSizedBatches({
+				items: resealed,
+				...REQUEST_BATCH_LIMITS,
+			})) {
+				const result = await migrateVault({
+					entries: batch,
+					categories: [],
+				});
+
+				savedCount += result.migratedCount;
+			}
 
 			return {
-				recoveredCount: recovered.length,
-				remainingCount: entries.length - recovered.length,
+				recoveredCount: savedCount,
+				remainingCount: entries.length - savedCount,
 			};
 		},
 	);
@@ -164,9 +210,76 @@ const useDeletePassword = () => useInvalidatingMutation(deletePasswordEntry);
 
 const useRestorePassword = () => useInvalidatingMutation(restorePasswordEntry);
 
-const useCreateCategory = () => useInvalidatingMutation(createCategory);
+const useCreateCategory = () =>
+	useInvalidatingMutation(
+		async (details: Parameters<typeof sealCategory>[0]["details"]) => {
+			const id = createRecordId();
 
-const useUpdateCategory = () => useInvalidatingMutation(updateCategory);
+			return createCategory({
+				id,
+				encryptionVersion: 2,
+				...(await sealCategory({ id, details })),
+			});
+		},
+	);
+
+const useUpdateCategory = () =>
+	useInvalidatingMutation(
+		async ({
+			id,
+			revision,
+			name,
+			icon,
+			color,
+		}: Parameters<typeof sealCategory>[0]["details"] & {
+			id: string;
+			revision: number;
+		}) =>
+			updateCategory({
+				id,
+				encryptionVersion: 2,
+				payload: await sealCategory({
+					id,
+					details: { name, icon, color },
+				}),
+				expectedRevision: revision,
+			}),
+	);
+
+const useFormatUpgrade = () => {
+	const queryClient = useQueryClient();
+	const generation = useVaultGeneration();
+	const isUnlocked = useIsVaultUnlocked();
+
+	return useQuery({
+		queryKey: ["vaultFormat", generation],
+		queryFn: async () => {
+			const vault = await queryClient.fetchQuery(
+				vaultQueryOptions({ includeDeleted: true, generation }),
+			);
+			let migratedCount = 0;
+
+			try {
+				for (const batch of await buildFormatMigration(vault)) {
+					const result = await migrateVault(batch);
+
+					migratedCount += result.migratedCount;
+				}
+			} finally {
+				if (migratedCount > 0) {
+					await queryClient.invalidateQueries({
+						queryKey: VAULT_QUERY_KEY,
+					});
+				}
+			}
+
+			return { migratedCount };
+		},
+		enabled: isUnlocked,
+		staleTime: Infinity,
+		retry: false,
+	});
+};
 
 const useDeleteCategory = () => useInvalidatingMutation(deleteCategory);
 
@@ -176,6 +289,7 @@ export {
 	useCreatePassword,
 	useDeleteCategory,
 	useDeletePassword,
+	useFormatUpgrade,
 	useRecoverEntries,
 	useRestorePassword,
 	useUnlockVault,

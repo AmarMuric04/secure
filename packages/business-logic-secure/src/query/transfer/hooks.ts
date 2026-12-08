@@ -1,23 +1,21 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { openBackup, sealBackup } from "crypto-service";
+import { createRecordId, openBackup, sealBackup } from "crypto-service";
 import { createCategory, createPasswordEntries } from "secure-service";
 
-import { toSizedBatches } from "../../service/batches";
+import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
 import {
 	buildBackupPayload,
 	readBackupEnvelope,
 	readBackupPayload,
 	toBackupEnvelope,
 } from "../../service/vaultBackup";
-import { sealEntry } from "../../service/vaultEntries";
+import { sealCategory, sealEntry } from "../../service/vaultEntries";
 import {
 	listMissingCategories,
 	toImportedEntry,
 } from "../../service/vaultImport";
 import { openWithPassword } from "../../service/vaultKeys";
 
-const IMPORT_BATCH_MAX_COUNT = 200;
-const IMPORT_BATCH_MAX_BYTES = 3_500_000;
 const WRONG_BACKUP_PASSWORD_MESSAGE = "That password does not open this backup";
 
 const useImportEntries = () => {
@@ -30,7 +28,7 @@ const useImportEntries = () => {
 			categoryStyles,
 		}: {
 			entries: (Omit<
-				Parameters<typeof sealEntry>[0],
+				Parameters<typeof sealEntry>[0]["entry"],
 				"categoryId" | "isCompromised"
 			> & { categoryName: string | null })[];
 			categories: { id: string; name: string }[];
@@ -41,18 +39,34 @@ const useImportEntries = () => {
 					entries,
 					categories,
 					styles: categoryStyles,
-				}).map(async (category) => {
-					const created = await createCategory(category);
+				}).map(async ({ name, icon, color }) => {
+					const id = createRecordId();
 
-					return created.category;
+					await createCategory({
+						id,
+						encryptionVersion: 2,
+						...(await sealCategory({
+							id,
+							details: { name, icon, color },
+						})),
+					});
+
+					return { id, name };
 				}),
 			);
 			const allCategories = [...categories, ...createdCategories];
+			const importedAt = new Date().toISOString();
 			const sealed = await Promise.all(
 				entries.map((entry) =>
-					sealEntry(
-						toImportedEntry({ entry, categories: allCategories }),
-					),
+					sealEntry({
+						id: createRecordId(),
+						entry: toImportedEntry({
+							entry,
+							categories: allCategories,
+						}),
+						lastUsedAt: null,
+						passwordChangedAt: importedAt,
+					}),
 				),
 			);
 			let createdCount = 0;
@@ -60,8 +74,7 @@ const useImportEntries = () => {
 
 			for (const batch of toSizedBatches({
 				items: sealed,
-				maxCount: IMPORT_BATCH_MAX_COUNT,
-				maxBytes: IMPORT_BATCH_MAX_BYTES,
+				...REQUEST_BATCH_LIMITS,
 			})) {
 				const result = await createPasswordEntries(batch);
 

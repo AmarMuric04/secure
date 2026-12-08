@@ -1,4 +1,5 @@
 export * from "./changeMasterPassword";
+export * from "./claimVaultFormat";
 export * from "./createCategory";
 export * from "./createPasswordEntries";
 export * from "./createPasswordEntry";
@@ -7,9 +8,9 @@ export * from "./deleteCategory";
 export * from "./deletePasswordEntry";
 export * from "./getVault";
 export * from "./getVaultKeys";
-export * from "./markPasswordUsed";
+export * from "./migrateVault";
 export * from "./restorePasswordEntry";
-export * from "./updateBreachFlags";
 export * from "./updateCategory";
+export * from "./updateEntryPayloads";
 export * from "./updatePasswordEntry";
 export * from "./upgradeVaultKey";

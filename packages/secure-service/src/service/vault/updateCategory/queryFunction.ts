@@ -6,10 +6,10 @@ const updateCategory = ({
 	...changes
 }: {
 	id: string;
-	name?: string;
-	icon?: string;
-	color?: string;
+	encryptionVersion: 2;
+	payload?: { encryptedData: string; iv: string };
 	order?: number;
+	expectedRevision: number;
 }) =>
 	requestApi({
 		method: "PUT",

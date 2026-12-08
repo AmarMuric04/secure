@@ -2,17 +2,117 @@ import { z } from "zod";
 
 import { CategoryModel, PasswordEntryModel } from "../../db";
 import { recordAudit } from "../../http/audit";
-import { apiError, notFound, revisionConflict } from "../../http/errors";
+import {
+	apiError,
+	isDuplicateKeyError,
+	notFound,
+	revisionConflict,
+} from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import { matchRevision } from "../../http/revision";
-import { objectIdSchema, revisionSchema } from "../../http/schemas";
+import {
+	objectIdSchema,
+	payloadSchema,
+	recordIdSchema,
+	revisionSchema,
+	sealedFormatSchema,
+} from "../../http/schemas";
 import { toCategory } from "../../http/serializers";
+import {
+	assertWriteFormat,
+	LEGACY_FORMAT,
+	PLAINTEXT_CATEGORY_COLUMNS,
+	SEALED_FORMAT,
+} from "../../http/vaultFormat";
 
 const nameSchema = z.string().trim().min(1).max(50);
 const iconSchema = z.string().min(1).max(10);
 const colorSchema = z.string().regex(/^#[\dA-Fa-f]{6}$/);
+const orderSchema = z.int().min(0);
+
+const categoryCreateBodySchema = z.union([
+	z.object({
+		encryptionVersion: z.literal(LEGACY_FORMAT).optional(),
+		name: nameSchema,
+		icon: iconSchema.default("📁"),
+		color: colorSchema.default("#6B7280"),
+	}),
+	z.object({ ...sealedFormatSchema, ...payloadSchema, id: recordIdSchema }),
+]);
+
+const categoryUpdateBodySchema = z.union([
+	z.object({
+		encryptionVersion: z.literal(LEGACY_FORMAT).optional(),
+		name: nameSchema.optional(),
+		icon: iconSchema.optional(),
+		color: colorSchema.optional(),
+		order: orderSchema.optional(),
+		expectedRevision: revisionSchema.optional(),
+	}),
+	z.object({
+		...sealedFormatSchema,
+		payload: z.object(payloadSchema).optional(),
+		order: orderSchema.optional(),
+		expectedRevision: revisionSchema,
+	}),
+]);
+
+const toStoredCategory = (body: z.infer<typeof categoryCreateBodySchema>) => {
+	if (body.encryptionVersion === SEALED_FORMAT) {
+		const { id, encryptedData, iv } = body;
+
+		return { _id: id, encryptedData, iv, encryptionVersion: SEALED_FORMAT };
+	}
+
+	const { name, icon, color } = body;
+
+	return { name, icon, color, encryptionVersion: LEGACY_FORMAT };
+};
+
+const toCategoryUpdate = (body: z.infer<typeof categoryUpdateBodySchema>) => {
+	if (body.encryptionVersion === SEALED_FORMAT) {
+		const { payload, order } = body;
+		const orderUpdate = order === undefined ? {} : { order };
+
+		if (!payload) {
+			return {
+				filter: { encryptionVersion: SEALED_FORMAT },
+				update: { $set: orderUpdate, $inc: { revision: 1 } },
+			};
+		}
+
+		return {
+			filter: {},
+			update: {
+				$set: {
+					...payload,
+					...orderUpdate,
+					encryptionVersion: SEALED_FORMAT,
+				},
+				$unset: PLAINTEXT_CATEGORY_COLUMNS,
+				$inc: { revision: 1 },
+			},
+		};
+	}
+
+	const { name, icon, color, order } = body;
+
+	return {
+		filter: {},
+		update: {
+			$set: {
+				name,
+				icon,
+				color,
+				order,
+				encryptionVersion: LEGACY_FORMAT,
+			},
+			$inc: { revision: 1 },
+		},
+	};
+};
 
 const readCategoryId = (id: string) => {
 	const result = objectIdSchema.safeParse(id);
@@ -51,16 +151,16 @@ const findEditableCategory = async ({
 const categoryRoutes = factory
 	.createApp()
 	.post("/", async (context) => {
-		const { name, icon, color } = await readBody({
+		const body = await readBody({
 			context,
-			schema: z.object({
-				name: nameSchema,
-				icon: iconSchema.default("📁"),
-				color: colorSchema.default("#6B7280"),
-			}),
+			schema: categoryCreateBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
 
+		assertWriteFormat({
+			minClientVersion,
+			encryptionVersion: body.encryptionVersion,
+		});
 		await enforceQuota({ resource: "categories", userId, adding: 1 });
 
 		const lastCategory = await CategoryModel.findOne({ userId })
@@ -68,42 +168,44 @@ const categoryRoutes = factory
 			.select("order")
 			.lean();
 		const category = await CategoryModel.create({
+			...toStoredCategory(body),
 			userId,
-			encryptionVersion: 1,
-			name,
-			icon,
-			color,
 			order: (lastCategory?.order ?? -1) + 1,
+		}).catch((error: unknown) => {
+			if (isDuplicateKeyError(error)) {
+				throw apiError({
+					status: 409,
+					code: "ID_TAKEN",
+					message: "A category with this id already exists",
+				});
+			}
+
+			throw error;
 		});
 
 		return context.json({ category: toCategory(category) }, 201);
 	})
 	.put("/:id", async (context) => {
 		const id = readCategoryId(context.req.param("id"));
-		const { expectedRevision, ...updates } = await readBody({
+		const body = await readBody({
 			context,
-			schema: z.object({
-				name: nameSchema.optional(),
-				icon: iconSchema.optional(),
-				color: colorSchema.optional(),
-				order: z.int().min(0).optional(),
-				expectedRevision: revisionSchema.optional(),
-			}),
+			schema: categoryUpdateBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { expectedRevision, encryptionVersion } = body;
+		const { userId, minClientVersion } = context.var.auth;
 
+		assertWriteFormat({ minClientVersion, encryptionVersion });
 		await findEditableCategory({ id, userId });
 
+		const { filter, update } = toCategoryUpdate(body);
 		const category = await CategoryModel.findOneAndUpdate(
 			{
+				...filter,
 				_id: id,
 				userId,
 				...matchRevision(expectedRevision),
 			},
-			{
-				$set: { ...updates, encryptionVersion: 1 },
-				$inc: { revision: 1 },
-			},
+			update,
 			{ returnDocument: "after" },
 		).lean();
 

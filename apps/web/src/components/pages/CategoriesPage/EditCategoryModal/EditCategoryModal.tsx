@@ -29,7 +29,7 @@ const EditCategoryModal: React.FC<{
 		}
 
 		updateCategory.mutate(
-			{ id: category.id, ...values, name },
+			{ ...category, ...values, name },
 			{
 				onSuccess: () => {
 					onClose();

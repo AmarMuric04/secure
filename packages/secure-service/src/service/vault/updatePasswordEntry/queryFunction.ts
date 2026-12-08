@@ -1,6 +1,3 @@
-import type { z } from "zod";
-
-import type { entryMetadataSchema } from "../../../schemas";
 import { requestApi } from "../../../client";
 import { updatedEntrySchema } from "./schema";
 
@@ -9,10 +6,10 @@ const updatePasswordEntry = ({
 	...entry
 }: {
 	id: string;
+	encryptionVersion: 2;
 	encryptedData: string;
 	iv: string;
-	metadata: z.infer<typeof entryMetadataSchema>;
-	isPasswordChanged: boolean;
+	categoryId: string | null;
 	expectedRevision: number;
 }) =>
 	requestApi({

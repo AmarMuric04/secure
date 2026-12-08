@@ -18,6 +18,7 @@ const UnlockedVault: React.FC<{ autoLockMinutes: number }> = ({
 	autoLockMinutes,
 }) => {
 	const { lock } = secure.vault.useVaultLock();
+	secure.vault.useFormatUpgrade();
 	const location = useLocation();
 	const matches = useMatches();
 

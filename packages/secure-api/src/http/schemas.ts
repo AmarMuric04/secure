@@ -16,6 +16,8 @@ const encryptedVaultKeySchema = z
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
+const recordIdSchema = z.string().regex(/^[a-f\d]{24}$/);
+
 const totpCodeSchema = z.string().regex(/^\d{6}$/);
 
 const base64UrlSchema = z
@@ -60,24 +62,60 @@ const passwordMetadataSchema = z.object({
 	isReused: z.boolean(),
 });
 
-const passwordEntryBodySchema = z.object({
+const payloadSchema = {
 	encryptedData: z.string().min(1).max(100_000),
 	iv: z.string().min(1).max(64),
+};
+
+const passwordEntryBodySchema = z.object({
+	...payloadSchema,
+	encryptionVersion: z.literal(1).optional(),
 	metadata: passwordMetadataSchema,
 });
 
 const revisionSchema = z.int().min(0);
 
-const passwordEntryCreateBodySchema = passwordEntryBodySchema.extend({
-	id: objectIdSchema.optional(),
+const sealedFormatSchema = { encryptionVersion: z.literal(2) };
+
+const sealedEntryBodySchema = z.object({
+	...payloadSchema,
+	...sealedFormatSchema,
+	categoryId: objectIdSchema.nullable(),
 });
 
-const passwordEntryUpdateBodySchema = passwordEntryBodySchema.extend({
-	isPasswordChanged: z.boolean(),
-	expectedRevision: revisionSchema.optional(),
-});
+const passwordEntryCreateBodySchema = z.union([
+	passwordEntryBodySchema.extend({ id: objectIdSchema.optional() }),
+	sealedEntryBodySchema.extend({ id: recordIdSchema }),
+]);
+
+const passwordEntryUpdateBodySchema = z.union([
+	passwordEntryBodySchema.extend({
+		isPasswordChanged: z.boolean(),
+		expectedRevision: revisionSchema.optional(),
+	}),
+	sealedEntryBodySchema.extend({ expectedRevision: revisionSchema }),
+]);
 
 const BULK_ENTRY_LIMIT = 200;
+
+const sealedPayloadChangeSchema = z.object({
+	...payloadSchema,
+	id: objectIdSchema,
+	expectedRevision: revisionSchema,
+});
+
+const payloadChangesBodySchema = z.object({
+	changes: z.array(sealedPayloadChangeSchema).min(1).max(BULK_ENTRY_LIMIT),
+});
+
+const migrationBodySchema = z
+	.object({
+		entries: z.array(sealedPayloadChangeSchema).max(BULK_ENTRY_LIMIT),
+		categories: z.array(sealedPayloadChangeSchema).max(BULK_ENTRY_LIMIT),
+	})
+	.refine(
+		({ entries, categories }) => entries.length + categories.length > 0,
+	);
 
 const breachFlagsBodySchema = z.object({
 	changes: z
@@ -138,7 +176,12 @@ export {
 	bulkPasswordEntriesBodySchema,
 	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
+	payloadChangesBodySchema,
+	migrationBodySchema,
+	payloadSchema,
+	recordIdSchema,
 	revisionSchema,
+	sealedFormatSchema,
 	saltSchema,
 	settingsSchema,
 	totpCodeSchema,
