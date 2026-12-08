@@ -10,6 +10,7 @@
 	--animate-reveal: rise-in 0.4s var(--ease-out-quint) both;
 	--animate-skeleton: skeleton-sheen 1.8s linear infinite;
 	--animate-spinner-tick: spinner-tick 0.8s linear infinite;
+	--animate-backdrop-turn: backdrop-turn 240s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -260,5 +261,11 @@
 	}
 	to {
 		background-position: -100vw 0;
+	}
+}
+
+@keyframes backdrop-turn {
+	to {
+		transform: rotate(360deg);
 	}
 }

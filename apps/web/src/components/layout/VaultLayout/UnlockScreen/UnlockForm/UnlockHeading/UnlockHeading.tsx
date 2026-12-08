@@ -1,3 +1,5 @@
+import { AccountChip } from "./AccountChip";
+
 const UnlockHeading: React.FC<{ isSetup: boolean; email: string }> = ({
 	isSetup,
 	email,
@@ -13,10 +15,7 @@ const UnlockHeading: React.FC<{ isSetup: boolean; email: string }> = ({
 					: "Enter your master password to continue."}
 			</p>
 
-			<p className="mt-6 w-full truncate border-y border-foreground/15 py-3 text-sm text-muted-foreground">
-				Signed in as{" "}
-				<span className="font-medium text-foreground">{email}</span>
-			</p>
+			<AccountChip email={email} />
 		</>
 	);
 };

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { VaultMark } from "@/components/shared/VaultMark";
 import { cn } from "@/lib/utils";
 
+import { UnlockBackdrop } from "./UnlockBackdrop";
 import { UnlockForm } from "./UnlockForm";
 
 const FADE_DELAY = 450;
@@ -41,6 +42,8 @@ const UnlockScreen: React.FC<{
 				isFading && "pointer-events-none opacity-0",
 			)}
 		>
+			<UnlockBackdrop isOpen={isUnlocked} />
+
 			<div
 				className={cn(
 					"absolute top-5 left-5 flex items-center gap-2.5 text-[15px] font-semibold tracking-tight sm:left-8",
@@ -74,16 +77,15 @@ const UnlockScreen: React.FC<{
 					onOpened={handleOpened}
 				/>
 
-				<button
-					type="button"
-					className={cn(
-						"mt-3 text-sm text-muted-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground",
-						!email && "invisible",
-					)}
-					onClick={() => logout.mutate()}
-				>
-					Sign out
-				</button>
+				{failedQuery && email && (
+					<button
+						type="button"
+						className="mt-3 text-sm text-muted-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
+						onClick={() => logout.mutate()}
+					>
+						Sign out
+					</button>
+				)}
 			</div>
 
 			<p

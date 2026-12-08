@@ -14,11 +14,7 @@ const UnlockFormSkeleton: React.FC = () => {
 				<Skeleton className="h-3.5 w-72 max-w-full rounded-full" />
 			</div>
 
-			<div className="mt-6 flex w-full justify-center border-y border-foreground/15 py-3">
-				<div className="flex h-5 items-center">
-					<Skeleton className="h-3.5 w-56 rounded-full" />
-				</div>
-			</div>
+			<Skeleton className="mt-6 h-9 w-72 max-w-full rounded-full" />
 
 			<div className="mt-7 w-full">
 				<Skeleton className="h-14.5 w-full rounded-[18px]" />
