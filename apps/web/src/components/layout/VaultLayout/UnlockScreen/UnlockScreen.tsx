@@ -4,6 +4,7 @@ import { useState } from "react";
 import { VaultMark } from "@/components/shared/VaultMark";
 import { cn } from "@/lib/utils";
 
+import { UnlockBackdrop } from "./UnlockBackdrop";
 import { UnlockForm } from "./UnlockForm";
 
 const FADE_DELAY = 450;
@@ -41,6 +42,8 @@ const UnlockScreen: React.FC<{
 				isFading && "pointer-events-none opacity-0",
 			)}
 		>
+			<UnlockBackdrop isOpen={isUnlocked} />
+
 			<div
 				className={cn(
 					"absolute top-5 left-5 flex items-center gap-2.5 text-[15px] font-semibold tracking-tight sm:left-8",
