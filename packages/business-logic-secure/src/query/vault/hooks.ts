@@ -213,6 +213,22 @@ const useRecoverEntries = () => {
 
 const useDeletePassword = () => useInvalidatingMutation(deletePasswordEntry);
 
+const useDeleteUndecryptable = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async (
+			entries: Awaited<ReturnType<typeof decryptVault>>["undecryptable"],
+		) => {
+			for (const { id } of entries) {
+				await deletePasswordEntry({ id, isPermanent: true });
+			}
+		},
+		onSettled: () =>
+			queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY }),
+	});
+};
+
 const useRestorePassword = () => useInvalidatingMutation(restorePasswordEntry);
 
 const useCreateCategory = () =>
@@ -304,6 +320,7 @@ export {
 	useCreatePassword,
 	useDeleteCategory,
 	useDeletePassword,
+	useDeleteUndecryptable,
 	useFormatUpgrade,
 	useRecoverEntries,
 	useRestorePassword,

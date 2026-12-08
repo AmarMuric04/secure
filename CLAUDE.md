@@ -98,7 +98,9 @@ component only calls `mutate`.
   `id`, `revision`, `lastUsedAt` and `passwordChangedAt` — spread the
   existing entry and override what changed; a stale `revision` fails with
   `REVISION_CONFLICT` and the vault refetches),
-  `useDeletePassword()` (`{ id, isPermanent }`), `useRestorePassword()` (id),
+  `useDeletePassword()` (`{ id, isPermanent }`), `useDeleteUndecryptable()`
+  (the vault's `undecryptable` list; deletes them permanently),
+  `useRestorePassword()` (id),
   `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
   (the full category: `{ id, revision, name, icon, color }`),
   `useDeleteCategory()` (`{ id, moveTo? }`), `useFormatUpgrade()` (called
