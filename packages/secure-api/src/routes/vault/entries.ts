@@ -4,6 +4,7 @@ import { CategoryModel, PasswordEntryModel } from "../../db";
 import { recordAudit } from "../../http/audit";
 import { apiError, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
+import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import {
 	breachFlagBodySchema,
@@ -107,6 +108,12 @@ const entryRoutes = factory
 			});
 		}
 
+		await enforceQuota({
+			resource: "passwords",
+			userId,
+			adding: entries.length,
+		});
+
 		const now = new Date();
 		const created = await PasswordEntryModel.insertMany(
 			entries.map(({ encryptedData, iv, metadata }) => ({
@@ -137,6 +144,7 @@ const entryRoutes = factory
 		const { userId } = context.var.auth;
 
 		await assertOwnedCategory({ userId, categoryId: metadata.categoryId });
+		await enforceQuota({ resource: "passwords", userId, adding: 1 });
 
 		const entry = await PasswordEntryModel.create({
 			...metadata,

@@ -4,6 +4,7 @@ import { CategoryModel, PasswordEntryModel } from "../../db";
 import { recordAudit } from "../../http/audit";
 import { apiError, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
+import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import { objectIdSchema } from "../../http/schemas";
 import { toCategory } from "../../http/serializers";
@@ -60,6 +61,9 @@ const categoryRoutes = factory
 			}),
 		});
 		const { userId } = context.var.auth;
+
+		await enforceQuota({ resource: "categories", userId, adding: 1 });
+
 		const lastCategory = await CategoryModel.findOne({ userId })
 			.sort({ order: -1 })
 			.select("order")
