@@ -14,7 +14,6 @@ import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import { matchRevision } from "../../http/revision";
 import {
-	breachFlagsBodySchema,
 	bulkPasswordEntriesBodySchema,
 	objectIdSchema,
 	passwordEntryCreateBodySchema,
@@ -24,9 +23,6 @@ import {
 import { toCategory, toPasswordEntry } from "../../http/serializers";
 import {
 	assertSealedAccount,
-	assertWriteFormat,
-	LEGACY_FORMAT,
-	NOT_SEALED,
 	PLAINTEXT_ENTRY_COLUMNS,
 	SEALED_FORMAT,
 } from "../../http/vaultFormat";
@@ -60,117 +56,56 @@ const assertOwnedCategory = async ({
 
 const NEXT_REVISION = { revision: 1 };
 
-const readCategoryId = (
-	entry:
-		| z.infer<typeof passwordEntryCreateBodySchema>
-		| z.infer<typeof passwordEntryUpdateBodySchema>,
-) =>
-	entry.encryptionVersion === SEALED_FORMAT
-		? entry.categoryId
-		: entry.metadata.categoryId;
-
 const assertEntryWrite = ({
 	auth,
-	entry,
+	keyEpoch,
 }: {
 	auth: {
 		minClientVersion: number;
 		keyEpoch: number;
 		previousKeyEpochs: number[];
 	};
-	entry:
-		| z.infer<typeof passwordEntryCreateBodySchema>
-		| z.infer<typeof passwordEntryUpdateBodySchema>;
+	keyEpoch?: number;
 }) => {
-	assertWriteFormat({
-		minClientVersion: auth.minClientVersion,
-		encryptionVersion: entry.encryptionVersion,
-	});
-
-	if (entry.encryptionVersion === SEALED_FORMAT) {
-		assertKnownEpoch({ auth, keyEpoch: entry.keyEpoch });
-	}
+	assertSealedAccount(auth.minClientVersion);
+	assertKnownEpoch({ auth, keyEpoch });
 };
 
 const toStoredEntry = ({
 	userId,
-	entry,
-	now,
+	entry: { id, encryptedData, iv, categoryId, keyEpoch },
 }: {
 	userId: string;
 	entry: z.infer<typeof passwordEntryCreateBodySchema>;
-	now: Date;
-}) => {
-	if (entry.encryptionVersion === SEALED_FORMAT) {
-		const { id, encryptedData, iv, categoryId, keyEpoch } = entry;
+}) => ({
+	_id: id,
+	userId,
+	encryptedData,
+	iv,
+	categoryId: categoryId ?? undefined,
+	encryptionVersion: SEALED_FORMAT,
+	keyEpoch: keyEpoch ?? 0,
+});
 
-		return {
-			_id: id,
-			userId,
-			encryptedData,
-			iv,
-			categoryId: categoryId ?? undefined,
-			encryptionVersion: SEALED_FORMAT,
-			keyEpoch: keyEpoch ?? 0,
-		};
-	}
-
-	const { id, encryptedData, iv, metadata } = entry;
-
-	return {
-		...(id ? { _id: id } : {}),
-		...metadata,
-		encryptionVersion: LEGACY_FORMAT,
-		categoryId: metadata.categoryId ?? undefined,
-		userId,
+const toEntryUpdate = ({
+	encryptedData,
+	iv,
+	categoryId,
+	keyEpoch,
+}: z.infer<typeof passwordEntryUpdateBodySchema>) => ({
+	$inc: NEXT_REVISION,
+	$set: {
+		...(categoryId ? { categoryId } : {}),
 		encryptedData,
 		iv,
-		passwordChangedAt: now,
-	};
-};
-
-const toEntryUpdate = (
-	entry: z.infer<typeof passwordEntryUpdateBodySchema>,
-) => {
-	if (entry.encryptionVersion === SEALED_FORMAT) {
-		const { encryptedData, iv, categoryId, keyEpoch } = entry;
-
-		return {
-			$inc: NEXT_REVISION,
-			$set: {
-				...(categoryId ? { categoryId } : {}),
-				encryptedData,
-				iv,
-				encryptionVersion: SEALED_FORMAT,
-				keyEpoch: keyEpoch ?? 0,
-			},
-			$unset: {
-				...(categoryId ? {} : { categoryId: "" }),
-				...PLAINTEXT_ENTRY_COLUMNS,
-			},
-		};
-	}
-
-	const {
-		encryptedData,
-		iv,
-		isPasswordChanged,
-		metadata: { categoryId, ...metadata },
-	} = entry;
-
-	return {
-		$inc: NEXT_REVISION,
-		$set: {
-			...metadata,
-			...(categoryId ? { categoryId } : {}),
-			encryptedData,
-			iv,
-			encryptionVersion: LEGACY_FORMAT,
-			...(isPasswordChanged ? { passwordChangedAt: new Date() } : {}),
-		},
-		...(categoryId ? {} : { $unset: { categoryId: "" } }),
-	};
-};
+		encryptionVersion: SEALED_FORMAT,
+		keyEpoch: keyEpoch ?? 0,
+	},
+	$unset: {
+		...(categoryId ? {} : { categoryId: "" }),
+		...PLAINTEXT_ENTRY_COLUMNS,
+	},
+});
 
 const insertEntries = async (entries: ReturnType<typeof toStoredEntry>[]) => {
 	try {
@@ -240,11 +175,11 @@ const entryRoutes = factory
 		const { userId } = auth;
 
 		for (const entry of entries) {
-			assertEntryWrite({ auth, entry });
+			assertEntryWrite({ auth, keyEpoch: entry.keyEpoch });
 		}
 
 		const categoryIds = entries
-			.map(readCategoryId)
+			.map(({ categoryId }) => categoryId)
 			.filter(
 				(categoryId, index, all): categoryId is string =>
 					!!categoryId && all.indexOf(categoryId) === index,
@@ -268,9 +203,8 @@ const entryRoutes = factory
 			adding: entries.length,
 		});
 
-		const now = new Date();
 		const { createdCount, skippedCount } = await insertEntries(
-			entries.map((entry) => toStoredEntry({ userId, entry, now })),
+			entries.map((entry) => toStoredEntry({ userId, entry })),
 		);
 
 		await recordAudit({
@@ -291,12 +225,12 @@ const entryRoutes = factory
 		const { auth } = context.var;
 		const { userId } = auth;
 
-		assertEntryWrite({ auth, entry: body });
-		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
+		assertEntryWrite({ auth, keyEpoch: body.keyEpoch });
+		await assertOwnedCategory({ userId, categoryId: body.categoryId });
 		await enforceQuota({ resource: "passwords", userId, adding: 1 });
 
 		const entry = await PasswordEntryModel.create(
-			toStoredEntry({ userId, entry: body, now: new Date() }),
+			toStoredEntry({ userId, entry: body }),
 		).catch((error: unknown) => {
 			if (isDuplicateKeyError(error)) {
 				throw apiError({
@@ -328,8 +262,8 @@ const entryRoutes = factory
 		const { auth } = context.var;
 		const { userId } = auth;
 
-		assertEntryWrite({ auth, entry: body });
-		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
+		assertEntryWrite({ auth, keyEpoch: body.keyEpoch });
+		await assertOwnedCategory({ userId, categoryId: body.categoryId });
 
 		const entry = await PasswordEntryModel.findOneAndUpdate(
 			{
@@ -396,31 +330,6 @@ const entryRoutes = factory
 
 		return context.body(null, 204);
 	})
-	.patch("/passwords/breach", async (context) => {
-		const { changes } = await readBody({
-			context,
-			schema: breachFlagsBodySchema,
-		});
-		const { userId, minClientVersion } = context.var.auth;
-
-		assertWriteFormat({ minClientVersion });
-
-		const { matchedCount } = await PasswordEntryModel.bulkWrite(
-			changes.map(({ id, isCompromised }) => ({
-				updateOne: {
-					filter: { _id: id, userId, ...NOT_SEALED },
-					update: { $set: { isCompromised }, $inc: NEXT_REVISION },
-					timestamps: false,
-				},
-			})),
-		);
-
-		if (matchedCount !== changes.length) {
-			throw notFound("Password entry not found");
-		}
-
-		return context.body(null, 204);
-	})
 	.patch("/passwords/payload", async (context) => {
 		const { changes } = await readBody({
 			context,
@@ -463,24 +372,6 @@ const entryRoutes = factory
 			updatedCount: modifiedCount,
 			skippedCount: changes.length - modifiedCount,
 		});
-	})
-	.patch("/passwords/:id/used", async (context) => {
-		const id = readEntryId(context.req.param("id"));
-		const { userId, minClientVersion } = context.var.auth;
-
-		assertWriteFormat({ minClientVersion });
-
-		const { matchedCount } = await PasswordEntryModel.updateOne(
-			{ _id: id, userId, deletedAt: null, ...NOT_SEALED },
-			{ $set: { lastUsedAt: new Date() }, $inc: NEXT_REVISION },
-			{ timestamps: false },
-		);
-
-		if (matchedCount === 0) {
-			throw notFound("Password entry not found");
-		}
-
-		return context.body(null, 204);
 	})
 	.post("/passwords/:id/restore", async (context) => {
 		const id = readEntryId(context.req.param("id"));
