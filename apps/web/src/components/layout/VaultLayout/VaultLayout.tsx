@@ -5,9 +5,10 @@ import {
 	useMatches,
 } from "@tanstack/react-router";
 import { secure } from "business-logic-secure";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAutoLock } from "@/lib/useAutoLock";
+import { clearCopiedSecret } from "@/lib/useCopySecret";
 
 import { UnlockScreen } from "./UnlockScreen";
 import { VaultShell } from "./VaultShell";
@@ -49,6 +50,12 @@ const VaultLayout: React.FC = () => {
 	if (!isUnlocked && isLockScreenDismissed) {
 		setIsLockScreenDismissed(false);
 	}
+
+	useEffect(() => {
+		if (!isUnlocked) {
+			clearCopiedSecret();
+		}
+	}, [isUnlocked]);
 
 	if (user === null) {
 		return <Navigate to="/login" />;
