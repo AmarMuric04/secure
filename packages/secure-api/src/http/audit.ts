@@ -31,4 +31,19 @@ const recordAudit = async ({
 	});
 };
 
-export { recordAudit };
+const recordFailedReauthentication = ({
+	context,
+	userId,
+}: {
+	context: Context;
+	userId: string;
+}) =>
+	recordAudit({
+		context,
+		userId,
+		action: "reauthentication_failed",
+		resourceType: "user",
+		resourceId: userId,
+	});
+
+export { recordAudit, recordFailedReauthentication };

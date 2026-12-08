@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import { z } from "zod";
 
 import {
@@ -7,7 +8,7 @@ import {
 	PasswordEntryModel,
 	UserModel,
 } from "../../db";
-import { recordAudit } from "../../http/audit";
+import { recordAudit, recordFailedReauthentication } from "../../http/audit";
 import { apiError, invalidCredentials, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceRateLimit, readBody } from "../../http/request";
@@ -32,9 +33,11 @@ import { verifySecondFactor } from "../auth";
 const BACKUP_CODE_COUNT = 10;
 
 const reauthenticate = async ({
+	context,
 	userId,
 	authHash,
 }: {
+	context: Context;
 	userId: string;
 	authHash: string;
 }) => {
@@ -54,6 +57,7 @@ const reauthenticate = async ({
 		!user ||
 		!(await verifySecret({ secret: authHash, secretHash: user.authHash }))
 	) {
+		await recordFailedReauthentication({ context, userId });
 		throw invalidCredentials();
 	}
 
@@ -117,7 +121,7 @@ const userRoutes = factory
 		});
 		const { userId } = context.var.auth;
 
-		await reauthenticate({ userId, authHash });
+		await reauthenticate({ context, userId, authHash });
 		await Promise.all([
 			PasswordEntryModel.deleteMany({ userId }),
 			CategoryModel.deleteMany({ userId }),
@@ -126,13 +130,6 @@ const userRoutes = factory
 		await endSession(context);
 		await endAllSessions(userId);
 		await UserModel.deleteOne({ _id: userId });
-		await recordAudit({
-			context,
-			userId,
-			action: "account_deleted",
-			resourceType: "user",
-			resourceId: userId,
-		});
 
 		return context.body(null, 204);
 	})
@@ -171,7 +168,7 @@ const userRoutes = factory
 		});
 		const { userId, sessionId } = context.var.auth;
 
-		await reauthenticate({ userId, authHash });
+		await reauthenticate({ context, userId, authHash });
 
 		const step = findTotpStep({ secret, code, lastUsedStep: 0 });
 
@@ -229,7 +226,7 @@ const userRoutes = factory
 			}),
 		});
 		const { userId } = context.var.auth;
-		const user = await reauthenticate({ userId, authHash });
+		const user = await reauthenticate({ context, userId, authHash });
 
 		if (
 			!user.mfaEnabled ||
