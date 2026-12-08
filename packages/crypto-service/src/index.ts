@@ -1,3 +1,4 @@
+export { createRecordId } from "./createRecordId";
 export { createSalt } from "./createSalt";
 export { createVaultKey } from "./createVaultKey";
 export { decryptEntry } from "./decryptEntry";
