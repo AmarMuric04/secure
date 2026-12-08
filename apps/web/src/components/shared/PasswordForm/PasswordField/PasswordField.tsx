@@ -35,7 +35,6 @@ const PasswordField: React.FC<{
 				<div className="relative min-w-0 flex-1">
 					<input
 						id="entry-password"
-						type={isVisible ? "text" : "password"}
 						autoComplete="off"
 						spellCheck={false}
 						autoCorrect="off"

@@ -69,7 +69,6 @@ const CustomFieldRow: React.FC<{
 					<input
 						aria-label="Field value"
 						placeholder="Value"
-						type={isMasked ? "password" : "text"}
 						autoComplete="off"
 						spellCheck={false}
 						autoCorrect="off"
