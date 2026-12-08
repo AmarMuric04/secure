@@ -17,6 +17,7 @@ import {
 
 import { signWithPasskey } from "../../service/passkeyCeremony";
 import { openWithMasterKeys, toFreshKeyring } from "../../service/vaultKeys";
+import { writeSessionHint } from "../../sessionHint";
 import {
 	closeVault,
 	deferUnlock,
@@ -38,6 +39,7 @@ const writeSignedInUser = async ({
 
 	await queryClient.cancelQueries({ queryKey });
 	queryClient.setQueryData(queryKey, user);
+	writeSessionHint(true);
 };
 
 const useSession = () => useQuery(sessionQueryOptions());

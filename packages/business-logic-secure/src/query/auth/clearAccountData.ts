@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { writeSessionHint } from "../../sessionHint";
 import { mfaOptionsQueryOptions, sessionQueryOptions } from "./queryOptions";
 
 const SIGN_IN_QUERY_ROOTS = new Set<unknown>([
@@ -15,6 +16,7 @@ const clearAccountData = async (queryClient: QueryClient) => {
 		predicate: (query) => !SIGN_IN_QUERY_ROOTS.has(query.queryKey[0]),
 	});
 	queryClient.setQueryData(queryKey, null);
+	writeSessionHint(false);
 };
 
 export { clearAccountData };

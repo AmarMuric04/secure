@@ -1,10 +1,20 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getMfaOptions, getSession } from "secure-service";
 
+import { writeSessionHint } from "../../sessionHint";
+
+const readSession = async () => {
+	const user = await getSession();
+
+	writeSessionHint(!!user);
+
+	return user;
+};
+
 const sessionQueryOptions = () =>
 	queryOptions({
 		queryKey: ["session"],
-		queryFn: getSession,
+		queryFn: readSession,
 		staleTime: 5 * 60_000,
 		retry: false,
 	});
