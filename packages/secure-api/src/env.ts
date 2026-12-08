@@ -6,6 +6,7 @@ const envSchema = z.object({
 		.default("development"),
 	MONGODB_URI: z.string().min(1),
 	SERVER_SECRET: z.string().min(32),
+	MFA_ENCRYPTION_KEY: z.string().min(32),
 	GOOGLE_CLIENT_ID: z.string().min(1).optional(),
 	GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 	SMTP_HOST: z.string().min(1).optional(),

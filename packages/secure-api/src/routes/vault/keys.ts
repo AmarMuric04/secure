@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { AuthSessionModel, UserModel } from "../../db";
-import { recordAudit } from "../../http/audit";
+import { recordAudit, recordFailedReauthentication } from "../../http/audit";
 import { apiError, invalidCredentials, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceRateLimit, readBody } from "../../http/request";
@@ -99,6 +99,7 @@ const keyRoutes = factory
 				secretHash: user?.authHash,
 			}))
 		) {
+			await recordFailedReauthentication({ context, userId });
 			throw invalidCredentials();
 		}
 
@@ -148,6 +149,7 @@ const keyRoutes = factory
 				secretHash: user.authHash,
 			}))
 		) {
+			await recordFailedReauthentication({ context, userId });
 			throw invalidCredentials();
 		}
 

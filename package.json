@@ -12,6 +12,7 @@
 		"lint": "turbo lint",
 		"lint:fix": "turbo lint:fix",
 		"format": "prettier --write \"**/*.{ts,tsx,md}\"",
+		"test": "turbo test",
 		"typecheck": "turbo typecheck",
 		"validate": "turbo lint typecheck",
 		"clean:all": "turbo run clean --parallel && rimraf node_modules .turbo .tanstack .cache dist",

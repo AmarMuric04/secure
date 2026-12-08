@@ -4,6 +4,8 @@ import type { z } from "zod";
 import { consumeRateLimit } from "../security/rateLimit";
 import { apiError } from "./errors";
 
+const UNKNOWN_IP = "unknown";
+
 const readBody = async <Schema extends z.ZodType>({
 	context,
 	schema,
@@ -46,7 +48,7 @@ const readQuery = <Schema extends z.ZodType>({
 };
 
 const getClientIp = (context: Context) =>
-	context.req.header("x-real-ip") ?? "unknown";
+	context.req.header("x-real-ip") ?? UNKNOWN_IP;
 
 const getUserAgent = (context: Context) =>
 	context.req.header("user-agent")?.slice(0, 300) ?? "unknown";
@@ -66,4 +68,11 @@ const enforceRateLimit = async (
 	}
 };
 
-export { enforceRateLimit, getClientIp, getUserAgent, readBody, readQuery };
+export {
+	enforceRateLimit,
+	getClientIp,
+	getUserAgent,
+	readBody,
+	readQuery,
+	UNKNOWN_IP,
+};

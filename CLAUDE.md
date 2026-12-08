@@ -97,7 +97,7 @@ component only calls `mutate`.
   (`{ id, moveTo? }`). Every vault mutation invalidates the vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
   `useDeleteAccount()` (master password), `useMfaSetup({ enabled })`,
-  `useEnableMfa()` (`{ secret, code }` → `{ backupCodes }`), `useDisableMfa()`
+  `useEnableMfa()` (`{ secret, code, password }` → `{ backupCodes }`), `useDisableMfa()`
   (`{ password, code }`).
 - Plain exports: `calculatePasswordStrength(password)` →
   `{ score, label, entropy, crackTime, feedback, isWeak }`, `STRENGTH_LABELS`,
@@ -123,7 +123,7 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   Locking (`useVaultLock().lock`, auto-lock after `autoLockMinutes` idle,
   logout) removes the decrypted queries from the cache.
 - The master password never leaves the browser. Re-authentication for
-  dangerous actions (delete account, disable MFA, key upgrade) sends the
+  dangerous actions (delete account, enable or disable MFA, key upgrade) sends the
   derived auth hash, which the API checks with bcrypt under a rate limit.
 - Sessions are opaque random tokens in an `HttpOnly; Secure; SameSite=Strict`
   `__Host-session` cookie, stored hashed server-side and revocable. Every

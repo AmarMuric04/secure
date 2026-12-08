@@ -1,12 +1,14 @@
+import type { Context } from "hono";
 import { z } from "zod";
 
 import {
 	AuditLogModel,
+	AuthSessionModel,
 	CategoryModel,
 	PasswordEntryModel,
 	UserModel,
 } from "../../db";
-import { recordAudit } from "../../http/audit";
+import { recordAudit, recordFailedReauthentication } from "../../http/audit";
 import { apiError, invalidCredentials, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceRateLimit, readBody } from "../../http/request";
@@ -17,6 +19,7 @@ import {
 } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { endAllSessions, endSession, requireSession } from "../../http/session";
+import { sealSecret } from "../../security/secretBox";
 import { hashSecret, verifySecret } from "../../security/secrets";
 import {
 	createOtpauthUrl,
@@ -30,9 +33,11 @@ import { verifySecondFactor } from "../auth";
 const BACKUP_CODE_COUNT = 10;
 
 const reauthenticate = async ({
+	context,
 	userId,
 	authHash,
 }: {
+	context: Context;
 	userId: string;
 	authHash: string;
 }) => {
@@ -40,10 +45,19 @@ const reauthenticate = async ({
 
 	const user = await UserModel.findById(userId);
 
+	if (user && !user.authHash) {
+		throw apiError({
+			status: 403,
+			code: "MASTER_PASSWORD_REQUIRED",
+			message: "Set a master password before doing this",
+		});
+	}
+
 	if (
 		!user ||
 		!(await verifySecret({ secret: authHash, secretHash: user.authHash }))
 	) {
+		await recordFailedReauthentication({ context, userId });
 		throw invalidCredentials();
 	}
 
@@ -107,7 +121,7 @@ const userRoutes = factory
 		});
 		const { userId } = context.var.auth;
 
-		await reauthenticate({ userId, authHash });
+		await reauthenticate({ context, userId, authHash });
 		await Promise.all([
 			PasswordEntryModel.deleteMany({ userId }),
 			CategoryModel.deleteMany({ userId }),
@@ -116,13 +130,6 @@ const userRoutes = factory
 		await endSession(context);
 		await endAllSessions(userId);
 		await UserModel.deleteOne({ _id: userId });
-		await recordAudit({
-			context,
-			userId,
-			action: "account_deleted",
-			resourceType: "user",
-			resourceId: userId,
-		});
 
 		return context.body(null, 204);
 	})
@@ -151,14 +158,18 @@ const userRoutes = factory
 		});
 	})
 	.post("/mfa", async (context) => {
-		const { secret, code } = await readBody({
+		const { secret, code, authHash } = await readBody({
 			context,
 			schema: z.object({
 				secret: z.string().refine(isValidTotpSecret),
 				code: totpCodeSchema,
+				authHash: authHashSchema,
 			}),
 		});
-		const { userId } = context.var.auth;
+		const { userId, sessionId } = context.var.auth;
+
+		await reauthenticate({ context, userId, authHash });
+
 		const step = findTotpStep({ secret, code, lastUsedStep: 0 });
 
 		if (step === null) {
@@ -176,7 +187,7 @@ const userRoutes = factory
 			{ _id: userId, mfaEnabled: { $ne: true } },
 			{
 				mfaEnabled: true,
-				mfaSecret: secret,
+				mfaSecret: sealSecret({ secret, userId }),
 				mfaLastUsedStep: step,
 				mfaBackupCodes: await Promise.all(backupCodes.map(hashSecret)),
 			},
@@ -190,12 +201,18 @@ const userRoutes = factory
 			});
 		}
 
+		const { deletedCount } = await AuthSessionModel.deleteMany({
+			userId,
+			_id: { $ne: sessionId },
+		});
+
 		await recordAudit({
 			context,
 			userId,
 			action: "mfa_enabled",
 			resourceType: "user",
 			resourceId: userId,
+			metadata: { revokedSessions: deletedCount },
 		});
 
 		return context.json({ backupCodes });
@@ -209,7 +226,7 @@ const userRoutes = factory
 			}),
 		});
 		const { userId } = context.var.auth;
-		const user = await reauthenticate({ userId, authHash });
+		const user = await reauthenticate({ context, userId, authHash });
 
 		if (
 			!user.mfaEnabled ||

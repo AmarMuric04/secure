@@ -9,6 +9,8 @@
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
+		"test": "bun test",
+		"seal-mfa-secrets": "bun --env-file=../../apps/web/.env.local scripts/sealMfaSecrets.ts",
 		"clean": "rimraf .turbo node_modules"
 	},
 	"dependencies": {
@@ -20,9 +22,11 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
+		"@types/bun": "^1.4.5",
 		"@types/node": "^24.5.2",
 		"@types/nodemailer": "^7.0.5",
 		"eslint-config-base": "workspace:*",
+		"mongodb-memory-server": "^11.4.0",
 		"typescript": "~5.7.2",
 		"typescript-config": "workspace:*"
 	}
