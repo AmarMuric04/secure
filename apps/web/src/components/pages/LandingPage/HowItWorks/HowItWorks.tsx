@@ -8,11 +8,11 @@ const STEPS = [
 	},
 	{
 		title: "Each entry is sealed before upload",
-		detail: "Title, username, password, URL, notes and custom fields are encrypted with AES-256-GCM under your own random vault key.",
+		detail: "Title, username, password, URL, notes, custom fields, tags, favourites and category names are encrypted with AES-256-GCM under your own random vault key.",
 	},
 	{
 		title: "We keep only what we can’t read",
-		detail: "The server stores ciphertext, your vault key wrapped by your password, and a bcrypt hash used to check sign-ins.",
+		detail: "The server stores ciphertext, your vault key wrapped by your password, and a bcrypt hash used to check sign-ins. Changing your password replaces the vault key.",
 	},
 ];
 

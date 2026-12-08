@@ -34,8 +34,8 @@ const HeroSection: React.FC<{ isAuthenticated: boolean }> = ({
 			>
 				<p className="max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
 					Sealed encrypts every entry in your browser with a key made
-					from your master password, so our server only ever stores
-					ciphertext.{" "}
+					from your master password, so our server never sees your
+					passwords, notes or tags.{" "}
 					<Link
 						to={isAuthenticated ? "/vault" : "/register"}
 						className="group inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-foreground underline decoration-foreground/30 underline-offset-[0.2em] transition-colors hover:decoration-foreground"
