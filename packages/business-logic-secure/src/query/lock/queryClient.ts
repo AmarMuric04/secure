@@ -1,12 +1,18 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { readErrorCause } from "secure-service";
 
-import { signOutEverywhere } from "./purgeSensitiveState";
+import { lockVault, signOutEverywhere } from "./purgeSensitiveState";
 
 const createQueryClient = () => {
 	const handleError = (error: unknown) => {
-		if (readErrorCause(error)?.code === "UNAUTHORIZED") {
+		const code = readErrorCause(error)?.code;
+
+		if (code === "UNAUTHORIZED") {
 			void signOutEverywhere(queryClient);
+		}
+
+		if (code === "KEY_CHANGED") {
+			lockVault(queryClient);
 		}
 	};
 	const queryClient = new QueryClient({

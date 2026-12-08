@@ -1,8 +1,12 @@
 import { useSyncExternalStore } from "react";
 
-let vaultKey: CryptoKey | null = null;
+let keyring: {
+	vaultKey: CryptoKey;
+	keyEpoch: number;
+	previousKeys: { epoch: number; key: CryptoKey }[];
+} | null = null;
 let generation = 0;
-let pendingUnlock: (() => Promise<CryptoKey>) | null = null;
+let pendingUnlock: (() => Promise<NonNullable<typeof keyring>>) | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -20,31 +24,61 @@ const subscribe = (listener: () => void) => {
 	};
 };
 
-const getVaultKey = () => {
-	if (!vaultKey) {
+const getKeyring = () => {
+	if (!keyring) {
 		throw new Error("The vault is locked");
 	}
 
-	return vaultKey;
+	return keyring;
+};
+
+const getVaultKey = () => getKeyring().vaultKey;
+
+const getKeyEpoch = () => getKeyring().keyEpoch;
+
+const getKeyForEpoch = (epoch: number) => {
+	const { vaultKey, keyEpoch, previousKeys } = getKeyring();
+
+	if (epoch === keyEpoch) {
+		return vaultKey;
+	}
+
+	const previous = previousKeys.find(
+		(candidate) => candidate.epoch === epoch,
+	);
+
+	if (!previous) {
+		throw new Error("This record uses a key that is no longer available");
+	}
+
+	return previous.key;
+};
+
+const hasPreviousKeys = () => getKeyring().previousKeys.length > 0;
+
+const forgetPreviousKeys = () => {
+	if (keyring) {
+		keyring = { ...keyring, previousKeys: [] };
+	}
 };
 
 const getVaultGeneration = () => generation;
 
-const openVault = (key: CryptoKey) => {
-	vaultKey = key;
+const openVault = (next: NonNullable<typeof keyring>) => {
+	keyring = next;
 	pendingUnlock = null;
 	generation += 1;
 	notify();
 };
 
 const closeVault = () => {
-	vaultKey = null;
+	keyring = null;
 	pendingUnlock = null;
 	generation += 1;
 	notify();
 };
 
-const deferUnlock = (unlock: () => Promise<CryptoKey>) => {
+const deferUnlock = (unlock: () => Promise<NonNullable<typeof keyring>>) => {
 	pendingUnlock = unlock;
 };
 
@@ -61,7 +95,7 @@ const runDeferredUnlock = async () => {
 const useIsVaultUnlocked = () =>
 	useSyncExternalStore(
 		subscribe,
-		() => vaultKey !== null,
+		() => keyring !== null,
 		() => false,
 	);
 
@@ -71,8 +105,12 @@ const useVaultGeneration = () =>
 export {
 	closeVault,
 	deferUnlock,
+	forgetPreviousKeys,
+	getKeyEpoch,
+	getKeyForEpoch,
 	getVaultGeneration,
 	getVaultKey,
+	hasPreviousKeys,
 	openVault,
 	runDeferredUnlock,
 	useIsVaultUnlocked,

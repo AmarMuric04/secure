@@ -7,12 +7,14 @@ const migrateVault = (migration: {
 		expectedRevision: number;
 		encryptedData: string;
 		iv: string;
+		keyEpoch: number;
 	}[];
 	categories: {
 		id: string;
 		expectedRevision: number;
 		encryptedData: string;
 		iv: string;
+		keyEpoch: number;
 	}[];
 }) =>
 	requestApi({

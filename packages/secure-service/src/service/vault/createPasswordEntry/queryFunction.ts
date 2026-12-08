@@ -6,6 +6,7 @@ const createPasswordEntry = (entry: {
 	encryptionVersion: 2;
 	encryptedData: string;
 	iv: string;
+	keyEpoch: number;
 	categoryId: string | null;
 }) =>
 	requestApi({

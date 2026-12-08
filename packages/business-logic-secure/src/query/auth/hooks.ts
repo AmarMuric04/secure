@@ -16,7 +16,7 @@ import {
 } from "secure-service";
 
 import { signWithPasskey } from "../../service/passkeyCeremony";
-import { openWithMasterKeys } from "../../service/vaultKeys";
+import { openWithMasterKeys, toFreshKeyring } from "../../service/vaultKeys";
 import {
 	closeVault,
 	deferUnlock,
@@ -154,7 +154,7 @@ const useRegister = () =>
 				encryptedVaultKey,
 			});
 
-			deferUnlock(async () => vaultKey);
+			deferUnlock(async () => toFreshKeyring(vaultKey));
 
 			return { token, email };
 		},

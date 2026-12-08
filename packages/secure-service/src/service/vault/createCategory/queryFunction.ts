@@ -6,6 +6,7 @@ const createCategory = (category: {
 	encryptionVersion: 2;
 	encryptedData: string;
 	iv: string;
+	keyEpoch: number;
 }) =>
 	requestApi({
 		method: "POST",

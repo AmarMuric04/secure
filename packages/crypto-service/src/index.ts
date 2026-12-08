@@ -12,7 +12,6 @@ export { hashSha1 } from "./hashSha1";
 export { openBackup } from "./openBackup";
 export { openPreviousKeys } from "./openPreviousKeys";
 export { parseTotpSecret } from "./parseTotpSecret";
-export { rewrapVaultKey } from "./rewrapVaultKey";
 export { rotateVaultKey } from "./rotateVaultKey";
 export { sealBackup } from "./sealBackup";
 export { sealLegacyVaultKey } from "./sealLegacyVaultKey";

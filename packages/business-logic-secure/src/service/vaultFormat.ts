@@ -1,3 +1,4 @@
+import { getKeyEpoch } from "../vaultSession";
 import { REQUEST_BATCH_LIMITS, toSizedBatches } from "./batches";
 import {
 	type decryptVault,
@@ -9,7 +10,7 @@ import {
 const resealEntry = async (
 	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
 ) => {
-	const { encryptedData, iv } = await sealEntry({
+	const { encryptedData, iv, keyEpoch } = await sealEntry({
 		id: entry.id,
 		entry,
 		lastUsedAt: entry.lastUsedAt,
@@ -21,23 +22,22 @@ const resealEntry = async (
 		expectedRevision: entry.revision,
 		encryptedData,
 		iv,
+		keyEpoch,
 	};
 };
+
+const isOutdated = (record: { encryptionVersion: number; keyEpoch: number }) =>
+	record.encryptionVersion !== SEALED_FORMAT ||
+	record.keyEpoch !== getKeyEpoch();
 
 const buildFormatMigration = async (
 	vault: Awaited<ReturnType<typeof decryptVault>>,
 ) => {
 	const [entries, categories] = await Promise.all([
-		Promise.all(
-			vault.passwords
-				.filter((entry) => entry.encryptionVersion !== SEALED_FORMAT)
-				.map(resealEntry),
-		),
+		Promise.all(vault.passwords.filter(isOutdated).map(resealEntry)),
 		Promise.all(
 			vault.categories
-				.filter(
-					(category) => category.encryptionVersion !== SEALED_FORMAT,
-				)
+				.filter(isOutdated)
 				.map(async ({ id, revision, name, icon, color }) => ({
 					id,
 					expectedRevision: revision,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const CLIENT_VERSION = 2;
+const CLIENT_VERSION = 3;
 
 const errorBodySchema = z.object({
 	error: z.object({ code: z.string(), message: z.string() }),

@@ -2,7 +2,7 @@ import { decryptEntry, encryptEntry } from "crypto-service";
 import type { getVault } from "secure-service";
 import { z } from "zod";
 
-import { getVaultKey } from "../vaultSession";
+import { getKeyEpoch, getKeyForEpoch, getVaultKey } from "../vaultSession";
 import { calculatePasswordStrength } from "./passwordStrength";
 
 const SEALED_FORMAT = 2 as const;
@@ -145,12 +145,11 @@ const countActivePasswords = (
 };
 
 const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
-	const vaultKey = getVaultKey();
 	const results = await Promise.allSettled(
 		vault.passwords.map(async (entry) => {
 			const { encryptedData, iv, ...stored } = entry;
 			const opened = await openEntry({
-				vaultKey,
+				vaultKey: getKeyForEpoch(stored.keyEpoch),
 				entry: stored,
 				encryptedData,
 				iv,
@@ -179,8 +178,11 @@ const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 
 	const activePasswordCounts = countActivePasswords(passwords);
 	const categoryResults = await Promise.allSettled(
-		vault.categories.map((category) =>
-			openCategory({ vaultKey, category }),
+		vault.categories.map(async (category) =>
+			openCategory({
+				vaultKey: getKeyForEpoch(category.keyEpoch),
+				category,
+			}),
 		),
 	);
 
@@ -236,6 +238,7 @@ const sealEntry = async ({
 	return {
 		id,
 		encryptionVersion: SEALED_FORMAT,
+		keyEpoch: getKeyEpoch(),
 		encryptedData,
 		iv,
 		categoryId: entry.categoryId,
@@ -248,12 +251,14 @@ const sealCategory = async ({
 }: {
 	id: string;
 	details: z.infer<typeof categoryDetailsSchema>;
-}) =>
-	encryptEntry({
+}) => ({
+	...(await encryptEntry({
 		vaultKey: getVaultKey(),
 		entry: categoryDetailsSchema.parse(details),
 		additionalData: toCategoryContext(id),
-	});
+	})),
+	keyEpoch: getKeyEpoch(),
+});
 
 export {
 	decryptVault,
