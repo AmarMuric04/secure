@@ -9,7 +9,7 @@ export * from "./getVault";
 export * from "./getVaultKeys";
 export * from "./markPasswordUsed";
 export * from "./restorePasswordEntry";
-export * from "./updateBreachFlag";
+export * from "./updateBreachFlags";
 export * from "./updateCategory";
 export * from "./updatePasswordEntry";
 export * from "./upgradeVaultKey";

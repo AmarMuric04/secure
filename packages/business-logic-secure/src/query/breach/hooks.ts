@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateBreachFlag } from "secure-service";
+import { updateBreachFlags } from "secure-service";
 
+import { toBatches } from "../../service/batches";
 import {
 	readBreachFlagChanges,
 	scanForBreaches,
@@ -11,6 +12,8 @@ import {
 	breachCatalogQueryOptions,
 	pwnedRangeQueryOptions,
 } from "./queryOptions";
+
+const BREACH_FLAG_BATCH_SIZE = 200;
 
 const useCheckBreaches = () => {
 	const queryClient = useQueryClient();
@@ -28,11 +31,12 @@ const useCheckBreaches = () => {
 				queryClient.fetchQuery(breachCatalogQueryOptions()),
 			]);
 
-			await Promise.all(
-				readBreachFlagChanges({ passwords, breachCounts }).map(
-					updateBreachFlag,
-				),
-			);
+			for (const batch of toBatches({
+				items: readBreachFlagChanges({ passwords, breachCounts }),
+				size: BREACH_FLAG_BATCH_SIZE,
+			})) {
+				await updateBreachFlags(batch);
+			}
 
 			return {
 				checkedCount: Object.keys(breachCounts).length,

@@ -37,9 +37,14 @@ const passwordEntryUpdateBodySchema = passwordEntryBodySchema.extend({
 	isPasswordChanged: z.boolean(),
 });
 
-const breachFlagBodySchema = z.object({ isCompromised: z.boolean() });
-
 const BULK_ENTRY_LIMIT = 200;
+
+const breachFlagsBodySchema = z.object({
+	changes: z
+		.array(z.object({ id: objectIdSchema, isCompromised: z.boolean() }))
+		.min(1)
+		.max(BULK_ENTRY_LIMIT),
+});
 
 const bulkPasswordEntriesBodySchema = z.object({
 	entries: z.array(passwordEntryBodySchema).min(1).max(BULK_ENTRY_LIMIT),
@@ -84,7 +89,7 @@ export {
 	emailSchema,
 	encryptedVaultKeySchema,
 	objectIdSchema,
-	breachFlagBodySchema,
+	breachFlagsBodySchema,
 	bulkPasswordEntriesBodySchema,
 	passwordEntryBodySchema,
 	passwordEntryUpdateBodySchema,
