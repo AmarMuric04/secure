@@ -13,8 +13,7 @@ import {
 } from "secure-service";
 
 import { deriveAuthHash } from "../../service/vaultKeys";
-import { closeVault } from "../../vaultSession";
-import { clearAccountData } from "../auth/clearAccountData";
+import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { mfaSetupQueryOptions } from "./queryOptions";
 
@@ -105,11 +104,7 @@ const useDeleteAccount = () => {
 	return useMutation({
 		mutationFn: async (password: string) =>
 			deleteAccount(await deriveAuthHash(password)),
-		onSuccess: () => {
-			closeVault();
-
-			return clearAccountData(queryClient);
-		},
+		onSuccess: () => signOutEverywhere(queryClient),
 	});
 };
 

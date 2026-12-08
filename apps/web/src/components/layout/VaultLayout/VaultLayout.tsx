@@ -41,6 +41,7 @@ const UnlockedVault: React.FC<{ autoLockMinutes: number }> = ({
 const VaultLayout: React.FC = () => {
 	const { data: user } = secure.auth.useSession();
 	const { isUnlocked } = secure.vault.useVaultLock();
+	secure.vault.useVaultGuards();
 
 	const [isLockScreenDismissed, setIsLockScreenDismissed] =
 		useState(isUnlocked);

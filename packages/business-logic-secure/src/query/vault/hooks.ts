@@ -16,11 +16,11 @@ import {
 	openWithPassword,
 } from "../../service/vaultKeys";
 import {
-	closeVault,
 	openVault,
 	useIsVaultUnlocked,
 	useVaultGeneration,
 } from "../../vaultSession";
+import { lockVault } from "../lock/purgeSensitiveState";
 import { vaultKeysQueryOptions, vaultQueryOptions } from "./queryOptions";
 
 const VAULT_QUERY_KEY = ["vault"];
@@ -42,10 +42,7 @@ const useVaultLock = () => {
 	const queryClient = useQueryClient();
 	const isUnlocked = useIsVaultUnlocked();
 
-	const lock = () => {
-		closeVault();
-		queryClient.removeQueries({ queryKey: VAULT_QUERY_KEY });
-	};
+	const lock = () => lockVault(queryClient);
 
 	return { isUnlocked, lock };
 };

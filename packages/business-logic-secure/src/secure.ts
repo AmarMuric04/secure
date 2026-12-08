@@ -8,6 +8,7 @@ import {
 } from "./query/auth";
 import { useMarkPasswordUsed, useVaultAudit } from "./query/audit";
 import { useCheckBreaches } from "./query/breach";
+import { useVaultGuards } from "./query/lock";
 import { useChangeMasterPassword } from "./query/masterPassword";
 import {
 	useActiveSessions,
@@ -58,6 +59,7 @@ const secure = {
 		useVault,
 		useVaultKeys,
 		useVaultLock,
+		useVaultGuards,
 		useCheckBreaches,
 		useVaultAudit,
 		useMarkPasswordUsed,
