@@ -5,6 +5,7 @@ import {
 	secure,
 } from "business-logic-secure";
 import { BarChart3, LayoutGrid, ShieldAlert, Star, Trash2 } from "lucide-react";
+import { useEffect } from "react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
 import {
@@ -30,7 +31,7 @@ const AppSidebar: React.FC<{
 	lockAtRef: React.RefObject<number>;
 	location: Pick<ReturnType<typeof useLocation>, "pathname" | "search">;
 }> = ({ lockAtRef, location: { pathname, search } }) => {
-	const { state } = useSidebar();
+	const { state, setOpenMobile } = useSidebar();
 	const vault = secure.vault.useVault({ includeDeleted: false });
 	const audit = secure.vault.useVaultAudit();
 
@@ -40,6 +41,10 @@ const AppSidebar: React.FC<{
 	const activeCategoryId = isVaultRoute ? (search.category ?? null) : null;
 	const toggleLabel =
 		state === "expanded" ? "Collapse sidebar" : "Expand sidebar";
+
+	useEffect(() => {
+		setOpenMobile(false);
+	}, [pathname, search.filter, search.category, setOpenMobile]);
 
 	return (
 		<Sidebar variant="inset" collapsible="icon">
