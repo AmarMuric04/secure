@@ -5,6 +5,8 @@ import { z } from "zod";
 import { getVaultKey } from "../vaultSession";
 import { calculatePasswordStrength } from "./passwordStrength";
 
+const SEALED_FORMAT = 2 as const;
+
 const optionalText = z
 	.string()
 	.nullish()
@@ -33,18 +35,131 @@ const secretFieldsSchema = z.object({
 		.transform((value) => value ?? []),
 });
 
+const sealedEntrySchema = secretFieldsSchema.extend({
+	tags: z.array(z.string()),
+	favorite: z.boolean(),
+	isCompromised: z.boolean(),
+	lastUsedAt: z.string().nullable(),
+	passwordChangedAt: z.string().nullable(),
+});
+
+const categoryDetailsSchema = z.object({
+	name: z.string(),
+	icon: z.string(),
+	color: z.string(),
+});
+
+const toEntryContext = (id: string) => `sealed:entry:v2:${id}`;
+
+const toCategoryContext = (id: string) => `sealed:category:v2:${id}`;
+
+const openEntry = async ({
+	vaultKey,
+	entry,
+	encryptedData,
+	iv,
+}: {
+	vaultKey: CryptoKey;
+	entry: Omit<
+		Awaited<ReturnType<typeof getVault>>["passwords"][number],
+		"encryptedData" | "iv"
+	>;
+	encryptedData: string;
+	iv: string;
+}) => {
+	const {
+		id,
+		encryptionVersion,
+		tags,
+		favorite,
+		isCompromised,
+		lastUsedAt,
+		passwordChangedAt,
+	} = entry;
+
+	if (encryptionVersion === SEALED_FORMAT) {
+		return sealedEntrySchema.parse(
+			await decryptEntry({
+				vaultKey,
+				encryptedData,
+				iv,
+				additionalData: toEntryContext(id),
+			}),
+		);
+	}
+
+	return {
+		...secretFieldsSchema.parse(
+			await decryptEntry({ vaultKey, encryptedData, iv }),
+		),
+		tags,
+		favorite,
+		isCompromised,
+		lastUsedAt,
+		passwordChangedAt,
+	};
+};
+
+const openCategory = async ({
+	vaultKey,
+	category,
+}: {
+	vaultKey: CryptoKey;
+	category: Awaited<ReturnType<typeof getVault>>["categories"][number];
+}) => {
+	const { encryptedData, iv, ...stored } = category;
+
+	if (stored.encryptionVersion !== SEALED_FORMAT) {
+		return stored;
+	}
+
+	if (!encryptedData || !iv) {
+		throw new Error("A category is missing its encrypted details");
+	}
+
+	return {
+		...stored,
+		...categoryDetailsSchema.parse(
+			await decryptEntry({
+				vaultKey,
+				encryptedData,
+				iv,
+				additionalData: toCategoryContext(stored.id),
+			}),
+		),
+	};
+};
+
+const countActivePasswords = (
+	passwords: { password: string; deletedAt: string | null }[],
+) => {
+	const counts = new Map<string, number>();
+
+	for (const entry of passwords) {
+		if (!entry.deletedAt && entry.password) {
+			counts.set(entry.password, (counts.get(entry.password) ?? 0) + 1);
+		}
+	}
+
+	return counts;
+};
+
 const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 	const vaultKey = getVaultKey();
 	const results = await Promise.allSettled(
-		vault.passwords.map(async ({ encryptedData, iv, ...metadata }) => {
-			const secrets = secretFieldsSchema.parse(
-				await decryptEntry({ vaultKey, encryptedData, iv }),
-			);
+		vault.passwords.map(async (entry) => {
+			const { encryptedData, iv, ...stored } = entry;
+			const opened = await openEntry({
+				vaultKey,
+				entry: stored,
+				encryptedData,
+				iv,
+			});
 
 			return {
-				...metadata,
-				...secrets,
-				passwordStrength: calculatePasswordStrength(secrets.password)
+				...stored,
+				...opened,
+				passwordStrength: calculatePasswordStrength(opened.password)
 					.score,
 			};
 		}),
@@ -61,19 +176,18 @@ const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 			"None of your entries could be decrypted with this master password",
 		);
 	}
-	const activePasswordCounts = new Map<string, number>();
 
-	for (const entry of passwords) {
-		if (!entry.deletedAt && entry.password) {
-			activePasswordCounts.set(
-				entry.password,
-				(activePasswordCounts.get(entry.password) ?? 0) + 1,
-			);
-		}
-	}
+	const activePasswordCounts = countActivePasswords(passwords);
+	const categoryResults = await Promise.allSettled(
+		vault.categories.map((category) =>
+			openCategory({ vaultKey, category }),
+		),
+	);
 
 	return {
-		categories: vault.categories,
+		categories: categoryResults.flatMap((result) =>
+			result.status === "fulfilled" ? [result.value] : [],
+		),
 		undecryptable,
 		undecryptableCount: undecryptable.length,
 		passwords: passwords.map((entry) => ({
@@ -85,38 +199,66 @@ const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 	};
 };
 
-const sealEntry = async (entry: {
-	title: string;
-	username?: string;
-	password: string;
-	url?: string;
-	notes?: string;
-	customFields?: z.infer<typeof secretFieldsSchema>["customFields"];
-	totp?: string;
-	passwordHistory?: z.infer<typeof secretFieldsSchema>["passwordHistory"];
-	categoryId: string | null;
-	tags: string[];
-	favorite: boolean;
-	isCompromised: boolean;
+const sealEntry = async ({
+	id,
+	entry,
+	lastUsedAt,
+	passwordChangedAt,
+}: {
+	id: string;
+	entry: {
+		title: string;
+		username?: string;
+		password: string;
+		url?: string;
+		notes?: string;
+		customFields?: z.infer<typeof secretFieldsSchema>["customFields"];
+		totp?: string;
+		passwordHistory?: z.infer<typeof secretFieldsSchema>["passwordHistory"];
+		categoryId: string | null;
+		tags: string[];
+		favorite: boolean;
+		isCompromised: boolean;
+	};
+	lastUsedAt: string | null;
+	passwordChangedAt: string | null;
 }) => {
-	const secrets = secretFieldsSchema.parse(entry);
 	const { encryptedData, iv } = await encryptEntry({
 		vaultKey: getVaultKey(),
-		entry: secrets,
+		entry: sealedEntrySchema.parse({
+			...entry,
+			lastUsedAt,
+			passwordChangedAt,
+		}),
+		additionalData: toEntryContext(id),
 	});
 
 	return {
+		id,
+		encryptionVersion: SEALED_FORMAT,
 		encryptedData,
 		iv,
-		metadata: {
-			categoryId: entry.categoryId,
-			tags: entry.tags,
-			favorite: entry.favorite,
-			passwordStrength: calculatePasswordStrength(entry.password).score,
-			isCompromised: entry.isCompromised,
-			isReused: false,
-		},
+		categoryId: entry.categoryId,
 	};
 };
 
-export { decryptVault, sealEntry, secretFieldsSchema };
+const sealCategory = async ({
+	id,
+	details,
+}: {
+	id: string;
+	details: z.infer<typeof categoryDetailsSchema>;
+}) =>
+	encryptEntry({
+		vaultKey: getVaultKey(),
+		entry: categoryDetailsSchema.parse(details),
+		additionalData: toCategoryContext(id),
+	});
+
+export {
+	decryptVault,
+	SEALED_FORMAT,
+	sealCategory,
+	sealEntry,
+	secretFieldsSchema,
+};

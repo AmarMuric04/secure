@@ -17,7 +17,7 @@ const pushPasswordHistory = ({
 	].slice(0, PASSWORD_HISTORY_LIMIT);
 
 const toRestoredEntry = <
-	Entry extends Parameters<typeof sealEntry>[0] & { id: string },
+	Entry extends Parameters<typeof sealEntry>[0]["entry"] & { id: string },
 >({
 	entry,
 	historyIndex,

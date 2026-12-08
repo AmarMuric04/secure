@@ -1,19 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateBreachFlags } from "secure-service";
+import { updateEntryPayloads } from "secure-service";
 
-import { toBatches } from "../../service/batches";
+import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
 import {
 	readBreachFlagChanges,
 	scanForBreaches,
 } from "../../service/breachScan";
 import { findSiteBreach } from "../../service/siteBreaches";
 import type { decryptVault } from "../../service/vaultEntries";
+import { resealEntry } from "../../service/vaultFormat";
 import {
 	breachCatalogQueryOptions,
 	pwnedRangeQueryOptions,
 } from "./queryOptions";
-
-const BREACH_FLAG_BATCH_SIZE = 200;
 
 const useCheckBreaches = () => {
 	const queryClient = useQueryClient();
@@ -31,11 +30,26 @@ const useCheckBreaches = () => {
 				queryClient.fetchQuery(breachCatalogQueryOptions()),
 			]);
 
-			for (const batch of toBatches({
-				items: readBreachFlagChanges({ passwords, breachCounts }),
-				size: BREACH_FLAG_BATCH_SIZE,
+			const changes = await Promise.all(
+				readBreachFlagChanges({ passwords, breachCounts }).map(
+					resealEntry,
+				),
+			);
+			let unsavedCount = 0;
+
+			for (const batch of toSizedBatches({
+				items: changes,
+				...REQUEST_BATCH_LIMITS,
 			})) {
-				await updateBreachFlags(batch);
+				const result = await updateEntryPayloads(batch);
+
+				unsavedCount += result.skippedCount;
+			}
+
+			if (unsavedCount > 0) {
+				throw new Error(
+					"Some entries changed while checking. Run the check again to save every result.",
+				);
 			}
 
 			return {
@@ -48,7 +62,7 @@ const useCheckBreaches = () => {
 				).length,
 			};
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vault"] }),
+		onSettled: () => queryClient.invalidateQueries({ queryKey: ["vault"] }),
 	});
 };
 

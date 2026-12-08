@@ -99,6 +99,7 @@ const passkeyRequestOptionsSchema = z.object({
 const encryptedEntrySchema = z.object({
 	id: z.string(),
 	revision: z.number(),
+	encryptionVersion: z.number(),
 	encryptedData: z.string(),
 	iv: z.string(),
 	categoryId: z.string().nullable(),
@@ -117,6 +118,9 @@ const encryptedEntrySchema = z.object({
 const categorySchema = z.object({
 	id: z.string(),
 	revision: z.number(),
+	encryptionVersion: z.number(),
+	encryptedData: z.string().nullable(),
+	iv: z.string().nullable(),
 	name: z.string(),
 	icon: z.string(),
 	color: z.string(),
@@ -127,15 +131,6 @@ const categorySchema = z.object({
 	updatedAt: z.string(),
 });
 
-const entryMetadataSchema = z.object({
-	categoryId: z.string().nullable(),
-	tags: z.array(z.string()),
-	favorite: z.boolean(),
-	passwordStrength: z.number(),
-	isCompromised: z.boolean(),
-	isReused: z.boolean(),
-});
-
 const noContentSchema = z.null();
 
 export {
@@ -143,7 +138,6 @@ export {
 	passkeyRequestOptionsSchema,
 	categorySchema,
 	encryptedEntrySchema,
-	entryMetadataSchema,
 	noContentSchema,
 	settingsSchema,
 	userResponseSchema,

@@ -10,6 +10,7 @@
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
+		"test": "bun test",
 		"clean": "rimraf .turbo node_modules"
 	},
 	"dependencies": {
@@ -21,6 +22,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
+		"@types/bun": "^1.4.5",
 		"@types/react": "^19.2.7",
 		"eslint-config-base": "workspace:*",
 		"typescript": "~5.7.2",

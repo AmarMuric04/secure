@@ -135,6 +135,7 @@ const buildDemoVault = (now: number) => {
 		categories: DEMO_CATEGORIES.map((category) => ({
 			...category,
 			revision: 0,
+			encryptionVersion: 2,
 			icon: "folder",
 			color: "gray",
 			isDefault: false,
@@ -148,6 +149,7 @@ const buildDemoVault = (now: number) => {
 			({ ageDays, changedDays, usedDays, totp, ...entry }, index) => ({
 				...entry,
 				revision: 0,
+				encryptionVersion: 2,
 				totp,
 				notes: undefined,
 				customFields: undefined,

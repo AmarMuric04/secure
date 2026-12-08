@@ -74,7 +74,7 @@ const VaultEntryDetail: React.FC<{
 					label="Password"
 					value={entry.password}
 					isSecret
-					onCopied={() => markPasswordUsed.mutate(entry.id)}
+					onCopied={() => markPasswordUsed.mutate(entry)}
 				>
 					<VaultStrengthBars
 						strength={entry.passwordStrength}

@@ -1,13 +1,12 @@
-import type { z } from "zod";
-
-import type { entryMetadataSchema } from "../../../schemas";
 import { requestApi } from "../../../client";
 import { passwordEntryResponseSchema } from "./schema";
 
 const createPasswordEntry = (entry: {
+	id: string;
+	encryptionVersion: 2;
 	encryptedData: string;
 	iv: string;
-	metadata: z.infer<typeof entryMetadataSchema>;
+	categoryId: string | null;
 }) =>
 	requestApi({
 		method: "POST",

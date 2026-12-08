@@ -4,11 +4,12 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { markPasswordUsed } from "secure-service";
+import { updateEntryPayloads } from "secure-service";
 
 import { DEFAULT_PASSWORD_MAX_AGE_DAYS } from "../../service/passwordAge";
 import { auditVault } from "../../service/securityAudit";
 import type { decryptVault } from "../../service/vaultEntries";
+import { resealEntry } from "../../service/vaultFormat";
 import { useSession } from "../auth/hooks";
 import { breachCatalogQueryOptions } from "../breach/queryOptions";
 import { useVault } from "../vault/hooks";
@@ -49,13 +50,27 @@ const useMarkPasswordUsed = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async (id: string) => {
-			await markPasswordUsed(id);
-
-			return id;
-		},
-		onSuccess: (id) => {
+		mutationFn: async (
+			entry: Awaited<
+				ReturnType<typeof decryptVault>
+			>["passwords"][number],
+		) => {
 			const usedAt = new Date().toISOString();
+			const { updatedCount } = await updateEntryPayloads([
+				await resealEntry({ ...entry, lastUsedAt: usedAt }),
+			]);
+
+			return {
+				id: entry.id,
+				revision: entry.revision + 1,
+				usedAt,
+				isSaved: updatedCount > 0,
+			};
+		},
+		onSuccess: ({ id, revision, usedAt, isSaved }) => {
+			if (!isSaved) {
+				return;
+			}
 
 			queryClient.setQueriesData<
 				Awaited<ReturnType<typeof decryptVault>>
@@ -65,7 +80,7 @@ const useMarkPasswordUsed = () => {
 							...data,
 							passwords: data.passwords.map((entry) =>
 								entry.id === id
-									? { ...entry, lastUsedAt: usedAt }
+									? { ...entry, revision, lastUsedAt: usedAt }
 									: entry,
 							),
 						}

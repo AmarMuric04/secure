@@ -27,7 +27,9 @@ const createCustomField = () => ({
 	type: CUSTOM_FIELD_TYPES[0],
 });
 
-const toPasswordFormValues = (entry?: Parameters<typeof sealEntry>[0]) => ({
+const toPasswordFormValues = (
+	entry?: Parameters<typeof sealEntry>[0]["entry"],
+) => ({
 	title: entry?.title ?? "",
 	username: entry?.username ?? "",
 	password: entry?.password ?? "",
@@ -86,12 +88,17 @@ const toPasswordEntryFields = (
 	favorite: values.favorite,
 });
 
-const toUpdatedEntry = ({
+const toUpdatedEntry = <
+	Entry extends Parameters<typeof sealEntry>[0]["entry"] & {
+		id: string;
+		revision: number;
+	},
+>({
 	entry,
 	fields,
 	now,
 }: {
-	entry: Parameters<typeof sealEntry>[0] & { id: string; revision: number };
+	entry: Entry;
 	fields: ReturnType<typeof toPasswordEntryFields>;
 	now: number;
 }) => {

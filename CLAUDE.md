@@ -94,12 +94,15 @@ component only calls `mutate`.
   `useCreatePassword()` / `useUpdatePassword()` (the full entry: `title`,
   `username?`, `password`, `url?`, `notes?`, `customFields?`, `categoryId`
   (string or null), `tags`, `favorite`, `isCompromised`; update also takes
-  `id` and `revision` — spread the existing entry and override what changed;
-  a stale `revision` fails with `REVISION_CONFLICT` and the vault refetches),
+  `id`, `revision`, `lastUsedAt` and `passwordChangedAt` — spread the
+  existing entry and override what changed; a stale `revision` fails with
+  `REVISION_CONFLICT` and the vault refetches),
   `useDeletePassword()` (`{ id, isPermanent }`), `useRestorePassword()` (id),
   `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
-  (`{ id, name?, icon?, color?, order? }`), `useDeleteCategory()`
-  (`{ id, moveTo? }`). Every vault mutation invalidates the vault queries.
+  (the full category: `{ id, revision, name, icon, color }`),
+  `useDeleteCategory()` (`{ id, moveTo? }`), `useFormatUpgrade()` (called
+  once in the unlocked vault layout). Every vault mutation invalidates the
+  vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
   `useDeleteAccount()` (master password), `useMfaSetup({ enabled })`,
   `useEnableMfa()` (`{ secret, code, password }` →
@@ -149,6 +152,22 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   send the revision they started from. `requestApi` sends
   `x-secure-client-version`; vault routes refuse clients older than the
   account's `minClientVersion` with `CLIENT_OUTDATED`.
+- Vault format v2 (`encryptionVersion` 2): an entry's payload holds its
+  secrets plus `tags`, `favorite`, `isCompromised`, `lastUsedAt` and
+  `passwordChangedAt`; a category's holds `name`, `icon` and `color`. Each is
+  sealed with AES-GCM additional data `sealed:entry:v2:<id>` or
+  `sealed:category:v2:<id>`, so the server can't move ciphertext between
+  records. Ids are made in the browser (`createRecordId`). Only `categoryId`,
+  `order`, `deletedAt`, timestamps and sizes stay readable to the server.
+- Unlocking claims the format (`POST /api/vault/format/claim` raises
+  `minClientVersion` to 2, blocking old tabs), then `useFormatUpgrade`
+  re-seals any v1 entries (trashed too) and categories through
+  `POST /api/vault/format/migrate`, a per-record compare-and-swap on
+  `revision`. The server only creates v1 default categories, which the first
+  unlock re-seals. v1 entries the key can't open stay v1 until recovered.
+  Mark-used and breach flags re-seal the payload
+  (`PATCH /api/vault/passwords/payload`) and are dropped if the entry changed
+  meanwhile.
 - Every query filters by the session's `userId`. Category ids in entry writes
   and `moveTo` are checked for ownership.
 - Rate limits are keyed by account (email or user id) as well as by IP
