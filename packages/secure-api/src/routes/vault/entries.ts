@@ -6,7 +6,7 @@ import { apiError, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { readBody, readQuery } from "../../http/request";
 import {
-	breachFlagBodySchema,
+	breachFlagsBodySchema,
 	bulkPasswordEntriesBodySchema,
 	objectIdSchema,
 	passwordEntryBodySchema,
@@ -234,20 +234,23 @@ const entryRoutes = factory
 
 		return context.body(null, 204);
 	})
-	.patch("/passwords/:id/breach", async (context) => {
-		const id = readEntryId(context.req.param("id"));
-		const { isCompromised } = await readBody({
+	.patch("/passwords/breach", async (context) => {
+		const { changes } = await readBody({
 			context,
-			schema: breachFlagBodySchema,
+			schema: breachFlagsBodySchema,
 		});
 		const { userId } = context.var.auth;
-		const { matchedCount } = await PasswordEntryModel.updateOne(
-			{ _id: id, userId },
-			{ $set: { isCompromised } },
-			{ timestamps: false },
+		const { matchedCount } = await PasswordEntryModel.bulkWrite(
+			changes.map(({ id, isCompromised }) => ({
+				updateOne: {
+					filter: { _id: id, userId },
+					update: { $set: { isCompromised } },
+					timestamps: false,
+				},
+			})),
 		);
 
-		if (matchedCount === 0) {
+		if (matchedCount !== changes.length) {
 			throw notFound("Password entry not found");
 		}
 
