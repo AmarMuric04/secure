@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "@tanstack/react-router";
-import { secure } from "business-logic-secure";
+import { readSessionHint, secure } from "business-logic-secure";
 import { MotionConfig } from "motion/react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
@@ -8,9 +8,9 @@ import { AuthHeader } from "./AuthHeader";
 import { AuthNotes } from "./AuthNotes";
 
 const AuthLayout: React.FC = () => {
-	const { data: user } = secure.auth.useSession();
+	const { data: user, isPending } = secure.auth.useSession();
 
-	if (user) {
+	if (user || (isPending && readSessionHint())) {
 		return <Navigate to="/vault" replace />;
 	}
 
