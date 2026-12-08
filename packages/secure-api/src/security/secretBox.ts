@@ -54,7 +54,7 @@ const sealSecret = ({ secret, userId }: { secret: string; userId: string }) => {
 
 const openSecret = ({ value, userId }: { value: string; userId: string }) => {
 	if (!isSealedSecret(value)) {
-		return value;
+		throw new Error("This two-factor secret isn't encrypted");
 	}
 
 	const [, encodedIv = "", encodedCiphertext = ""] = value.split(".");
