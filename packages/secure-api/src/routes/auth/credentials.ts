@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+	AuditLogModel,
 	CategoryModel,
 	MfaChallengeModel,
 	PendingRegistrationModel,
@@ -10,7 +11,12 @@ import { sendVerificationCode } from "../../email/sendVerificationCode";
 import { recordAudit } from "../../http/audit";
 import { apiError, invalidCredentials } from "../../http/errors";
 import { factory } from "../../http/factory";
-import { enforceRateLimit, getClientIp, readBody } from "../../http/request";
+import {
+	enforceRateLimit,
+	getClientIp,
+	readBody,
+	UNKNOWN_IP,
+} from "../../http/request";
 import {
 	authHashSchema,
 	emailSchema,
@@ -19,6 +25,7 @@ import {
 } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { startSession } from "../../http/session";
+import { refundRateLimit } from "../../security/rateLimit";
 import { hashSecret, verifySecret } from "../../security/secrets";
 import {
 	createNumericCode,
@@ -33,6 +40,44 @@ const MINUTE_MS = 60_000;
 const REGISTRATION_TTL_MS = 15 * MINUTE_MS;
 const MFA_CHALLENGE_TTL_MS = 5 * MINUTE_MS;
 const MAX_CODE_ATTEMPTS = 5;
+const KNOWN_IP_MS = 30 * 24 * 60 * MINUTE_MS;
+
+const isKnownIp = async ({ userId, ip }: { userId: string; ip: string }) => {
+	if (ip === UNKNOWN_IP) {
+		return false;
+	}
+
+	return !!(await AuditLogModel.exists({
+		userId,
+		action: "login",
+		ipAddress: ip,
+		createdAt: { $gte: new Date(Date.now() - KNOWN_IP_MS) },
+	}));
+};
+
+const readLoginFailureLimits = async ({
+	email,
+	ip,
+	userId,
+}: {
+	email: string;
+	ip: string;
+	userId: string | undefined;
+}) => {
+	const byEmailAndIp = {
+		limit: "loginFailuresByEmailAndIp" as const,
+		subject: `${email}:${ip}`,
+	};
+
+	if (userId && (await isKnownIp({ userId, ip }))) {
+		return [byEmailAndIp];
+	}
+
+	return [
+		byEmailAndIp,
+		{ limit: "loginFailuresByEmail" as const, subject: email },
+	];
+};
 
 const credentialRoutes = factory
 	.createApp()
@@ -206,13 +251,21 @@ const credentialRoutes = factory
 			schema: z.object({ email: emailSchema, authHash: authHashSchema }),
 		});
 
-		await enforceRateLimit({
-			limit: "loginByIp",
-			subject: getClientIp(context),
-		});
-		await enforceRateLimit({ limit: "loginByEmail", subject: email });
+		const ip = getClientIp(context);
+
+		await enforceRateLimit({ limit: "loginByIp", subject: ip });
 
 		const user = await UserModel.findOne({ email, status: "active" });
+		const failureLimits = await readLoginFailureLimits({
+			email,
+			ip,
+			userId: user?._id.toString(),
+		});
+
+		for (const failureLimit of failureLimits) {
+			await enforceRateLimit(failureLimit);
+		}
+
 		const isValid = await verifySecret({
 			secret: authHash,
 			secretHash: user?.authHash,
@@ -231,6 +284,8 @@ const credentialRoutes = factory
 
 			throw invalidCredentials();
 		}
+
+		await Promise.all(failureLimits.map(refundRateLimit));
 
 		const userId = user._id.toString();
 
