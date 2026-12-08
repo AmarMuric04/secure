@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { createQueryClient } from "business-logic-secure";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
@@ -16,11 +17,7 @@ const router = createRouter({
 	scrollToTopSelectors: [`[data-scroll-restoration-id="${PAGE_SCROLL_ID}"]`],
 });
 
-const queryClient = new QueryClient({
-	defaultOptions: {
-		queries: { staleTime: 30_000, refetchOnWindowFocus: false },
-	},
-});
+const queryClient = createQueryClient();
 
 declare module "@tanstack/react-router" {
 	interface Register {

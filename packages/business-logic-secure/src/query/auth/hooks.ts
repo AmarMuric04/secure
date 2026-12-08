@@ -22,6 +22,7 @@ import {
 	openVault,
 	runDeferredUnlock,
 } from "../../vaultSession";
+import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { clearAccountData } from "./clearAccountData";
 import { sessionQueryOptions } from "./queryOptions";
 
@@ -150,11 +151,7 @@ const useLogout = () => {
 
 	return useMutation({
 		mutationFn: logout,
-		onSettled: () => {
-			closeVault();
-
-			return clearAccountData(queryClient);
-		},
+		onSettled: () => signOutEverywhere(queryClient),
 	});
 };
 

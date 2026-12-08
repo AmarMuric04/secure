@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
+const RETURN_EVENTS = ["focus", "visibilitychange"];
 
 const useAutoLock = ({
 	minutes,
@@ -16,10 +17,36 @@ const useAutoLock = ({
 		let timeoutId = window.setTimeout(onLock, duration);
 		lockAtRef.current = Date.now() + duration;
 
-		const handleActivity = () => {
+		const restartTimer = () => {
 			window.clearTimeout(timeoutId);
 			timeoutId = window.setTimeout(onLock, duration);
 			lockAtRef.current = Date.now() + duration;
+		};
+
+		const handleActivity = () => {
+			if (Date.now() >= lockAtRef.current) {
+				onLock();
+
+				return;
+			}
+
+			restartTimer();
+		};
+
+		const handleReturn = () => {
+			if (Date.now() >= lockAtRef.current) {
+				onLock();
+			}
+		};
+
+		const handlePageShow = (event: PageTransitionEvent) => {
+			if (event.persisted) {
+				onLock();
+
+				return;
+			}
+
+			handleReturn();
 		};
 
 		for (const eventName of ACTIVITY_EVENTS) {
@@ -28,12 +55,24 @@ const useAutoLock = ({
 			});
 		}
 
+		for (const eventName of RETURN_EVENTS) {
+			window.addEventListener(eventName, handleReturn);
+		}
+
+		window.addEventListener("pageshow", handlePageShow);
+
 		return () => {
 			window.clearTimeout(timeoutId);
 
 			for (const eventName of ACTIVITY_EVENTS) {
 				window.removeEventListener(eventName, handleActivity);
 			}
+
+			for (const eventName of RETURN_EVENTS) {
+				window.removeEventListener(eventName, handleReturn);
+			}
+
+			window.removeEventListener("pageshow", handlePageShow);
 		};
 	}, [minutes]);
 

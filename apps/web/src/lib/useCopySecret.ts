@@ -2,6 +2,44 @@ import { secure } from "business-logic-secure";
 
 import { useToast } from "@/components/ui";
 
+const ACTIVATION_EVENTS = ["pointerdown", "keydown"];
+
+let hasCopiedSecret = false;
+let clearTimeoutId: number | undefined;
+
+const stopWaitingForActivation = () => {
+	for (const eventName of ACTIVATION_EVENTS) {
+		window.removeEventListener(eventName, clearCopiedSecret, true);
+	}
+};
+
+const waitForActivation = () => {
+	for (const eventName of ACTIVATION_EVENTS) {
+		window.addEventListener(eventName, clearCopiedSecret, true);
+	}
+};
+
+const clearCopiedSecret = () => {
+	window.clearTimeout(clearTimeoutId);
+
+	if (!hasCopiedSecret) {
+		stopWaitingForActivation();
+
+		return;
+	}
+
+	if (!navigator.userActivation.isActive) {
+		waitForActivation();
+
+		return;
+	}
+
+	stopWaitingForActivation();
+	navigator.clipboard.writeText("").then(() => {
+		hasCopiedSecret = false;
+	}, waitForActivation);
+};
+
 const useCopySecret = () => {
 	const { data: user } = secure.auth.useSession();
 	const { addToast } = useToast();
@@ -21,25 +59,21 @@ const useCopySecret = () => {
 			return false;
 		}
 
+		hasCopiedSecret = true;
+		window.clearTimeout(clearTimeoutId);
+		clearTimeoutId = window.setTimeout(
+			clearCopiedSecret,
+			clearAfterSeconds * 1_000,
+		);
+
 		addToast({
 			type: "success",
 			title: "Copied",
-			message: `${label} copied. The clipboard clears in ${clearAfterSeconds}s.`,
+			message: `${label} copied. It's cleared after ${clearAfterSeconds}s, the next time you click or type in Sealed.`,
 		});
-
-		window.setTimeout(() => {
-			void navigator.clipboard
-				.readText()
-				.then((current) =>
-					current === value
-						? navigator.clipboard.writeText("")
-						: undefined,
-				)
-				.catch(() => navigator.clipboard.writeText(""));
-		}, clearAfterSeconds * 1_000);
 
 		return true;
 	};
 };
 
-export { useCopySecret };
+export { clearCopiedSecret, useCopySecret };
