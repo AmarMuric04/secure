@@ -10,6 +10,11 @@ import { enforceRateLimit, readBody } from "../../http/request";
 import { totpCodeSchema } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { startSession } from "../../http/session";
+import {
+	isSealedSecret,
+	openSecret,
+	sealSecret,
+} from "../../security/secretBox";
 import { verifySecret } from "../../security/secrets";
 import { findTotpStep } from "../../security/totp";
 import { hashToken } from "../../security/tokens";
@@ -110,9 +115,16 @@ const verifySecondFactor = async ({
 		return false;
 	}
 
+	if (!isSealedSecret(user.mfaSecret)) {
+		await UserModel.updateOne(
+			{ _id: userId, mfaSecret: user.mfaSecret },
+			{ mfaSecret: sealSecret({ secret: user.mfaSecret, userId }) },
+		);
+	}
+
 	return consumeTotpCode({
 		userId,
-		secret: user.mfaSecret,
+		secret: openSecret({ value: user.mfaSecret, userId }),
 		code,
 		lastUsedStep: user.mfaLastUsedStep ?? 0,
 	});

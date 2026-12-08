@@ -18,6 +18,7 @@ import {
 } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { endAllSessions, endSession, requireSession } from "../../http/session";
+import { sealSecret } from "../../security/secretBox";
 import { hashSecret, verifySecret } from "../../security/secrets";
 import {
 	createOtpauthUrl,
@@ -189,7 +190,7 @@ const userRoutes = factory
 			{ _id: userId, mfaEnabled: { $ne: true } },
 			{
 				mfaEnabled: true,
-				mfaSecret: secret,
+				mfaSecret: sealSecret({ secret, userId }),
 				mfaLastUsedStep: step,
 				mfaBackupCodes: await Promise.all(backupCodes.map(hashSecret)),
 			},

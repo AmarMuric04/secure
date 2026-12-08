@@ -36,6 +36,7 @@
 				"src/**/*.ts",
 				"src/**/*.tsx",
 				"test/**/*.ts",
+				"scripts/**/*.ts",
 				"api/**/*.ts",
 				"tsconfig.json",
 				"../../packages/*/src/**"
