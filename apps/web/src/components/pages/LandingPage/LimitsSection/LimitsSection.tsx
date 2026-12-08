@@ -3,7 +3,11 @@ import { SectionHeading } from "../SectionHeading";
 const LIMITS = [
 	{
 		statement: "We can’t read your vault.",
-		detail: "Our database holds ciphertext like the line in the demo above, plus the category, tags and favourite flag you set.",
+		detail: "Our database holds ciphertext like the line in the demo above. It can still see which category an entry is in, when it was added, changed or trashed, how many entries you have and roughly how long each one is.",
+	},
+	{
+		statement: "We can’t change what an entry says.",
+		detail: "Each entry is sealed to its own id, so an edited or swapped entry won’t open. A server that wanted to could still hide entries, move them between categories or bring back an older copy of one.",
 	},
 	{
 		statement: "We can’t reset your master password.",
