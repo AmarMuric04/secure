@@ -17,6 +17,9 @@ const NotesField: React.FC<{
 			<textarea
 				id="entry-notes"
 				rows={3}
+				spellCheck={false}
+				autoCorrect="off"
+				autoCapitalize="none"
 				placeholder="Recovery hints, account numbers, anything worth remembering"
 				value={value}
 				onChange={handleChange}

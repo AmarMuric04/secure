@@ -89,7 +89,7 @@ const PasswordForm: React.FC<{
 	);
 
 	return (
-		<form onSubmit={handleSubmit}>
+		<form autoComplete="off" onSubmit={handleSubmit}>
 			<ComposerToolbar
 				leading={leading}
 				submitLabel={submitLabel}
