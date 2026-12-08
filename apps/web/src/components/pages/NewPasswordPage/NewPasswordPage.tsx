@@ -10,7 +10,11 @@ const NewPasswordPage: React.FC = () => {
 	const { addToast } = useToast();
 	const createPassword = secure.vault.useCreatePassword();
 
-	const handleSubmit = (fields: ReturnType<typeof toPasswordEntryFields>) => {
+	const handleSubmit = ({
+		fields,
+	}: {
+		fields: ReturnType<typeof toPasswordEntryFields>;
+	}) => {
 		createPassword.mutate(
 			{ ...fields, isCompromised: false },
 			{

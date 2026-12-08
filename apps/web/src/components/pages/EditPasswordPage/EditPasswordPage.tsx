@@ -22,13 +22,19 @@ const EditPasswordPage: React.FC = () => {
 		(password) => password.id === id && !password.deletedAt,
 	);
 
-	const handleSubmit = (fields: ReturnType<typeof toPasswordEntryFields>) => {
+	const handleSubmit = ({
+		fields,
+		loadedFields,
+	}: {
+		fields: ReturnType<typeof toPasswordEntryFields>;
+		loadedFields: ReturnType<typeof toPasswordEntryFields>;
+	}) => {
 		if (!entry) {
 			return;
 		}
 
 		updatePassword.mutate(
-			toUpdatedEntry({ entry, fields, now: Date.now() }),
+			toUpdatedEntry({ entry, fields, loadedFields, now: Date.now() }),
 			{
 				onSuccess: () => {
 					addToast({

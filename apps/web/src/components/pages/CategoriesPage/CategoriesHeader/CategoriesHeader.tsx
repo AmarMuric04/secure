@@ -39,7 +39,7 @@ const CategoriesHeader: React.FC<{
 						value={searchQuery}
 						placeholder="Search categories"
 						onChange={onSearchChange}
-						className="w-56"
+						className="w-56 min-w-0"
 					/>
 					<Button onClick={onCreate}>
 						<Plus />

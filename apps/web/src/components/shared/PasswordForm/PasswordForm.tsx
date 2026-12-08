@@ -39,7 +39,10 @@ const PasswordForm: React.FC<{
 	submitLabel: string;
 	isSaving: boolean;
 	error: string | undefined;
-	onSubmit: (fields: ReturnType<typeof toPasswordEntryFields>) => void;
+	onSubmit: (submission: {
+		fields: ReturnType<typeof toPasswordEntryFields>;
+		loadedFields: ReturnType<typeof toPasswordEntryFields>;
+	}) => void;
 	onCancel: () => void;
 }> = ({
 	entry,
@@ -53,7 +56,8 @@ const PasswordForm: React.FC<{
 }) => {
 	const isWideLayout = useMediaQuery(WIDE_LAYOUT_QUERY);
 
-	const [values, setValues] = useState(() => toPasswordFormValues(entry));
+	const [loadedValues] = useState(() => toPasswordFormValues(entry));
+	const [values, setValues] = useState(loadedValues);
 	const [validationError, setValidationError] = useState<string | null>(null);
 	const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 	const [isGeneratorOpen, setIsGeneratorOpen] = useState(!entry);
@@ -77,7 +81,10 @@ const PasswordForm: React.FC<{
 			return;
 		}
 
-		onSubmit(toPasswordEntryFields(values));
+		onSubmit({
+			fields: toPasswordEntryFields(values),
+			loadedFields: toPasswordEntryFields(loadedValues),
+		});
 	};
 
 	const generatorPanel = (
