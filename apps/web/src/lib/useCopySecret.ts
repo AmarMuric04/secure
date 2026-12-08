@@ -2,29 +2,42 @@ import { secure } from "business-logic-secure";
 
 import { useToast } from "@/components/ui";
 
+const ACTIVATION_EVENTS = ["pointerdown", "keydown"];
+
 let hasCopiedSecret = false;
 let clearTimeoutId: number | undefined;
 
-const waitForFocus = () => {
-	window.addEventListener("focus", clearCopiedSecret, { once: true });
+const stopWaitingForActivation = () => {
+	for (const eventName of ACTIVATION_EVENTS) {
+		window.removeEventListener(eventName, clearCopiedSecret, true);
+	}
+};
+
+const waitForActivation = () => {
+	for (const eventName of ACTIVATION_EVENTS) {
+		window.addEventListener(eventName, clearCopiedSecret, true);
+	}
 };
 
 const clearCopiedSecret = () => {
 	window.clearTimeout(clearTimeoutId);
 
 	if (!hasCopiedSecret) {
-		return;
-	}
-
-	if (!document.hasFocus()) {
-		waitForFocus();
+		stopWaitingForActivation();
 
 		return;
 	}
 
+	if (!navigator.userActivation.isActive) {
+		waitForActivation();
+
+		return;
+	}
+
+	stopWaitingForActivation();
 	navigator.clipboard.writeText("").then(() => {
 		hasCopiedSecret = false;
-	}, waitForFocus);
+	}, waitForActivation);
 };
 
 const useCopySecret = () => {
@@ -56,7 +69,7 @@ const useCopySecret = () => {
 		addToast({
 			type: "success",
 			title: "Copied",
-			message: `${label} copied. The clipboard clears in ${clearAfterSeconds}s, or when you come back to this tab.`,
+			message: `${label} copied. It's cleared after ${clearAfterSeconds}s, the next time you click or type in Sealed.`,
 		});
 
 		return true;
