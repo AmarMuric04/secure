@@ -1,100 +1,124 @@
 import { useNavigate } from "@tanstack/react-router";
 import { secure } from "business-logic-secure";
-import { AnimatePresence, motion } from "motion/react";
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { AuthStep } from "@/components/shared/AuthStep";
-import { CodeInput } from "@/components/shared/CodeInput";
 import { FormError } from "@/components/shared/FormError";
-import { Button, Input } from "@/components/ui";
-import { EASE_OUT } from "@/lib/motion";
+import { PendingState } from "@/components/shared/PendingState";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { Button, Skeleton } from "@/components/ui";
+
+import { MfaCodeForm } from "./MfaCodeForm";
+import { MfaMethodLinks } from "./MfaMethodLinks";
+
+const DESCRIPTIONS = {
+	passkey:
+		"Use your passkey: Face ID, Touch ID, Windows Hello, your phone or a security key.",
+	totp: "Enter the 6-digit code from your authenticator app.",
+	backup: "Enter one of the backup codes you saved.",
+};
 
 const MfaStep: React.FC<{ mfaToken?: string }> = ({ mfaToken }) => {
 	const navigate = useNavigate();
+	const mfaOptions = secure.auth.useMfaOptions({ mfaToken });
 	const verifyMfa = secure.auth.useVerifyMfa();
 
-	const [method, setMethod] = useState<"totp" | "backup">("totp");
-	const [code, setCode] = useState("");
+	const [chosenMethod, setChosenMethod] = useState<
+		"passkey" | "totp" | "backup" | null
+	>(null);
 
-	const isComplete = method === "totp" ? code.length === 6 : code.length >= 8;
+	const methods = mfaOptions.data?.methods ?? [];
+	const method = chosenMethod ?? methods[0] ?? "totp";
+	const passkeyOptions = mfaOptions.data?.passkeyOptions;
 
-	const handleSubmit = (event: React.FormEvent) => {
-		event.preventDefault();
+	const handleVerified = () => {
+		void navigate({ to: "/vault" });
+	};
+
+	const handlePasskey = () => {
+		if (!passkeyOptions) {
+			return;
+		}
+
 		verifyMfa.mutate(
-			{ method, code, mfaToken },
-			{ onSuccess: () => navigate({ to: "/vault" }) },
+			{ method: "passkey", passkeyOptions, mfaToken },
+			{ onSuccess: handleVerified },
 		);
 	};
 
-	const handleMethodToggle = () => {
-		setMethod(method === "totp" ? "backup" : "totp");
-		setCode("");
+	const handleCode = (code: string) => {
+		if (method === "passkey") {
+			return;
+		}
+
+		verifyMfa.mutate(
+			{ method, code, mfaToken },
+			{ onSuccess: handleVerified },
+		);
 	};
+
+	const handleMethodSelect = (next: "passkey" | "totp" | "backup") => {
+		setChosenMethod(next);
+		verifyMfa.reset();
+	};
+
+	if (mfaOptions.isError) {
+		return (
+			<QueryErrorState
+				title="This sign-in can't continue"
+				message={mfaOptions.error.message}
+				onRetry={() => void mfaOptions.refetch()}
+			/>
+		);
+	}
 
 	return (
 		<AuthStep
 			title="Two-factor authentication"
 			description={
-				method === "totp"
-					? "Enter the 6-digit code from your authenticator app."
-					: "Enter one of the backup codes you saved."
+				mfaOptions.isPending
+					? "Confirm it's you to finish signing in."
+					: DESCRIPTIONS[method]
 			}
 		>
 			<FormError message={verifyMfa.error?.message} />
 
-			<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-				<AnimatePresence mode="wait" initial={false}>
-					<motion.div
-						key={method}
-						initial={{ opacity: 0, y: 6 }}
-						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0, y: -6 }}
-						transition={{ duration: 0.2, ease: EASE_OUT }}
-					>
-						{method === "totp" ? (
-							<CodeInput
-								value={code}
-								isDisabled={verifyMfa.isPending}
-								onChange={setCode}
-							/>
-						) : (
-							<Input
-								autoComplete="one-time-code"
-								aria-label="Backup code"
-								placeholder="Backup code"
-								className="h-12 text-center font-mono"
-								value={code}
-								onChange={(event) =>
-									setCode(
-										event.target.value.trim().toUpperCase(),
-									)
-								}
-							/>
-						)}
-					</motion.div>
-				</AnimatePresence>
+			{mfaOptions.isPending && (
+				<PendingState label="Loading sign-in options">
+					<Skeleton className="mt-2 h-11 w-full rounded-lg" />
+				</PendingState>
+			)}
 
+			{!mfaOptions.isPending && method === "passkey" && (
 				<Button
-					type="submit"
 					variant="ink"
 					size="lg"
-					className="mt-2 h-11 w-full"
-					disabled={!isComplete}
+					className="mt-2 h-11 w-full animate-reveal"
+					disabled={!passkeyOptions}
 					isLoading={verifyMfa.isPending}
+					onClick={handlePasskey}
 				>
-					Verify
+					<KeyRound />
+					Use your passkey
 				</Button>
-			</form>
+			)}
 
-			<button
-				type="button"
-				className="self-start rounded-md text-sm text-muted-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
-				onClick={handleMethodToggle}
-			>
-				{method === "totp"
-					? "Use a backup code instead"
-					: "Use your authenticator app instead"}
-			</button>
+			{!mfaOptions.isPending && method !== "passkey" && (
+				<div className="animate-reveal">
+					<MfaCodeForm
+						key={method}
+						method={method}
+						isPending={verifyMfa.isPending}
+						onSubmit={handleCode}
+					/>
+				</div>
+			)}
+
+			<MfaMethodLinks
+				methods={methods.filter((option) => option !== method)}
+				onSelect={handleMethodSelect}
+			/>
 		</AuthStep>
 	);
 };
