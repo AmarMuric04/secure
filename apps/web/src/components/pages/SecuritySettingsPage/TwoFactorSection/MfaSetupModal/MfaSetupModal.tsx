@@ -151,7 +151,7 @@ const MfaSetupModal: React.FC<{
 	return (
 		<Modal
 			isOpen={isOpen}
-			title="Set up two-factor authentication"
+			title="Set up an authenticator app"
 			description="Add a code from your phone to every sign-in"
 			onClose={onClose}
 		>

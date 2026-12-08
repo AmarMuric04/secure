@@ -72,15 +72,20 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 	);
 };
 
-const DisableMfaModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
-	isOpen,
-	onClose,
-}) => {
+const DisableMfaModal: React.FC<{
+	isOpen: boolean;
+	hasPasskey: boolean;
+	onClose: () => void;
+}> = ({ isOpen, hasPasskey, onClose }) => {
 	return (
 		<Modal
 			isOpen={isOpen}
-			title="Turn off two-factor authentication"
-			description="Confirm it is you. Your backup codes will stop working too."
+			title="Turn off the authenticator app"
+			description={
+				hasPasskey
+					? "Confirm it's you. Your passkeys and backup codes keep working."
+					: "Confirm it's you. Two-factor turns off and your backup codes stop working."
+			}
 			onClose={onClose}
 		>
 			<DisableMfaForm onDone={onClose} />

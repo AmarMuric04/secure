@@ -9,24 +9,13 @@ import {
 import { Button } from "@/components/ui";
 
 import { ActiveSessions } from "./ActiveSessions";
-import { BackupCodesModal } from "./BackupCodesModal";
 import { ChangeMasterPasswordModal } from "./ChangeMasterPasswordModal";
-import { DisableMfaModal } from "./DisableMfaModal";
-import { MfaSetupModal } from "./MfaSetupModal";
-import { MfaStatus } from "./MfaStatus";
+import { TwoFactorSection } from "./TwoFactorSection";
 
 const SecuritySettingsPage: React.FC = () => {
 	const { data: user } = secure.auth.useSession();
 
-	const [openModal, setOpenModal] = useState<
-		"setup" | "disable" | "masterPassword" | null
-	>(null);
-	const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
-
-	const handleMfaEnabled = (codes: string[]) => {
-		setOpenModal(null);
-		setBackupCodes(codes);
-	};
+	const [isChangingPassword, setIsChangingPassword] = useState(false);
 
 	if (!user) {
 		return null;
@@ -40,16 +29,9 @@ const SecuritySettingsPage: React.FC = () => {
 			/>
 
 			<div className="space-y-12">
-				<SettingsSection
-					title="Two-factor authentication"
-					description="A second step that protects your account if your sign-in leaks"
-				>
-					<MfaStatus
-						isEnabled={user.mfaEnabled}
-						onEnable={() => setOpenModal("setup")}
-						onDisable={() => setOpenModal("disable")}
-					/>
-				</SettingsSection>
+				<TwoFactorSection
+					hasAuthenticatorApp={user.hasAuthenticatorApp}
+				/>
 
 				<SettingsSection
 					title="Encryption"
@@ -66,7 +48,7 @@ const SecuritySettingsPage: React.FC = () => {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => setOpenModal("masterPassword")}
+							onClick={() => setIsChangingPassword(true)}
 						>
 							Change
 						</Button>
@@ -85,25 +67,9 @@ const SecuritySettingsPage: React.FC = () => {
 			</div>
 
 			<ChangeMasterPasswordModal
-				isOpen={openModal === "masterPassword"}
+				isOpen={isChangingPassword}
 				isSignInPassword={user.authProvider === "credentials"}
-				onClose={() => setOpenModal(null)}
-			/>
-
-			<MfaSetupModal
-				isOpen={openModal === "setup"}
-				onClose={() => setOpenModal(null)}
-				onEnabled={handleMfaEnabled}
-			/>
-
-			<DisableMfaModal
-				isOpen={openModal === "disable"}
-				onClose={() => setOpenModal(null)}
-			/>
-
-			<BackupCodesModal
-				backupCodes={backupCodes}
-				onClose={() => setBackupCodes(null)}
+				onClose={() => setIsChangingPassword(false)}
 			/>
 		</>
 	);
