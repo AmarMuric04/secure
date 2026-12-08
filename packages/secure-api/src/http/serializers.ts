@@ -26,6 +26,7 @@ const toPublicUser = (user: {
 
 const toPasswordEntry = (entry: {
 	_id: Types.ObjectId;
+	revision?: number | null;
 	encryptedData: string;
 	iv: string;
 	categoryId?: string | null;
@@ -41,6 +42,7 @@ const toPasswordEntry = (entry: {
 	deletedAt?: Date | null;
 }) => ({
 	id: entry._id.toString(),
+	revision: entry.revision ?? 0,
 	encryptedData: entry.encryptedData,
 	iv: entry.iv,
 	categoryId: entry.categoryId ?? null,
@@ -58,7 +60,8 @@ const toPasswordEntry = (entry: {
 
 const toCategory = (category: {
 	_id: Types.ObjectId;
-	name: string;
+	revision?: number | null;
+	name?: string | null;
 	icon?: string | null;
 	color?: string | null;
 	order?: number | null;
@@ -68,7 +71,8 @@ const toCategory = (category: {
 	updatedAt: Date;
 }) => ({
 	id: category._id.toString(),
-	name: category.name,
+	revision: category.revision ?? 0,
+	name: category.name ?? "",
 	icon: category.icon ?? "📁",
 	color: category.color ?? "#6B7280",
 	order: category.order ?? 0,

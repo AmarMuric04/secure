@@ -2,7 +2,12 @@ import { z } from "zod";
 
 import { CategoryModel, PasswordEntryModel } from "../../db";
 import { recordAudit } from "../../http/audit";
-import { apiError, notFound } from "../../http/errors";
+import {
+	apiError,
+	isDuplicateKeyError,
+	notFound,
+	revisionConflict,
+} from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
@@ -10,11 +15,10 @@ import {
 	breachFlagsBodySchema,
 	bulkPasswordEntriesBodySchema,
 	objectIdSchema,
-	passwordEntryBodySchema,
+	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
 } from "../../http/schemas";
 import { toCategory, toPasswordEntry } from "../../http/serializers";
-import { requireSession } from "../../http/session";
 
 const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
 
@@ -43,6 +47,48 @@ const assertOwnedCategory = async ({
 	}
 };
 
+const LEGACY_FORMAT = { encryptionVersion: 1 };
+const NEXT_REVISION = { revision: 1 };
+
+const toLegacyEntry = ({
+	userId,
+	entry: { id, encryptedData, iv, metadata },
+	now,
+}: {
+	userId: string;
+	entry: z.infer<typeof passwordEntryCreateBodySchema>;
+	now: Date;
+}) => ({
+	...(id ? { _id: id } : {}),
+	...metadata,
+	...LEGACY_FORMAT,
+	categoryId: metadata.categoryId ?? undefined,
+	userId,
+	encryptedData,
+	iv,
+	passwordChangedAt: now,
+});
+
+const insertEntries = async (entries: ReturnType<typeof toLegacyEntry>[]) => {
+	try {
+		const created = await PasswordEntryModel.insertMany(entries, {
+			ordered: false,
+		});
+
+		return { createdCount: created.length, skippedCount: 0 };
+	} catch (error) {
+		if (!isDuplicateKeyError(error) || !("insertedDocs" in error)) {
+			throw error;
+		}
+
+		const createdCount = Array.isArray(error.insertedDocs)
+			? error.insertedDocs.length
+			: 0;
+
+		return { createdCount, skippedCount: entries.length - createdCount };
+	}
+};
+
 const readEntryId = (id: string) => {
 	const result = objectIdSchema.safeParse(id);
 
@@ -55,7 +101,6 @@ const readEntryId = (id: string) => {
 
 const entryRoutes = factory
 	.createApp()
-	.use(requireSession)
 	.get("/", async (context) => {
 		const { includeDeleted } = readQuery({
 			context,
@@ -115,15 +160,8 @@ const entryRoutes = factory
 		});
 
 		const now = new Date();
-		const created = await PasswordEntryModel.insertMany(
-			entries.map(({ encryptedData, iv, metadata }) => ({
-				...metadata,
-				categoryId: metadata.categoryId ?? undefined,
-				userId,
-				encryptedData,
-				iv,
-				passwordChangedAt: now,
-			})),
+		const { createdCount, skippedCount } = await insertEntries(
+			entries.map((entry) => toLegacyEntry({ userId, entry, now })),
 		);
 
 		await recordAudit({
@@ -131,28 +169,36 @@ const entryRoutes = factory
 			userId,
 			action: "password_created",
 			resourceType: "password",
-			metadata: { count: created.length, source: "import" },
+			metadata: { count: createdCount, source: "import" },
 		});
 
-		return context.json({ createdCount: created.length }, 201);
+		return context.json({ createdCount, skippedCount }, 201);
 	})
 	.post("/passwords", async (context) => {
-		const { encryptedData, iv, metadata } = await readBody({
+		const body = await readBody({
 			context,
-			schema: passwordEntryBodySchema,
+			schema: passwordEntryCreateBodySchema,
 		});
 		const { userId } = context.var.auth;
 
-		await assertOwnedCategory({ userId, categoryId: metadata.categoryId });
+		await assertOwnedCategory({
+			userId,
+			categoryId: body.metadata.categoryId,
+		});
 		await enforceQuota({ resource: "passwords", userId, adding: 1 });
 
-		const entry = await PasswordEntryModel.create({
-			...metadata,
-			categoryId: metadata.categoryId ?? undefined,
-			userId,
-			encryptedData,
-			iv,
-			passwordChangedAt: new Date(),
+		const entry = await PasswordEntryModel.create(
+			toLegacyEntry({ userId, entry: body, now: new Date() }),
+		).catch((error: unknown) => {
+			if (isDuplicateKeyError(error)) {
+				throw apiError({
+					status: 409,
+					code: "ID_TAKEN",
+					message: "An entry with this id already exists",
+				});
+			}
+
+			throw error;
 		});
 
 		await recordAudit({
@@ -167,21 +213,35 @@ const entryRoutes = factory
 	})
 	.put("/passwords/:id", async (context) => {
 		const id = readEntryId(context.req.param("id"));
-		const { encryptedData, iv, metadata, isPasswordChanged } =
-			await readBody({
-				context,
-				schema: passwordEntryUpdateBodySchema,
-			});
+		const {
+			encryptedData,
+			iv,
+			metadata,
+			isPasswordChanged,
+			expectedRevision,
+		} = await readBody({
+			context,
+			schema: passwordEntryUpdateBodySchema,
+		});
 		const { userId } = context.var.auth;
 
 		await assertOwnedCategory({ userId, categoryId: metadata.categoryId });
 
 		const { categoryId, ...entryMetadata } = metadata;
 		const entry = await PasswordEntryModel.findOneAndUpdate(
-			{ _id: id, userId, deletedAt: null },
 			{
+				_id: id,
+				userId,
+				deletedAt: null,
+				...(expectedRevision === undefined
+					? {}
+					: { revision: expectedRevision }),
+			},
+			{
+				$inc: NEXT_REVISION,
 				$set: {
 					...entryMetadata,
+					...LEGACY_FORMAT,
 					encryptedData,
 					iv,
 					...(categoryId ? { categoryId } : {}),
@@ -195,7 +255,13 @@ const entryRoutes = factory
 		).lean();
 
 		if (!entry) {
-			throw notFound("Password entry not found");
+			throw (await PasswordEntryModel.exists({
+				_id: id,
+				userId,
+				deletedAt: null,
+			}))
+				? revisionConflict()
+				: notFound("Password entry not found");
 		}
 
 		await recordAudit({
@@ -224,7 +290,7 @@ const entryRoutes = factory
 				)
 			: await PasswordEntryModel.updateOne(
 					{ _id: id, userId, deletedAt: null },
-					{ deletedAt: new Date() },
+					{ $set: { deletedAt: new Date() }, $inc: NEXT_REVISION },
 				);
 
 		if (matchedCount === 0) {
@@ -252,7 +318,7 @@ const entryRoutes = factory
 			changes.map(({ id, isCompromised }) => ({
 				updateOne: {
 					filter: { _id: id, userId },
-					update: { $set: { isCompromised } },
+					update: { $set: { isCompromised }, $inc: NEXT_REVISION },
 					timestamps: false,
 				},
 			})),
@@ -269,7 +335,7 @@ const entryRoutes = factory
 		const { userId } = context.var.auth;
 		const { matchedCount } = await PasswordEntryModel.updateOne(
 			{ _id: id, userId, deletedAt: null },
-			{ $set: { lastUsedAt: new Date() } },
+			{ $set: { lastUsedAt: new Date() }, $inc: NEXT_REVISION },
 			{ timestamps: false },
 		);
 
@@ -284,7 +350,7 @@ const entryRoutes = factory
 		const { userId } = context.var.auth;
 		const entry = await PasswordEntryModel.findOneAndUpdate(
 			{ _id: id, userId, deletedAt: { $ne: null } },
-			{ $unset: { deletedAt: "" } },
+			{ $unset: { deletedAt: "" }, $inc: NEXT_REVISION },
 			{ returnDocument: "after" },
 		).lean();
 

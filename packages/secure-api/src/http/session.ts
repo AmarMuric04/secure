@@ -113,12 +113,14 @@ const requireSession = factory.createMiddleware(async ($context, $next) => {
 		});
 	}
 
-	const isActive = await UserModel.exists({
+	const user = await UserModel.findOne({
 		_id: session.userId,
 		status: "active",
-	});
+	})
+		.select("minClientVersion")
+		.lean();
 
-	if (!isActive) {
+	if (!user) {
 		await endSession($context);
 		throw apiError({
 			status: 401,
@@ -127,7 +129,10 @@ const requireSession = factory.createMiddleware(async ($context, $next) => {
 		});
 	}
 
-	$context.set("auth", session);
+	$context.set("auth", {
+		...session,
+		minClientVersion: user.minClientVersion ?? 0,
+	});
 	await $next();
 });
 

@@ -34,4 +34,25 @@ const invalidCredentials = () =>
 const notFound = (message: string) =>
 	apiError({ status: 404, code: "NOT_FOUND", message });
 
-export { apiError, invalidCredentials, notFound };
+const DUPLICATE_KEY = 11_000;
+
+const isDuplicateKeyError = (
+	error: unknown,
+): error is Error & { code: number } =>
+	error instanceof Error && "code" in error && error.code === DUPLICATE_KEY;
+
+const revisionConflict = () =>
+	apiError({
+		status: 409,
+		code: "REVISION_CONFLICT",
+		message:
+			"This changed in another tab or device. The latest version is loaded; make your change again.",
+	});
+
+export {
+	apiError,
+	invalidCredentials,
+	isDuplicateKeyError,
+	notFound,
+	revisionConflict,
+};

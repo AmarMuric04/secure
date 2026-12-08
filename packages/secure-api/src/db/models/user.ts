@@ -48,6 +48,7 @@ const userSchema = new Schema(
 		authSalt: { type: String },
 		encryptedVaultKey: { type: String },
 		keyVersion: { type: Number, default: 1 },
+		minClientVersion: { type: Number, default: 0 },
 		mfaEnabled: { type: Boolean, default: false },
 		mfaSecret: { type: String },
 		mfaBackupCodes: { type: [String], default: [] },
