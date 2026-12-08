@@ -181,6 +181,9 @@ function PasswordInput({
 				<Input
 					id={inputId}
 					type={showPassword ? "text" : "password"}
+					spellCheck={false}
+					autoCorrect="off"
+					autoCapitalize="none"
 					className={cn(
 						"pr-10",
 						!showPassword &&
