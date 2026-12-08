@@ -120,7 +120,20 @@ const useEnableMfa = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: enableMfa,
+		mutationFn: async ({
+			secret,
+			code,
+			password,
+		}: {
+			secret: string;
+			code: string;
+			password: string;
+		}) =>
+			enableMfa({
+				secret,
+				code,
+				authHash: await deriveAuthHash(password),
+			}),
 		onSuccess: () =>
 			queryClient.invalidateQueries({
 				queryKey: sessionQueryOptions().queryKey,

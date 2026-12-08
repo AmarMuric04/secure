@@ -6,7 +6,7 @@ import { CodeInput } from "@/components/shared/CodeInput";
 import { CopyButton } from "@/components/shared/CopyButton";
 import { FormError } from "@/components/shared/FormError";
 import { PendingState } from "@/components/shared/PendingState";
-import { Button, Modal, Skeleton } from "@/components/ui";
+import { Button, Modal, PasswordInput, Skeleton } from "@/components/ui";
 
 const MfaSetupForm: React.FC<{
 	onCancel: () => void;
@@ -15,6 +15,7 @@ const MfaSetupForm: React.FC<{
 	const mfaSetup = secure.user.useMfaSetup({ enabled: true });
 	const enableMfa = secure.user.useEnableMfa();
 
+	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
 
 	const handleSubmit = (event: React.FormEvent) => {
@@ -25,10 +26,13 @@ const MfaSetupForm: React.FC<{
 		}
 
 		enableMfa.mutate(
-			{ secret: mfaSetup.data.secret, code },
+			{ secret: mfaSetup.data.secret, code, password },
 			{
+				onSettled: () => {
+					setPassword("");
+					setCode("");
+				},
 				onSuccess: ({ backupCodes }) => onEnabled(backupCodes),
-				onError: () => setCode(""),
 			},
 		);
 	};
@@ -97,6 +101,16 @@ const MfaSetupForm: React.FC<{
 
 			<FormError message={enableMfa.error?.message} />
 
+			<PasswordInput
+				label="Master password"
+				autoComplete="current-password"
+				placeholder="Enter your master password"
+				required
+				disabled={enableMfa.isPending}
+				value={password}
+				onChange={(event) => setPassword(event.target.value)}
+			/>
+
 			<div className="space-y-2">
 				<p className="text-sm font-medium text-foreground">
 					Then enter the 6-digit code it shows
@@ -119,7 +133,7 @@ const MfaSetupForm: React.FC<{
 				</Button>
 				<Button
 					type="submit"
-					disabled={!mfaSetup.data || code.length !== 6}
+					disabled={!mfaSetup.data || !password || code.length !== 6}
 					isLoading={enableMfa.isPending}
 				>
 					Verify and turn on

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
 	AuditLogModel,
+	AuthSessionModel,
 	CategoryModel,
 	PasswordEntryModel,
 	UserModel,
@@ -39,6 +40,14 @@ const reauthenticate = async ({
 	await enforceRateLimit({ limit: "reauthenticateByUser", subject: userId });
 
 	const user = await UserModel.findById(userId);
+
+	if (user && !user.authHash) {
+		throw apiError({
+			status: 403,
+			code: "MASTER_PASSWORD_REQUIRED",
+			message: "Set a master password before doing this",
+		});
+	}
 
 	if (
 		!user ||
@@ -151,14 +160,18 @@ const userRoutes = factory
 		});
 	})
 	.post("/mfa", async (context) => {
-		const { secret, code } = await readBody({
+		const { secret, code, authHash } = await readBody({
 			context,
 			schema: z.object({
 				secret: z.string().refine(isValidTotpSecret),
 				code: totpCodeSchema,
+				authHash: authHashSchema,
 			}),
 		});
-		const { userId } = context.var.auth;
+		const { userId, sessionId } = context.var.auth;
+
+		await reauthenticate({ userId, authHash });
+
 		const step = findTotpStep({ secret, code, lastUsedStep: 0 });
 
 		if (step === null) {
@@ -190,12 +203,18 @@ const userRoutes = factory
 			});
 		}
 
+		const { deletedCount } = await AuthSessionModel.deleteMany({
+			userId,
+			_id: { $ne: sessionId },
+		});
+
 		await recordAudit({
 			context,
 			userId,
 			action: "mfa_enabled",
 			resourceType: "user",
 			resourceId: userId,
+			metadata: { revokedSessions: deletedCount },
 		});
 
 		return context.json({ backupCodes });
