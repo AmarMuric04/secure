@@ -18,8 +18,17 @@ import {
 	objectIdSchema,
 	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
+	payloadChangesBodySchema,
 } from "../../http/schemas";
 import { toCategory, toPasswordEntry } from "../../http/serializers";
+import {
+	assertSealedAccount,
+	assertWriteFormat,
+	LEGACY_FORMAT,
+	NOT_SEALED,
+	PLAINTEXT_ENTRY_COLUMNS,
+	SEALED_FORMAT,
+} from "../../http/vaultFormat";
 
 const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
 
@@ -48,29 +57,96 @@ const assertOwnedCategory = async ({
 	}
 };
 
-const LEGACY_FORMAT = { encryptionVersion: 1 };
 const NEXT_REVISION = { revision: 1 };
 
-const toLegacyEntry = ({
+const readCategoryId = (
+	entry:
+		| z.infer<typeof passwordEntryCreateBodySchema>
+		| z.infer<typeof passwordEntryUpdateBodySchema>,
+) =>
+	entry.encryptionVersion === SEALED_FORMAT
+		? entry.categoryId
+		: entry.metadata.categoryId;
+
+const toStoredEntry = ({
 	userId,
-	entry: { id, encryptedData, iv, metadata },
+	entry,
 	now,
 }: {
 	userId: string;
 	entry: z.infer<typeof passwordEntryCreateBodySchema>;
 	now: Date;
-}) => ({
-	...(id ? { _id: id } : {}),
-	...metadata,
-	...LEGACY_FORMAT,
-	categoryId: metadata.categoryId ?? undefined,
-	userId,
-	encryptedData,
-	iv,
-	passwordChangedAt: now,
-});
+}) => {
+	if (entry.encryptionVersion === SEALED_FORMAT) {
+		const { id, encryptedData, iv, categoryId } = entry;
 
-const insertEntries = async (entries: ReturnType<typeof toLegacyEntry>[]) => {
+		return {
+			_id: id,
+			userId,
+			encryptedData,
+			iv,
+			categoryId: categoryId ?? undefined,
+			encryptionVersion: SEALED_FORMAT,
+		};
+	}
+
+	const { id, encryptedData, iv, metadata } = entry;
+
+	return {
+		...(id ? { _id: id } : {}),
+		...metadata,
+		encryptionVersion: LEGACY_FORMAT,
+		categoryId: metadata.categoryId ?? undefined,
+		userId,
+		encryptedData,
+		iv,
+		passwordChangedAt: now,
+	};
+};
+
+const toEntryUpdate = (
+	entry: z.infer<typeof passwordEntryUpdateBodySchema>,
+) => {
+	if (entry.encryptionVersion === SEALED_FORMAT) {
+		const { encryptedData, iv, categoryId } = entry;
+
+		return {
+			$inc: NEXT_REVISION,
+			$set: {
+				...(categoryId ? { categoryId } : {}),
+				encryptedData,
+				iv,
+				encryptionVersion: SEALED_FORMAT,
+			},
+			$unset: {
+				...(categoryId ? {} : { categoryId: "" }),
+				...PLAINTEXT_ENTRY_COLUMNS,
+			},
+		};
+	}
+
+	const {
+		encryptedData,
+		iv,
+		isPasswordChanged,
+		metadata: { categoryId, ...metadata },
+	} = entry;
+
+	return {
+		$inc: NEXT_REVISION,
+		$set: {
+			...metadata,
+			...(categoryId ? { categoryId } : {}),
+			encryptedData,
+			iv,
+			encryptionVersion: LEGACY_FORMAT,
+			...(isPasswordChanged ? { passwordChangedAt: new Date() } : {}),
+		},
+		...(categoryId ? {} : { $unset: { categoryId: "" } }),
+	};
+};
+
+const insertEntries = async (entries: ReturnType<typeof toStoredEntry>[]) => {
 	try {
 		const created = await PasswordEntryModel.insertMany(entries, {
 			ordered: false,
@@ -134,9 +210,14 @@ const entryRoutes = factory
 			context,
 			schema: bulkPasswordEntriesBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
+
+		for (const { encryptionVersion } of entries) {
+			assertWriteFormat({ minClientVersion, encryptionVersion });
+		}
+
 		const categoryIds = entries
-			.map((entry) => entry.metadata.categoryId)
+			.map(readCategoryId)
 			.filter(
 				(categoryId, index, all): categoryId is string =>
 					!!categoryId && all.indexOf(categoryId) === index,
@@ -162,7 +243,7 @@ const entryRoutes = factory
 
 		const now = new Date();
 		const { createdCount, skippedCount } = await insertEntries(
-			entries.map((entry) => toLegacyEntry({ userId, entry, now })),
+			entries.map((entry) => toStoredEntry({ userId, entry, now })),
 		);
 
 		await recordAudit({
@@ -180,16 +261,17 @@ const entryRoutes = factory
 			context,
 			schema: passwordEntryCreateBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
 
-		await assertOwnedCategory({
-			userId,
-			categoryId: body.metadata.categoryId,
+		assertWriteFormat({
+			minClientVersion,
+			encryptionVersion: body.encryptionVersion,
 		});
+		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
 		await enforceQuota({ resource: "passwords", userId, adding: 1 });
 
 		const entry = await PasswordEntryModel.create(
-			toLegacyEntry({ userId, entry: body, now: new Date() }),
+			toStoredEntry({ userId, entry: body, now: new Date() }),
 		).catch((error: unknown) => {
 			if (isDuplicateKeyError(error)) {
 				throw apiError({
@@ -214,42 +296,26 @@ const entryRoutes = factory
 	})
 	.put("/passwords/:id", async (context) => {
 		const id = readEntryId(context.req.param("id"));
-		const {
-			encryptedData,
-			iv,
-			metadata,
-			isPasswordChanged,
-			expectedRevision,
-		} = await readBody({
+		const body = await readBody({
 			context,
 			schema: passwordEntryUpdateBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
 
-		await assertOwnedCategory({ userId, categoryId: metadata.categoryId });
+		assertWriteFormat({
+			minClientVersion,
+			encryptionVersion: body.encryptionVersion,
+		});
+		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
 
-		const { categoryId, ...entryMetadata } = metadata;
 		const entry = await PasswordEntryModel.findOneAndUpdate(
 			{
 				_id: id,
 				userId,
 				deletedAt: null,
-				...matchRevision(expectedRevision),
+				...matchRevision(body.expectedRevision),
 			},
-			{
-				$inc: NEXT_REVISION,
-				$set: {
-					...entryMetadata,
-					...LEGACY_FORMAT,
-					encryptedData,
-					iv,
-					...(categoryId ? { categoryId } : {}),
-					...(isPasswordChanged
-						? { passwordChangedAt: new Date() }
-						: {}),
-				},
-				...(categoryId ? {} : { $unset: { categoryId: "" } }),
-			},
+			toEntryUpdate(body),
 			{ returnDocument: "after" },
 		).lean();
 
@@ -312,11 +378,14 @@ const entryRoutes = factory
 			context,
 			schema: breachFlagsBodySchema,
 		});
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
+
+		assertWriteFormat({ minClientVersion });
+
 		const { matchedCount } = await PasswordEntryModel.bulkWrite(
 			changes.map(({ id, isCompromised }) => ({
 				updateOne: {
-					filter: { _id: id, userId },
+					filter: { _id: id, userId, ...NOT_SEALED },
 					update: { $set: { isCompromised }, $inc: NEXT_REVISION },
 					timestamps: false,
 				},
@@ -329,11 +398,46 @@ const entryRoutes = factory
 
 		return context.body(null, 204);
 	})
+	.patch("/passwords/payload", async (context) => {
+		const { changes } = await readBody({
+			context,
+			schema: payloadChangesBodySchema,
+		});
+		const { userId, minClientVersion } = context.var.auth;
+
+		assertSealedAccount(minClientVersion);
+
+		const { modifiedCount } = await PasswordEntryModel.bulkWrite(
+			changes.map(({ id, expectedRevision, encryptedData, iv }) => ({
+				updateOne: {
+					filter: {
+						_id: id,
+						userId,
+						encryptionVersion: SEALED_FORMAT,
+						...matchRevision(expectedRevision),
+					},
+					update: {
+						$set: { encryptedData, iv },
+						$inc: NEXT_REVISION,
+					},
+					timestamps: false,
+				},
+			})),
+		);
+
+		return context.json({
+			updatedCount: modifiedCount,
+			skippedCount: changes.length - modifiedCount,
+		});
+	})
 	.patch("/passwords/:id/used", async (context) => {
 		const id = readEntryId(context.req.param("id"));
-		const { userId } = context.var.auth;
+		const { userId, minClientVersion } = context.var.auth;
+
+		assertWriteFormat({ minClientVersion });
+
 		const { matchedCount } = await PasswordEntryModel.updateOne(
-			{ _id: id, userId, deletedAt: null },
+			{ _id: id, userId, deletedAt: null, ...NOT_SEALED },
 			{ $set: { lastUsedAt: new Date() }, $inc: NEXT_REVISION },
 			{ timestamps: false },
 		);

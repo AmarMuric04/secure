@@ -27,4 +27,4 @@ const requireCurrentClient = factory.createMiddleware(
 	},
 );
 
-export { requireCurrentClient };
+export { CLIENT_VERSION_HEADER, readClientVersion, requireCurrentClient };

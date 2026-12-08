@@ -8,6 +8,8 @@ const categorySchema = new Schema(
 		name: { type: String, trim: true },
 		icon: { type: String },
 		color: { type: String },
+		encryptedData: { type: String },
+		iv: { type: String },
 		parentId: { type: String },
 		order: { type: Number, default: 0 },
 		isDefault: { type: Boolean, default: false },

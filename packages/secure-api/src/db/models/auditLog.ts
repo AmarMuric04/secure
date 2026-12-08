@@ -18,6 +18,7 @@ const AUDIT_ACTIONS = [
 	"category_deleted",
 	"settings_changed",
 	"vault_key_created",
+	"vault_format_upgraded",
 	"vault_key_upgraded",
 	"master_password_changed",
 	"session_revoked",
