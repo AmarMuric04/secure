@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
 import { PasswordDots, Spinner } from "@/components/ui";
@@ -12,7 +12,7 @@ const MasterPasswordField: React.FC<{
 	isInvalid: boolean;
 	isDisabled: boolean;
 	autoFocus?: boolean;
-	submit?: { isBusy: boolean };
+	submit?: { isBusy: boolean; isDone: boolean };
 	onChange: (value: string) => void;
 	onCapsLockChange: (isOn: boolean) => void;
 }> = ({
@@ -31,6 +31,7 @@ const MasterPasswordField: React.FC<{
 	const { selection, handleSelect } = useInputSelection();
 
 	const isReady = value.length > 0;
+	const isSubmitLocked = !!submit && (submit.isBusy || submit.isDone);
 
 	const handleKeyUp = (event: React.KeyboardEvent) => {
 		onCapsLockChange(event.getModifierState("CapsLock"));
@@ -93,22 +94,27 @@ const MasterPasswordField: React.FC<{
 					type="submit"
 					aria-label="Unlock"
 					aria-busy={submit.isBusy}
-					disabled={submit.isBusy}
+					disabled={isSubmitLocked}
 					className={cn(
-						"absolute top-1.75 right-1.75 grid size-11 place-items-center overflow-hidden rounded-[13px] transition-[background-color,color,box-shadow,transform] duration-250 ease-out-quint active:scale-93",
+						"absolute top-1.75 right-1.75 grid size-11 place-items-center overflow-hidden rounded-[13px] transition-[background-color,color,box-shadow,transform] duration-250 ease-out-quint enabled:active:scale-93",
 						isReady
-							? "bg-foreground text-background hover:bg-foreground/85"
+							? "bg-foreground text-background enabled:hover:bg-foreground/85"
 							: "bg-accent text-subtle",
 					)}
 				>
 					<ArrowRight
 						className={cn(
 							"col-start-1 row-start-1 size-4 transition-[transform,opacity] duration-300 ease-out-quint",
-							submit.isBusy && "translate-x-6 opacity-0",
+							isSubmitLocked && "translate-x-6 opacity-0",
 						)}
 					/>
+
 					{submit.isBusy && (
 						<Spinner className="col-start-1 row-start-1 animate-[fade-in_0.2s_ease-out]" />
+					)}
+
+					{submit.isDone && (
+						<Check className="col-start-1 row-start-1 size-4 motion-safe:animate-[rise-in_0.3s_var(--ease-out-quint)]" />
 					)}
 				</button>
 			)}

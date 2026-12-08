@@ -70,6 +70,10 @@ const UnlockForm: React.FC<{
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
+		if (mutation.isPending || isUnlocked) {
+			return;
+		}
+
 		if (!password) {
 			setErrorMessage("Enter your master password");
 
@@ -138,7 +142,10 @@ const UnlockForm: React.FC<{
 							submit={
 								isSetup
 									? undefined
-									: { isBusy: mutation.isPending }
+									: {
+											isBusy: mutation.isPending,
+											isDone: isUnlocked,
+										}
 							}
 							onChange={handlePasswordChange}
 							onCapsLockChange={setIsCapsLockOn}
@@ -151,7 +158,10 @@ const UnlockForm: React.FC<{
 								autoComplete="new-password"
 								isInvalid={!!errorMessage}
 								isDisabled={mutation.isPending || isUnlocked}
-								submit={{ isBusy: mutation.isPending }}
+								submit={{
+									isBusy: mutation.isPending,
+									isDone: isUnlocked,
+								}}
 								onChange={handleConfirmationChange}
 								onCapsLockChange={setIsCapsLockOn}
 							/>
