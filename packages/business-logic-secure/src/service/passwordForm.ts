@@ -91,7 +91,7 @@ const toUpdatedEntry = ({
 	fields,
 	now,
 }: {
-	entry: Parameters<typeof sealEntry>[0] & { id: string };
+	entry: Parameters<typeof sealEntry>[0] & { id: string; revision: number };
 	fields: ReturnType<typeof toPasswordEntryFields>;
 	now: number;
 }) => {

@@ -134,6 +134,7 @@ const buildDemoVault = (now: number) => {
 	return {
 		categories: DEMO_CATEGORIES.map((category) => ({
 			...category,
+			revision: 0,
 			icon: "folder",
 			color: "gray",
 			isDefault: false,
@@ -146,6 +147,7 @@ const buildDemoVault = (now: number) => {
 		passwords: DEMO_ENTRIES.map(
 			({ ageDays, changedDays, usedDays, totp, ...entry }, index) => ({
 				...entry,
+				revision: 0,
 				totp,
 				notes: undefined,
 				customFields: undefined,
