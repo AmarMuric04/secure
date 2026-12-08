@@ -1,6 +1,7 @@
 {
 	"buildCommand": "cd ../.. && bunx turbo run build --filter=web",
 	"outputDirectory": "dist",
+	"regions": ["fra1"],
 	"rewrites": [
 		{
 			"source": "/api/(.*)",
