@@ -10,20 +10,15 @@ import {
 	resetDatabase,
 } from "./api";
 
-const METADATA = {
-	categoryId: null,
-	tags: [],
-	favorite: false,
-	passwordStrength: 0,
-	isCompromised: false,
-	isReused: false,
-};
+const CURRENT_CLIENT = 2;
 
-const SEALED_ENTRY = {
-	encryptedData: "ciphertext",
+const toSealedEntry = (id = new Types.ObjectId().toString()) => ({
+	id,
+	encryptionVersion: 2,
+	encryptedData: "sealed",
 	iv: "iv",
-	metadata: METADATA,
-};
+	categoryId: null,
+});
 
 const createSignedInUser = async (email: string) => {
 	const user = await createUser({ email, password: "owner-password" });
@@ -34,17 +29,21 @@ const createSignedInUser = async (email: string) => {
 	};
 };
 
-const createEntry = async ({ cookie, id }: { cookie: string; id?: string }) => {
-	const response = await callApi({
-		path: "/vault/passwords",
-		cookie,
-		body: { ...SEALED_ENTRY, ...(id ? { id } : {}) },
+const createLegacyEntry = async (userId: string) => {
+	const entry = await PasswordEntryModel.create({
+		userId,
+		encryptedData: "ciphertext",
+		iv: "iv",
+		encryptionVersion: 1,
+		tags: [],
+		favorite: false,
+		passwordStrength: 0,
+		isCompromised: false,
+		isReused: false,
+		passwordChangedAt: new Date(),
 	});
-	const { password } = (await response.json()) as {
-		password: { id: string; revision: number };
-	};
 
-	return password;
+	return { id: entry._id.toString(), revision: entry.revision };
 };
 
 const readStoredEntry = (id: string) => PasswordEntryModel.findById(id).lean();
@@ -55,12 +54,96 @@ const readErrorCode = async (response: Response) => {
 	return body.error.code;
 };
 
+const claimFormat = (cookie: string) =>
+	callApi({
+		path: "/vault/format/claim",
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+	});
+
+const createSealedEntry = async ({
+	cookie,
+	id,
+}: {
+	cookie: string;
+	id?: string;
+}) => {
+	const response = await callApi({
+		path: "/vault/passwords",
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+		body: toSealedEntry(id),
+	});
+	const { password } = (await response.json()) as {
+		password: { id: string; revision: number };
+	};
+
+	return password;
+};
+
+const updateSealedEntry = ({
+	cookie,
+	id,
+	expectedRevision,
+}: {
+	cookie: string;
+	id: string;
+	expectedRevision: number;
+}) =>
+	callApi({
+		method: "PUT",
+		path: `/vault/passwords/${id}`,
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+		body: {
+			encryptionVersion: 2,
+			encryptedData: "edited",
+			iv: "iv",
+			categoryId: null,
+			expectedRevision,
+		},
+	});
+
+const createSealedCategory = async (cookie: string) => {
+	const id = new Types.ObjectId().toString();
+
+	await callApi({
+		path: "/vault/categories",
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+		body: { id, encryptionVersion: 2, encryptedData: "sealed", iv: "iv" },
+	});
+
+	return id;
+};
+
+const renameSealedCategory = ({
+	cookie,
+	id,
+	expectedRevision,
+}: {
+	cookie: string;
+	id: string;
+	expectedRevision: number;
+}) =>
+	callApi({
+		method: "PUT",
+		path: `/vault/categories/${id}`,
+		cookie,
+		clientVersion: CURRENT_CLIENT,
+		body: {
+			encryptionVersion: 2,
+			payload: { encryptedData: "renamed", iv: "iv" },
+			expectedRevision,
+		},
+	});
+
 describe("the client version gate", () => {
 	beforeEach(resetDatabase);
 
 	test("blocks every vault route for an older client", async () => {
 		const { userId, cookie } = await createSignedInUser("a@sealed.test");
-		const entry = await createEntry({ cookie });
+		const entry = await createLegacyEntry(userId);
 
 		await UserModel.updateOne({ _id: userId }, { minClientVersion: 2 });
 
@@ -72,16 +155,26 @@ describe("the client version gate", () => {
 				clientVersion: 1,
 			}),
 			callApi({ method: "GET", path: "/vault/keys", cookie }),
-			callApi({ path: "/vault/passwords", cookie, body: SEALED_ENTRY }),
 			callApi({
-				method: "PATCH",
-				path: `/vault/passwords/${entry.id}/used`,
+				path: "/vault/passwords",
 				cookie,
+				body: toSealedEntry(),
+			}),
+			callApi({
+				method: "PUT",
+				path: `/vault/passwords/${entry.id}`,
+				cookie,
+				body: { ...toSealedEntry(), expectedRevision: 0 },
 			}),
 			callApi({
 				path: "/vault/categories",
 				cookie,
-				body: { name: "Travel" },
+				body: {
+					id: new Types.ObjectId().toString(),
+					encryptionVersion: 2,
+					encryptedData: "sealed",
+					iv: "iv",
+				},
 			}),
 		];
 
@@ -106,40 +199,48 @@ describe("the client version gate", () => {
 describe("revisions", () => {
 	beforeEach(resetDatabase);
 
-	test("every write through the current routes marks the entry v1 and bumps its revision", async () => {
+	test("every write bumps the entry's revision", async () => {
 		const { cookie } = await createSignedInUser("b@sealed.test");
-		const entry = await createEntry({ cookie });
+
+		await claimFormat(cookie);
+
+		const entry = await createSealedEntry({ cookie });
 		const writes = [
 			() =>
-				callApi({
-					method: "PUT",
-					path: `/vault/passwords/${entry.id}`,
+				updateSealedEntry({
 					cookie,
-					body: { ...SEALED_ENTRY, isPasswordChanged: false },
+					id: entry.id,
+					expectedRevision: 0,
 				}),
 			() =>
 				callApi({
 					method: "PATCH",
-					path: `/vault/passwords/${entry.id}/used`,
+					path: "/vault/passwords/payload",
 					cookie,
-				}),
-			() =>
-				callApi({
-					method: "PATCH",
-					path: "/vault/passwords/breach",
-					cookie,
-					body: { changes: [{ id: entry.id, isCompromised: true }] },
+					clientVersion: CURRENT_CLIENT,
+					body: {
+						changes: [
+							{
+								id: entry.id,
+								expectedRevision: 1,
+								encryptedData: "used",
+								iv: "iv",
+							},
+						],
+					},
 				}),
 			() =>
 				callApi({
 					method: "DELETE",
 					path: `/vault/passwords/${entry.id}`,
 					cookie,
+					clientVersion: CURRENT_CLIENT,
 				}),
 			() =>
 				callApi({
 					path: `/vault/passwords/${entry.id}/restore`,
 					cookie,
+					clientVersion: CURRENT_CLIENT,
 				}),
 		];
 
@@ -154,23 +255,17 @@ describe("revisions", () => {
 		const stored = await readStoredEntry(entry.id);
 
 		expect(stored?.revision).toBe(writes.length);
-		expect(stored?.encryptionVersion).toBe(1);
+		expect(stored?.encryptionVersion).toBe(2);
 	});
 
 	test("an edit from a stale revision is refused", async () => {
 		const { cookie } = await createSignedInUser("c@sealed.test");
-		const entry = await createEntry({ cookie });
+
+		await claimFormat(cookie);
+
+		const entry = await createSealedEntry({ cookie });
 		const update = (expectedRevision: number) =>
-			callApi({
-				method: "PUT",
-				path: `/vault/passwords/${entry.id}`,
-				cookie,
-				body: {
-					...SEALED_ENTRY,
-					isPasswordChanged: false,
-					expectedRevision,
-				},
-			});
+			updateSealedEntry({ cookie, id: entry.id, expectedRevision });
 
 		expect(await readStatus(update(0))).toBe(200);
 
@@ -183,21 +278,12 @@ describe("revisions", () => {
 
 	test("a category edit from a stale revision is refused", async () => {
 		const { cookie } = await createSignedInUser("d@sealed.test");
-		const created = await callApi({
-			path: "/vault/categories",
-			cookie,
-			body: { name: "Travel" },
-		});
-		const { category } = (await created.json()) as {
-			category: { id: string };
-		};
+
+		await claimFormat(cookie);
+
+		const id = await createSealedCategory(cookie);
 		const rename = (expectedRevision: number) =>
-			callApi({
-				method: "PUT",
-				path: `/vault/categories/${category.id}`,
-				cookie,
-				body: { name: "Trips", expectedRevision },
-			});
+			renameSealedCategory({ cookie, id, expectedRevision });
 
 		expect(await readStatus(rename(0))).toBe(200);
 		expect(await readStatus(rename(0))).toBe(409);
@@ -209,7 +295,7 @@ describe("records stored before revisions existed", () => {
 
 	test("can be edited from revision 0", async () => {
 		const { userId, cookie } = await createSignedInUser("e@sealed.test");
-		const entry = await createEntry({ cookie });
+		const entry = await createLegacyEntry(userId);
 		const category = await CategoryModel.create({ userId, name: "Old" });
 
 		await PasswordEntryModel.collection.updateOne(
@@ -220,28 +306,23 @@ describe("records stored before revisions existed", () => {
 			{ _id: category._id },
 			{ $unset: { revision: "" } },
 		);
+		await claimFormat(cookie);
 
 		expect(
 			await readStatus(
-				callApi({
-					method: "PUT",
-					path: `/vault/passwords/${entry.id}`,
+				updateSealedEntry({
 					cookie,
-					body: {
-						...SEALED_ENTRY,
-						isPasswordChanged: false,
-						expectedRevision: 0,
-					},
+					id: entry.id,
+					expectedRevision: 0,
 				}),
 			),
 		).toBe(200);
 		expect(
 			await readStatus(
-				callApi({
-					method: "PUT",
-					path: `/vault/categories/${category._id.toString()}`,
+				renameSealedCategory({
 					cookie,
-					body: { name: "Renamed", expectedRevision: 0 },
+					id: category._id.toString(),
+					expectedRevision: 0,
 				}),
 			),
 		).toBe(200);
@@ -257,12 +338,16 @@ describe("ids chosen by the client", () => {
 
 	test("are used as given and never overwrite an existing entry", async () => {
 		const { cookie } = await createSignedInUser("e@sealed.test");
+
+		await claimFormat(cookie);
+
 		const id = new Types.ObjectId().toString();
-		const entry = await createEntry({ cookie, id });
+		const entry = await createSealedEntry({ cookie, id });
 		const repeat = await callApi({
 			path: "/vault/passwords",
 			cookie,
-			body: { ...SEALED_ENTRY, id },
+			clientVersion: CURRENT_CLIENT,
+			body: toSealedEntry(id),
 		});
 
 		expect(entry.id).toBe(id);
@@ -272,18 +357,22 @@ describe("ids chosen by the client", () => {
 
 	test("an import keeps going past an id that already exists", async () => {
 		const { cookie } = await createSignedInUser("f@sealed.test");
+
+		await claimFormat(cookie);
+
 		const takenId = new Types.ObjectId().toString();
 
-		await createEntry({ cookie, id: takenId });
+		await createSealedEntry({ cookie, id: takenId });
 
 		const response = await callApi({
 			path: "/vault/passwords/bulk",
 			cookie,
+			clientVersion: CURRENT_CLIENT,
 			body: {
 				entries: [
-					{ ...SEALED_ENTRY, id: new Types.ObjectId().toString() },
-					{ ...SEALED_ENTRY, id: takenId },
-					{ ...SEALED_ENTRY },
+					toSealedEntry(),
+					toSealedEntry(takenId),
+					toSealedEntry(),
 				],
 			},
 		});
@@ -296,41 +385,6 @@ describe("ids chosen by the client", () => {
 		expect(body).toEqual({ createdCount: 2, skippedCount: 1 });
 	});
 });
-
-const CURRENT_CLIENT = 2;
-
-const claimFormat = (cookie: string) =>
-	callApi({
-		path: "/vault/format/claim",
-		cookie,
-		clientVersion: CURRENT_CLIENT,
-	});
-
-const createSealedEntry = async ({
-	cookie,
-	categoryId = null,
-}: {
-	cookie: string;
-	categoryId?: string | null;
-}) => {
-	const response = await callApi({
-		path: "/vault/passwords",
-		cookie,
-		clientVersion: CURRENT_CLIENT,
-		body: {
-			id: new Types.ObjectId().toString(),
-			encryptionVersion: 2,
-			encryptedData: "sealed",
-			iv: "iv",
-			categoryId,
-		},
-	});
-	const { password } = (await response.json()) as {
-		password: { id: string; revision: number };
-	};
-
-	return password;
-};
 
 describe("claiming the new format", () => {
 	beforeEach(resetDatabase);
@@ -362,7 +416,7 @@ describe("claiming the new format", () => {
 		).toBe(409);
 	});
 
-	test("new-format writes need a claimed account, and old-format writes stop after", async () => {
+	test("new-format writes need a claimed account, and old-format bodies are refused", async () => {
 		const { cookie } = await createSignedInUser("g@sealed.test");
 		const early = await callApi({
 			path: "/vault/passwords",
@@ -387,10 +441,21 @@ describe("claiming the new format", () => {
 					path: "/vault/passwords",
 					cookie,
 					clientVersion: CURRENT_CLIENT,
-					body: SEALED_ENTRY,
+					body: {
+						encryptedData: "ciphertext",
+						iv: "iv",
+						metadata: {
+							categoryId: null,
+							tags: [],
+							favorite: false,
+							passwordStrength: 0,
+							isCompromised: false,
+							isReused: false,
+						},
+					},
 				}),
 			),
-		).toBe(409);
+		).toBe(400);
 		expect(
 			await readStatus(
 				callApi({
@@ -400,7 +465,7 @@ describe("claiming the new format", () => {
 					body: { name: "Travel" },
 				}),
 			),
-		).toBe(409);
+		).toBe(400);
 
 		const entry = await createSealedEntry({ cookie });
 		const stored = await readStoredEntry(entry.id);
@@ -412,8 +477,8 @@ describe("claiming the new format", () => {
 	});
 
 	test("a new-format edit needs the revision and drops old plaintext", async () => {
-		const { cookie } = await createSignedInUser("h@sealed.test");
-		const legacy = await createEntry({ cookie });
+		const { userId, cookie } = await createSignedInUser("h@sealed.test");
+		const legacy = await createLegacyEntry(userId);
 
 		await claimFormat(cookie);
 
@@ -451,8 +516,8 @@ describe("moving an account to the new format", () => {
 
 	test("re-seals what is unchanged and skips what changed meanwhile", async () => {
 		const { userId, cookie } = await createSignedInUser("i@sealed.test");
-		const unchanged = await createEntry({ cookie });
-		const edited = await createEntry({ cookie });
+		const unchanged = await createLegacyEntry(userId);
+		const edited = await createLegacyEntry(userId);
 		const category = await CategoryModel.create({
 			userId,
 			name: "Finance",
@@ -460,7 +525,7 @@ describe("moving an account to the new format", () => {
 			color: "#10B981",
 		});
 		const stranger = await createSignedInUser("j@sealed.test");
-		const foreign = await createEntry({ cookie: stranger.cookie });
+		const foreign = await createLegacyEntry(stranger.userId);
 
 		await PasswordEntryModel.updateOne(
 			{ _id: edited.id },
@@ -524,8 +589,8 @@ describe("moving an account to the new format", () => {
 	});
 
 	test("is refused before the account is claimed", async () => {
-		const { cookie } = await createSignedInUser("k@sealed.test");
-		const entry = await createEntry({ cookie });
+		const { userId, cookie } = await createSignedInUser("k@sealed.test");
+		const entry = await createLegacyEntry(userId);
 		const response = await callApi({
 			path: "/vault/format/migrate",
 			cookie,
@@ -637,31 +702,6 @@ describe("categories in the new format", () => {
 		expect(stored?.order).toBe(4);
 		expect(stored?.name).toBeUndefined();
 	});
-
-	test("an old-format rename keeps the icon and colour", async () => {
-		const { cookie } = await createSignedInUser("n@sealed.test");
-		const created = await callApi({
-			path: "/vault/categories",
-			cookie,
-			body: { name: "Travel", icon: "✈️", color: "#112233" },
-		});
-		const { category } = (await created.json()) as {
-			category: { id: string };
-		};
-
-		await callApi({
-			method: "PUT",
-			path: `/vault/categories/${category.id}`,
-			cookie,
-			body: { name: "Trips" },
-		});
-
-		const stored = await CategoryModel.findById(category.id).lean();
-
-		expect(stored?.name).toBe("Trips");
-		expect(stored?.icon).toBe("✈️");
-		expect(stored?.color).toBe("#112233");
-	});
 });
 
 describe("a claimed account that isn't fully moved yet", () => {
@@ -692,7 +732,7 @@ describe("a claimed account that isn't fully moved yet", () => {
 		expect(stored?.encryptionVersion).toBe(1);
 	});
 
-	test("old routes can't write plaintext onto it", async () => {
+	test("the old plaintext routes are gone", async () => {
 		const { cookie } = await createSignedInUser("p@sealed.test");
 
 		await claimFormat(cookie);
@@ -715,7 +755,7 @@ describe("a claimed account that isn't fully moved yet", () => {
 		]);
 		const stored = await readStoredEntry(entry.id);
 
-		expect(responses.map(({ status }) => status)).toEqual([409, 409]);
+		expect(responses.map(({ status }) => status)).toEqual([404, 404]);
 		expect(stored?.lastUsedAt).toBeUndefined();
 		expect(stored?.isCompromised).toBeUndefined();
 	});

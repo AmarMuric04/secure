@@ -23,118 +23,72 @@ import {
 } from "../../http/schemas";
 import { toCategory } from "../../http/serializers";
 import {
-	assertWriteFormat,
-	LEGACY_FORMAT,
+	assertSealedAccount,
 	PLAINTEXT_CATEGORY_COLUMNS,
 	SEALED_FORMAT,
 } from "../../http/vaultFormat";
 
-const nameSchema = z.string().trim().min(1).max(50);
-const iconSchema = z.string().min(1).max(10);
-const colorSchema = z.string().regex(/^#[\dA-Fa-f]{6}$/);
 const orderSchema = z.int().min(0);
 
-const categoryCreateBodySchema = z.union([
-	z.object({
-		encryptionVersion: z.literal(LEGACY_FORMAT).optional(),
-		name: nameSchema,
-		icon: iconSchema.default("📁"),
-		color: colorSchema.default("#6B7280"),
-	}),
-	z.object({
-		...sealedFormatSchema,
-		...payloadSchema,
-		id: recordIdSchema,
-		keyEpoch: keyEpochSchema.optional(),
-	}),
-]);
+const categoryCreateBodySchema = z.object({
+	...sealedFormatSchema,
+	...payloadSchema,
+	id: recordIdSchema,
+	keyEpoch: keyEpochSchema.optional(),
+});
 
-const categoryUpdateBodySchema = z.union([
-	z.object({
-		encryptionVersion: z.literal(LEGACY_FORMAT).optional(),
-		name: nameSchema.optional(),
-		icon: iconSchema.optional(),
-		color: colorSchema.optional(),
-		order: orderSchema.optional(),
-		expectedRevision: revisionSchema.optional(),
-	}),
-	z.object({
-		...sealedFormatSchema,
-		payload: z
-			.object({ ...payloadSchema, keyEpoch: keyEpochSchema.optional() })
-			.optional(),
-		order: orderSchema.optional(),
-		expectedRevision: revisionSchema,
-	}),
-]);
+const categoryUpdateBodySchema = z.object({
+	...sealedFormatSchema,
+	payload: z
+		.object({ ...payloadSchema, keyEpoch: keyEpochSchema.optional() })
+		.optional(),
+	order: orderSchema.optional(),
+	expectedRevision: revisionSchema,
+});
 
-const toStoredCategory = (body: z.infer<typeof categoryCreateBodySchema>) => {
-	if (body.encryptionVersion === SEALED_FORMAT) {
-		const { id, encryptedData, iv, keyEpoch } = body;
+const toStoredCategory = ({
+	id,
+	encryptedData,
+	iv,
+	keyEpoch,
+}: z.infer<typeof categoryCreateBodySchema>) => ({
+	_id: id,
+	encryptedData,
+	iv,
+	encryptionVersion: SEALED_FORMAT,
+	keyEpoch: keyEpoch ?? 0,
+});
 
+const toCategoryUpdate = ({
+	payload,
+	order,
+}: z.infer<typeof categoryUpdateBodySchema>) => {
+	const orderUpdate = order === undefined ? {} : { order };
+
+	if (!payload) {
 		return {
-			_id: id,
-			encryptedData,
-			iv,
-			encryptionVersion: SEALED_FORMAT,
-			keyEpoch: keyEpoch ?? 0,
+			filter: { encryptionVersion: SEALED_FORMAT },
+			update: { $set: orderUpdate, $inc: { revision: 1 } },
 		};
 	}
 
-	const { name, icon, color } = body;
-
-	return { name, icon, color, encryptionVersion: LEGACY_FORMAT };
-};
-
-const toCategoryUpdate = (body: z.infer<typeof categoryUpdateBodySchema>) => {
-	if (body.encryptionVersion === SEALED_FORMAT) {
-		const { payload, order } = body;
-		const orderUpdate = order === undefined ? {} : { order };
-
-		if (!payload) {
-			return {
-				filter: { encryptionVersion: SEALED_FORMAT },
-				update: { $set: orderUpdate, $inc: { revision: 1 } },
-			};
-		}
-
-		const { encryptedData, iv, keyEpoch } = payload;
-
-		return {
-			filter: {},
-			update: {
-				$set: {
-					encryptedData,
-					iv,
-					keyEpoch: keyEpoch ?? 0,
-					...orderUpdate,
-					encryptionVersion: SEALED_FORMAT,
-				},
-				$unset: PLAINTEXT_CATEGORY_COLUMNS,
-				$inc: { revision: 1 },
-			},
-		};
-	}
-
-	const { name, icon, color, order } = body;
+	const { encryptedData, iv, keyEpoch } = payload;
 
 	return {
 		filter: {},
 		update: {
 			$set: {
-				name,
-				icon,
-				color,
-				order,
-				encryptionVersion: LEGACY_FORMAT,
+				encryptedData,
+				iv,
+				keyEpoch: keyEpoch ?? 0,
+				...orderUpdate,
+				encryptionVersion: SEALED_FORMAT,
 			},
+			$unset: PLAINTEXT_CATEGORY_COLUMNS,
 			$inc: { revision: 1 },
 		},
 	};
 };
-
-const readSealedPayload = (body: z.infer<typeof categoryUpdateBodySchema>) =>
-	body.encryptionVersion === SEALED_FORMAT ? body.payload : undefined;
 
 const readCategoryId = (id: string) => {
 	const result = objectIdSchema.safeParse(id);
@@ -180,15 +134,8 @@ const categoryRoutes = factory
 		const { auth } = context.var;
 		const { userId, minClientVersion } = auth;
 
-		assertWriteFormat({
-			minClientVersion,
-			encryptionVersion: body.encryptionVersion,
-		});
-
-		if (body.encryptionVersion === SEALED_FORMAT) {
-			assertKnownEpoch({ auth, keyEpoch: body.keyEpoch });
-		}
-
+		assertSealedAccount(minClientVersion);
+		assertKnownEpoch({ auth, keyEpoch: body.keyEpoch });
 		await enforceQuota({ resource: "categories", userId, adding: 1 });
 
 		const lastCategory = await CategoryModel.findOne({ userId })
@@ -219,16 +166,14 @@ const categoryRoutes = factory
 			context,
 			schema: categoryUpdateBodySchema,
 		});
-		const { expectedRevision, encryptionVersion } = body;
+		const { expectedRevision, payload } = body;
 		const { auth } = context.var;
 		const { userId, minClientVersion } = auth;
 
-		assertWriteFormat({ minClientVersion, encryptionVersion });
+		assertSealedAccount(minClientVersion);
 
-		const sealedPayload = readSealedPayload(body);
-
-		if (sealedPayload) {
-			assertKnownEpoch({ auth, keyEpoch: sealedPayload.keyEpoch });
+		if (payload) {
+			assertKnownEpoch({ auth, keyEpoch: payload.keyEpoch });
 		}
 
 		await findEditableCategory({ id, userId });
@@ -246,9 +191,7 @@ const categoryRoutes = factory
 		).lean();
 
 		if (!category) {
-			throw expectedRevision === undefined
-				? notFound("Category not found")
-				: revisionConflict();
+			throw revisionConflict();
 		}
 
 		return context.json({ category: toCategory(category) });

@@ -26,6 +26,7 @@ import {
 } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { startSession } from "../../http/session";
+import { SEALED_FORMAT } from "../../http/vaultFormat";
 import { refundRateLimit } from "../../security/rateLimit";
 import { hashSecret, verifySecret } from "../../security/secrets";
 import {
@@ -56,21 +57,6 @@ const dropOldPendingRegistrations = async (email: string) => {
 			_id: { $in: older.map(({ _id }) => _id) },
 		});
 	}
-};
-
-const readStoredAuthHash = async (pending: {
-	hashedAuthHash?: string | null;
-	authHash?: string | null;
-}) => {
-	if (pending.hashedAuthHash) {
-		return pending.hashedAuthHash;
-	}
-
-	if (pending.authHash) {
-		return hashSecret(pending.authHash);
-	}
-
-	throw new Error("Pending registration has no auth hash");
 };
 
 const isKnownIp = async ({ userId, ip }: { userId: string; ip: string }) => {
@@ -240,10 +226,11 @@ const credentialRoutes = factory
 			email: pending.email,
 			name: pending.name,
 			authProvider: "credentials",
-			authHash: await readStoredAuthHash(pending),
+			authHash: pending.hashedAuthHash,
 			authSalt: pending.salt,
 			encryptedVaultKey: pending.encryptedVaultKey,
 			keyVersion: 2,
+			minClientVersion: SEALED_FORMAT,
 			emailVerified: true,
 			emailVerifiedAt: new Date(),
 			settings: DEFAULT_SETTINGS,

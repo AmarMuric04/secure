@@ -167,8 +167,11 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   re-seals any v1 entries (trashed too) and categories through
   `POST /api/vault/format/migrate`, a per-record compare-and-swap on
   `revision`. The server only creates v1 default categories, which the first
-  unlock re-seals. v1 entries the key can't open stay v1 until recovered.
-  Mark-used and breach flags re-seal the payload
+  unlock re-seals. v1 entries the key can't open stay v1 until recovered
+  or deleted (`useDeleteUndecryptable`). Write routes accept only v2 bodies
+  and only once the account is claimed; new accounts start claimed.
+  `bun run check-format` in `secure-api` counts what is still on the old
+  format. Mark-used and breach flags re-seal the payload
   (`PATCH /api/vault/passwords/payload`) and are dropped if the entry changed
   meanwhile.
 - Changing the master password makes a new vault key (`rotateVaultKey`):

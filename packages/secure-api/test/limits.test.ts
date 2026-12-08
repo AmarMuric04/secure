@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { AuditLogModel, CategoryModel, RateLimitBucketModel } from "../src/db";
+import {
+	AuditLogModel,
+	CategoryModel,
+	RateLimitBucketModel,
+	UserModel,
+} from "../src/db";
 import { consumeRateLimit } from "../src/security/rateLimit";
 import {
 	callApi,
@@ -26,6 +31,7 @@ describe("limits and logging", () => {
 	test("a vault stops at 200 categories", async () => {
 		const { userId, cookie } = await signIn();
 
+		await UserModel.updateOne({ _id: userId }, { minClientVersion: 2 });
 		await CategoryModel.insertMany(
 			Array.from({ length: 200 }, (_, index) => ({
 				userId,
@@ -37,7 +43,13 @@ describe("limits and logging", () => {
 		const response = await callApi({
 			path: "/vault/categories",
 			cookie,
-			body: { name: "One more" },
+			clientVersion: 2,
+			body: {
+				id: "a".repeat(24),
+				encryptionVersion: 2,
+				encryptedData: "sealed",
+				iv: "iv",
+			},
 		});
 		const body = (await response.json()) as { error: { code: string } };
 

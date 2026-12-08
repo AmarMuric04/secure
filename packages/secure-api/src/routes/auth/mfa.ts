@@ -14,11 +14,7 @@ import {
 	createAuthenticationOptions,
 	verifyAuthentication,
 } from "../../security/passkeys";
-import {
-	isSealedSecret,
-	openSecret,
-	sealSecret,
-} from "../../security/secretBox";
+import { openSecret } from "../../security/secretBox";
 import { verifySecret } from "../../security/secrets";
 import { findTotpStep } from "../../security/totp";
 import { hashToken } from "../../security/tokens";
@@ -124,13 +120,6 @@ const verifySecondFactor = async ({
 
 	if (!user.mfaSecret) {
 		return false;
-	}
-
-	if (!isSealedSecret(user.mfaSecret)) {
-		await UserModel.updateOne(
-			{ _id: userId, mfaSecret: user.mfaSecret },
-			{ mfaSecret: sealSecret({ secret: user.mfaSecret, userId }) },
-		);
 	}
 
 	return consumeTotpCode({

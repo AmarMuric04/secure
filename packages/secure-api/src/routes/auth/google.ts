@@ -14,6 +14,7 @@ import { recordAudit } from "../../http/audit";
 import { factory } from "../../http/factory";
 import { enforceRateLimit, getClientIp } from "../../http/request";
 import { startSession } from "../../http/session";
+import { SEALED_FORMAT } from "../../http/vaultFormat";
 import { createToken, hashToken, isEqualSecret } from "../../security/tokens";
 import { MFA_CHALLENGE_TTL_MS } from "./credentials";
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from "./defaults";
@@ -79,6 +80,7 @@ const findOrCreateGoogleUser = async (claims: z.infer<typeof claimsSchema>) => {
 		avatarUrl: claims.picture,
 		authProvider: "google",
 		googleId: claims.sub,
+		minClientVersion: SEALED_FORMAT,
 		emailVerified: true,
 		emailVerifiedAt: new Date(),
 		settings: DEFAULT_SETTINGS,

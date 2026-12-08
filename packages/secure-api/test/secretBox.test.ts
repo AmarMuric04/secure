@@ -52,25 +52,9 @@ describe("two-factor secrets at rest", () => {
 		expect(response.status).toBe(200);
 	});
 
-	test("a plain secret from before still works and gets sealed", async () => {
-		const user = await createUser(OWNER);
-		const secret = createTotpSecret();
-
-		await UserModel.updateOne(
-			{ _id: user._id },
-			{ mfaEnabled: true, mfaSecret: secret },
-		);
-
-		const response = await finishSignIn(secret);
-		const stored = await UserModel.findById(user._id).lean();
-
-		expect(response.status).toBe(200);
-		expect(stored?.mfaSecret?.startsWith("v1.")).toBe(true);
-		expect(
-			openSecret({
-				value: stored?.mfaSecret ?? "",
-				userId: user._id.toString(),
-			}),
-		).toBe(secret);
+	test("a secret that isn't sealed is refused", () => {
+		expect(() =>
+			openSecret({ value: createTotpSecret(), userId: "user-a" }),
+		).toThrow();
 	});
 });

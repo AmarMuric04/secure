@@ -53,25 +53,10 @@ const passkeyAssertionSchema = z.object({
 	}),
 });
 
-const passwordMetadataSchema = z.object({
-	categoryId: objectIdSchema.nullable(),
-	tags: z.array(z.string().trim().min(1).max(50)).max(20),
-	favorite: z.boolean(),
-	passwordStrength: z.int().min(0).max(4),
-	isCompromised: z.boolean(),
-	isReused: z.boolean(),
-});
-
 const payloadSchema = {
 	encryptedData: z.string().min(1).max(100_000),
 	iv: z.string().min(1).max(64),
 };
-
-const passwordEntryBodySchema = z.object({
-	...payloadSchema,
-	encryptionVersion: z.literal(1).optional(),
-	metadata: passwordMetadataSchema,
-});
 
 const revisionSchema = z.int().min(0);
 
@@ -99,18 +84,13 @@ const sealedEntryBodySchema = z.object({
 	categoryId: objectIdSchema.nullable(),
 });
 
-const passwordEntryCreateBodySchema = z.union([
-	passwordEntryBodySchema.extend({ id: objectIdSchema.optional() }),
-	sealedEntryBodySchema.extend({ id: recordIdSchema }),
-]);
+const passwordEntryCreateBodySchema = sealedEntryBodySchema.extend({
+	id: recordIdSchema,
+});
 
-const passwordEntryUpdateBodySchema = z.union([
-	passwordEntryBodySchema.extend({
-		isPasswordChanged: z.boolean(),
-		expectedRevision: revisionSchema.optional(),
-	}),
-	sealedEntryBodySchema.extend({ expectedRevision: revisionSchema }),
-]);
+const passwordEntryUpdateBodySchema = sealedEntryBodySchema.extend({
+	expectedRevision: revisionSchema,
+});
 
 const BULK_ENTRY_LIMIT = 200;
 
@@ -133,13 +113,6 @@ const migrationBodySchema = z
 	.refine(
 		({ entries, categories }) => entries.length + categories.length > 0,
 	);
-
-const breachFlagsBodySchema = z.object({
-	changes: z
-		.array(z.object({ id: objectIdSchema, isCompromised: z.boolean() }))
-		.min(1)
-		.max(BULK_ENTRY_LIMIT),
-});
 
 const bulkPasswordEntriesBodySchema = z.object({
 	entries: z
@@ -188,7 +161,6 @@ export {
 	encryptedVaultKeySchema,
 	keyEpochSchema,
 	objectIdSchema,
-	breachFlagsBodySchema,
 	passkeyAssertionSchema,
 	passkeyRegistrationSchema,
 	bulkPasswordEntriesBodySchema,

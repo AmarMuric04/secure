@@ -62,15 +62,14 @@ describe("sign-up", () => {
 		}).lean();
 
 		expect(response.status).toBe(200);
-		expect(pending?.authHash).toBeUndefined();
 		expect(pending?.hashedAuthHash?.startsWith("$2")).toBe(true);
 
 		const confirmed = await confirm({ token, code: readSentCode() });
 
 		expect(confirmed.status).toBe(201);
-		expect(await readStatus(logIn({ email: EMAIL, password: PASSWORD }))).toBe(
-			200,
-		);
+		expect(
+			await readStatus(logIn({ email: EMAIL, password: PASSWORD })),
+		).toBe(200);
 	});
 
 	test("an existing email looks the same but only gets a notice", async () => {
@@ -120,22 +119,15 @@ describe("sign-up", () => {
 		);
 	});
 
-	test("a pending sign-up from before the change still confirms", async () => {
-		await PendingRegistrationModel.create({
-			email: EMAIL,
-			tokenHash: hashToken("legacy-token"),
-			codeHash: signValue("registration:654321"),
-			authHash: toAuthHash(PASSWORD),
-			salt: "b".repeat(32),
-			encryptedVaultKey: "v2.aaaa.bbbb",
-			expiresAt: new Date(Date.now() + 60_000),
-		});
+	test("a confirmed account starts on the current vault format", async () => {
+		const token = await readToken(await register(EMAIL));
 
-		expect(
-			await readStatus(confirm({ token: "legacy-token", code: "654321" })),
-		).toBe(201);
-		expect(await readStatus(logIn({ email: EMAIL, password: PASSWORD }))).toBe(
-			200,
+		expect(await readStatus(confirm({ token, code: readSentCode() }))).toBe(
+			201,
 		);
+
+		const user = await UserModel.findOne({ email: EMAIL }).lean();
+
+		expect(user?.minClientVersion).toBe(2);
 	});
 });
