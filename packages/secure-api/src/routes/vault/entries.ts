@@ -9,6 +9,7 @@ import {
 	revisionConflict,
 } from "../../http/errors";
 import { factory } from "../../http/factory";
+import { assertKnownEpoch } from "../../http/keyEpoch";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import { matchRevision } from "../../http/revision";
@@ -68,6 +69,29 @@ const readCategoryId = (
 		? entry.categoryId
 		: entry.metadata.categoryId;
 
+const assertEntryWrite = ({
+	auth,
+	entry,
+}: {
+	auth: {
+		minClientVersion: number;
+		keyEpoch: number;
+		previousKeyEpochs: number[];
+	};
+	entry:
+		| z.infer<typeof passwordEntryCreateBodySchema>
+		| z.infer<typeof passwordEntryUpdateBodySchema>;
+}) => {
+	assertWriteFormat({
+		minClientVersion: auth.minClientVersion,
+		encryptionVersion: entry.encryptionVersion,
+	});
+
+	if (entry.encryptionVersion === SEALED_FORMAT) {
+		assertKnownEpoch({ auth, keyEpoch: entry.keyEpoch });
+	}
+};
+
 const toStoredEntry = ({
 	userId,
 	entry,
@@ -78,7 +102,7 @@ const toStoredEntry = ({
 	now: Date;
 }) => {
 	if (entry.encryptionVersion === SEALED_FORMAT) {
-		const { id, encryptedData, iv, categoryId } = entry;
+		const { id, encryptedData, iv, categoryId, keyEpoch } = entry;
 
 		return {
 			_id: id,
@@ -87,6 +111,7 @@ const toStoredEntry = ({
 			iv,
 			categoryId: categoryId ?? undefined,
 			encryptionVersion: SEALED_FORMAT,
+			keyEpoch: keyEpoch ?? 0,
 		};
 	}
 
@@ -108,7 +133,7 @@ const toEntryUpdate = (
 	entry: z.infer<typeof passwordEntryUpdateBodySchema>,
 ) => {
 	if (entry.encryptionVersion === SEALED_FORMAT) {
-		const { encryptedData, iv, categoryId } = entry;
+		const { encryptedData, iv, categoryId, keyEpoch } = entry;
 
 		return {
 			$inc: NEXT_REVISION,
@@ -117,6 +142,7 @@ const toEntryUpdate = (
 				encryptedData,
 				iv,
 				encryptionVersion: SEALED_FORMAT,
+				keyEpoch: keyEpoch ?? 0,
 			},
 			$unset: {
 				...(categoryId ? {} : { categoryId: "" }),
@@ -210,10 +236,11 @@ const entryRoutes = factory
 			context,
 			schema: bulkPasswordEntriesBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId } = auth;
 
-		for (const { encryptionVersion } of entries) {
-			assertWriteFormat({ minClientVersion, encryptionVersion });
+		for (const entry of entries) {
+			assertEntryWrite({ auth, entry });
 		}
 
 		const categoryIds = entries
@@ -261,12 +288,10 @@ const entryRoutes = factory
 			context,
 			schema: passwordEntryCreateBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId } = auth;
 
-		assertWriteFormat({
-			minClientVersion,
-			encryptionVersion: body.encryptionVersion,
-		});
+		assertEntryWrite({ auth, entry: body });
 		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
 		await enforceQuota({ resource: "passwords", userId, adding: 1 });
 
@@ -300,12 +325,10 @@ const entryRoutes = factory
 			context,
 			schema: passwordEntryUpdateBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId } = auth;
 
-		assertWriteFormat({
-			minClientVersion,
-			encryptionVersion: body.encryptionVersion,
-		});
+		assertEntryWrite({ auth, entry: body });
 		await assertOwnedCategory({ userId, categoryId: readCategoryId(body) });
 
 		const entry = await PasswordEntryModel.findOneAndUpdate(
@@ -403,26 +426,37 @@ const entryRoutes = factory
 			context,
 			schema: payloadChangesBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId, minClientVersion } = auth;
 
 		assertSealedAccount(minClientVersion);
 
+		for (const { keyEpoch } of changes) {
+			assertKnownEpoch({ auth, keyEpoch });
+		}
+
 		const { modifiedCount } = await PasswordEntryModel.bulkWrite(
-			changes.map(({ id, expectedRevision, encryptedData, iv }) => ({
-				updateOne: {
-					filter: {
-						_id: id,
-						userId,
-						encryptionVersion: SEALED_FORMAT,
-						...matchRevision(expectedRevision),
+			changes.map(
+				({ id, expectedRevision, encryptedData, iv, keyEpoch }) => ({
+					updateOne: {
+						filter: {
+							_id: id,
+							userId,
+							encryptionVersion: SEALED_FORMAT,
+							...matchRevision(expectedRevision),
+						},
+						update: {
+							$set: {
+								encryptedData,
+								iv,
+								keyEpoch: keyEpoch ?? 0,
+							},
+							$inc: NEXT_REVISION,
+						},
+						timestamps: false,
 					},
-					update: {
-						$set: { encryptedData, iv },
-						$inc: NEXT_REVISION,
-					},
-					timestamps: false,
-				},
-			})),
+				}),
+			),
 		);
 
 		return context.json({

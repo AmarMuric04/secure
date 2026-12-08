@@ -1,22 +1,94 @@
 import { z } from "zod";
 
-import { AuthSessionModel, UserModel } from "../../db";
+import {
+	AuthSessionModel,
+	CategoryModel,
+	PasswordEntryModel,
+	UserModel,
+} from "../../db";
 import { recordAudit, recordFailedReauthentication } from "../../http/audit";
 import { apiError, invalidCredentials, notFound } from "../../http/errors";
+import {
+	CLIENT_VERSION_HEADER,
+	readClientVersion,
+} from "../../http/clientVersion";
 import { factory } from "../../http/factory";
+import {
+	assertCurrentEpoch,
+	matchEpoch,
+	matchStaleEpoch,
+	ROTATED_FORMAT,
+} from "../../http/keyEpoch";
 import { enforceRateLimit, readBody } from "../../http/request";
 import {
 	authHashSchema,
 	encryptedVaultKeySchema,
+	keyEpochSchema,
+	previousKeysSchema,
 	saltSchema,
 } from "../../http/schemas";
+import { SEALED_FORMAT } from "../../http/vaultFormat";
 import { hashSecret, verifySecret } from "../../security/secrets";
+
+const assertRotatingClient = (header: string | undefined) => {
+	if (readClientVersion(header) < ROTATED_FORMAT) {
+		throw apiError({
+			status: 409,
+			code: "CLIENT_OUTDATED",
+			message: "Sealed was updated. Reload the page to continue.",
+		});
+	}
+};
+
+const assertCoversEveryKey = ({
+	previousKeys,
+	requiredEpochs,
+}: {
+	previousKeys: { epoch: number }[];
+	requiredEpochs: number[];
+}) => {
+	const sent = previousKeys.map(({ epoch }) => epoch).toSorted();
+	const required = requiredEpochs.toSorted();
+
+	if (
+		sent.length !== required.length ||
+		sent.some((epoch, index) => epoch !== required[index])
+	) {
+		throw apiError({
+			status: 409,
+			code: "KEYS_CHANGED",
+			message:
+				"Your master password was changed elsewhere. Sign in again.",
+		});
+	}
+};
+
+const countStaleRecords = ({
+	userId,
+	keyEpoch,
+}: {
+	userId: string;
+	keyEpoch: number;
+}) => {
+	const filter = {
+		userId,
+		encryptionVersion: SEALED_FORMAT,
+		...matchStaleEpoch(keyEpoch),
+	};
+
+	return Promise.all([
+		PasswordEntryModel.countDocuments(filter),
+		CategoryModel.countDocuments(filter),
+	]).then(([entries, categories]) => entries + categories);
+};
 
 const keyRoutes = factory
 	.createApp()
 	.get("/", async (context) => {
 		const user = await UserModel.findById(context.var.auth.userId)
-			.select("authSalt encryptedVaultKey keyVersion")
+			.select(
+				"authSalt encryptedVaultKey keyVersion keyEpoch previousKeys",
+			)
 			.lean();
 
 		if (!user) {
@@ -32,6 +104,10 @@ const keyRoutes = factory
 				? (user.encryptedVaultKey ?? null)
 				: null,
 			keyVersion: isWrapped ? 2 : 1,
+			keyEpoch: user.keyEpoch ?? 0,
+			previousKeys: (user.previousKeys ?? []).map(
+				({ epoch, encryptedKey }) => ({ epoch, encryptedKey }),
+			),
 		});
 	})
 	.post("/", async (context) => {
@@ -119,16 +195,26 @@ const keyRoutes = factory
 		return context.json({ keyVersion: 2 });
 	})
 	.patch("/", async (context) => {
-		const { currentAuthHash, salt, authHash, encryptedVaultKey } =
-			await readBody({
-				context,
-				schema: z.object({
-					currentAuthHash: authHashSchema,
-					salt: saltSchema,
-					authHash: authHashSchema,
-					encryptedVaultKey: encryptedVaultKeySchema,
-				}),
-			});
+		assertRotatingClient(context.req.header(CLIENT_VERSION_HEADER));
+
+		const {
+			currentAuthHash,
+			salt,
+			authHash,
+			encryptedVaultKey,
+			keyEpoch,
+			previousKeys,
+		} = await readBody({
+			context,
+			schema: z.object({
+				currentAuthHash: authHashSchema,
+				salt: saltSchema,
+				authHash: authHashSchema,
+				encryptedVaultKey: encryptedVaultKeySchema,
+				keyEpoch: keyEpochSchema,
+				previousKeys: previousKeysSchema,
+			}),
+		});
 		const { userId, sessionId } = context.var.auth;
 
 		await enforceRateLimit({
@@ -137,7 +223,7 @@ const keyRoutes = factory
 		});
 
 		const user = await UserModel.findById(userId)
-			.select("authHash keyVersion")
+			.select("authHash keyVersion keyEpoch previousKeys.epoch")
 			.lean();
 
 		if (
@@ -160,12 +246,41 @@ const keyRoutes = factory
 			});
 		}
 
+		const currentEpoch = user.keyEpoch ?? 0;
+
+		if (keyEpoch !== currentEpoch + 1) {
+			throw apiError({
+				status: 409,
+				code: "KEYS_CHANGED",
+				message:
+					"Your master password was changed elsewhere. Sign in again.",
+			});
+		}
+
+		assertCoversEveryKey({
+			previousKeys,
+			requiredEpochs: [
+				currentEpoch,
+				...(user.previousKeys ?? []).map(({ epoch }) => epoch),
+			],
+		});
+
 		const { modifiedCount } = await UserModel.updateOne(
-			{ _id: userId, keyVersion: 2, authHash: user.authHash },
 			{
-				authSalt: salt,
-				authHash: await hashSecret(authHash),
-				encryptedVaultKey,
+				_id: userId,
+				keyVersion: 2,
+				authHash: user.authHash,
+				keyEpoch: matchEpoch(currentEpoch),
+			},
+			{
+				$set: {
+					authSalt: salt,
+					authHash: await hashSecret(authHash),
+					encryptedVaultKey,
+					keyEpoch,
+					previousKeys,
+				},
+				$max: { minClientVersion: ROTATED_FORMAT },
 			},
 		);
 
@@ -193,6 +308,30 @@ const keyRoutes = factory
 		});
 
 		return context.json({ revokedSessions: deletedCount });
+	})
+	.post("/retire", async (context) => {
+		const body = await readBody({
+			context,
+			schema: z.object({ keyEpoch: keyEpochSchema }),
+		});
+		const { auth } = context.var;
+		const keyEpoch = assertCurrentEpoch({ auth, keyEpoch: body.keyEpoch });
+		const { userId } = auth;
+
+		if ((await countStaleRecords({ userId, keyEpoch })) > 0) {
+			throw apiError({
+				status: 409,
+				code: "RESEAL_PENDING",
+				message: "Some entries still use your previous master password",
+			});
+		}
+
+		await UserModel.updateOne(
+			{ _id: userId, keyEpoch: matchEpoch(keyEpoch) },
+			{ $set: { previousKeys: [] } },
+		);
+
+		return context.body(null, 204);
 	});
 
 export { keyRoutes };

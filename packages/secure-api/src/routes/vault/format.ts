@@ -6,6 +6,7 @@ import {
 } from "../../http/clientVersion";
 import { apiError } from "../../http/errors";
 import { factory } from "../../http/factory";
+import { assertCurrentEpoch, matchStaleEpoch } from "../../http/keyEpoch";
 import { readBody } from "../../http/request";
 import { matchRevision } from "../../http/revision";
 import { migrationBodySchema } from "../../http/schemas";
@@ -19,10 +20,12 @@ import {
 
 const toMigrationWrites = ({
 	userId,
+	keyEpoch,
 	changes,
 	plaintextColumns,
 }: {
 	userId: string;
+	keyEpoch: number;
 	changes: {
 		id: string;
 		expectedRevision: number;
@@ -36,11 +39,16 @@ const toMigrationWrites = ({
 			filter: {
 				_id: id,
 				userId,
-				...NOT_SEALED,
+				$or: [NOT_SEALED, matchStaleEpoch(keyEpoch)],
 				...matchRevision(expectedRevision),
 			},
 			update: {
-				$set: { encryptedData, iv, encryptionVersion: SEALED_FORMAT },
+				$set: {
+					encryptedData,
+					iv,
+					encryptionVersion: SEALED_FORMAT,
+					keyEpoch,
+				},
 				$unset: plaintextColumns,
 				$inc: { revision: 1 },
 			},
@@ -85,17 +93,24 @@ const formatRoutes = factory
 			context,
 			schema: migrationBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId, keyEpoch, minClientVersion } = auth;
 
 		assertSealedAccount(minClientVersion);
 
+		for (const change of [...entries, ...categories]) {
+			assertCurrentEpoch({ auth, keyEpoch: change.keyEpoch });
+		}
+
 		const entryWrites = toMigrationWrites({
 			userId,
+			keyEpoch,
 			changes: entries,
 			plaintextColumns: PLAINTEXT_ENTRY_COLUMNS,
 		});
 		const categoryWrites = toMigrationWrites({
 			userId,
+			keyEpoch,
 			changes: categories,
 			plaintextColumns: PLAINTEXT_CATEGORY_COLUMNS,
 		});

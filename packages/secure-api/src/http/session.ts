@@ -117,7 +117,7 @@ const requireSession = factory.createMiddleware(async ($context, $next) => {
 		_id: session.userId,
 		status: "active",
 	})
-		.select("minClientVersion")
+		.select("minClientVersion keyEpoch previousKeys.epoch")
 		.lean();
 
 	if (!user) {
@@ -132,6 +132,8 @@ const requireSession = factory.createMiddleware(async ($context, $next) => {
 	$context.set("auth", {
 		...session,
 		minClientVersion: user.minClientVersion ?? 0,
+		keyEpoch: user.keyEpoch ?? 0,
+		previousKeyEpochs: (user.previousKeys ?? []).map(({ epoch }) => epoch),
 	});
 	await $next();
 });

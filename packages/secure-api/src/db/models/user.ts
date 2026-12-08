@@ -48,6 +48,19 @@ const userSchema = new Schema(
 		authSalt: { type: String },
 		encryptedVaultKey: { type: String },
 		keyVersion: { type: Number, default: 1 },
+		keyEpoch: { type: Number, default: 0 },
+		previousKeys: {
+			type: [
+				new Schema(
+					{
+						epoch: { type: Number, required: true },
+						encryptedKey: { type: String, required: true },
+					},
+					{ _id: false },
+				),
+			],
+			default: [],
+		},
 		minClientVersion: { type: Number, default: 0 },
 		mfaEnabled: { type: Boolean, default: false },
 		mfaSecret: { type: String },

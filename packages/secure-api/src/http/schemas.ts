@@ -75,11 +75,27 @@ const passwordEntryBodySchema = z.object({
 
 const revisionSchema = z.int().min(0);
 
+const keyEpochSchema = z.int().min(0);
+
+const previousKeysSchema = z
+	.array(
+		z.object({
+			epoch: keyEpochSchema,
+			encryptedKey: z
+				.string()
+				.max(256)
+				.regex(/^v1\.[\w+/=-]+\.[\w+/=-]+$/),
+		}),
+	)
+	.min(1)
+	.max(100);
+
 const sealedFormatSchema = { encryptionVersion: z.literal(2) };
 
 const sealedEntryBodySchema = z.object({
 	...payloadSchema,
 	...sealedFormatSchema,
+	keyEpoch: keyEpochSchema.optional(),
 	categoryId: objectIdSchema.nullable(),
 });
 
@@ -102,6 +118,7 @@ const sealedPayloadChangeSchema = z.object({
 	...payloadSchema,
 	id: objectIdSchema,
 	expectedRevision: revisionSchema,
+	keyEpoch: keyEpochSchema.optional(),
 });
 
 const payloadChangesBodySchema = z.object({
@@ -169,6 +186,7 @@ export {
 	authHashSchema,
 	emailSchema,
 	encryptedVaultKeySchema,
+	keyEpochSchema,
 	objectIdSchema,
 	breachFlagsBodySchema,
 	passkeyAssertionSchema,
@@ -179,6 +197,7 @@ export {
 	payloadChangesBodySchema,
 	migrationBodySchema,
 	payloadSchema,
+	previousKeysSchema,
 	recordIdSchema,
 	revisionSchema,
 	sealedFormatSchema,
