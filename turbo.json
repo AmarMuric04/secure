@@ -35,6 +35,7 @@
 			"inputs": [
 				"src/**/*.ts",
 				"src/**/*.tsx",
+				"test/**/*.ts",
 				"api/**/*.ts",
 				"tsconfig.json",
 				"../../packages/*/src/**"
@@ -47,6 +48,14 @@
 		"clean": {
 			"cache": false,
 			"outputs": []
+		},
+		"test": {
+			"dependsOn": [],
+			"inputs": [
+				"src/**",
+				"test/**",
+				"bunfig.toml"
+			]
 		}
 	}
 }
