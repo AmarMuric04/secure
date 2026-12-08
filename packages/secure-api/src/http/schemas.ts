@@ -18,6 +18,39 @@ const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
 const totpCodeSchema = z.string().regex(/^\d{6}$/);
 
+const base64UrlSchema = z
+	.string()
+	.min(1)
+	.max(4_096)
+	.regex(/^[\w-]+$/);
+
+const credentialBaseSchema = {
+	id: base64UrlSchema,
+	rawId: base64UrlSchema,
+	authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
+	clientExtensionResults: z.object({}),
+	type: z.literal("public-key"),
+};
+
+const passkeyRegistrationSchema = z.object({
+	...credentialBaseSchema,
+	response: z.object({
+		clientDataJSON: base64UrlSchema,
+		attestationObject: base64UrlSchema,
+		transports: z.array(z.string().max(32)).max(10).optional(),
+	}),
+});
+
+const passkeyAssertionSchema = z.object({
+	...credentialBaseSchema,
+	response: z.object({
+		clientDataJSON: base64UrlSchema,
+		authenticatorData: base64UrlSchema,
+		signature: base64UrlSchema,
+		userHandle: base64UrlSchema.optional(),
+	}),
+});
+
 const passwordMetadataSchema = z.object({
 	categoryId: objectIdSchema.nullable(),
 	tags: z.array(z.string().trim().min(1).max(50)).max(20),
@@ -90,6 +123,8 @@ export {
 	encryptedVaultKeySchema,
 	objectIdSchema,
 	breachFlagsBodySchema,
+	passkeyAssertionSchema,
+	passkeyRegistrationSchema,
 	bulkPasswordEntriesBodySchema,
 	passwordEntryBodySchema,
 	passwordEntryUpdateBodySchema,

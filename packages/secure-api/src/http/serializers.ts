@@ -8,6 +8,7 @@ const toPublicUser = (user: {
 	avatarUrl?: string | null;
 	authProvider?: string | null;
 	mfaEnabled?: boolean | null;
+	mfaSecret?: string | null;
 	settings?: Record<string, unknown> | null;
 	createdAt: Date;
 }) => ({
@@ -18,6 +19,7 @@ const toPublicUser = (user: {
 	avatarUrl: user.avatarUrl ?? null,
 	authProvider: user.authProvider === "google" ? "google" : "credentials",
 	mfaEnabled: Boolean(user.mfaEnabled),
+	hasAuthenticatorApp: Boolean(user.mfaSecret),
 	settings: user.settings ?? {},
 	createdAt: user.createdAt.toISOString(),
 });
