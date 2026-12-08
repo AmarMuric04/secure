@@ -94,7 +94,8 @@ component only calls `mutate`.
   `useCreatePassword()` / `useUpdatePassword()` (the full entry: `title`,
   `username?`, `password`, `url?`, `notes?`, `customFields?`, `categoryId`
   (string or null), `tags`, `favorite`, `isCompromised`; update also takes
-  `id` — spread the existing entry and override what changed),
+  `id` and `revision` — spread the existing entry and override what changed;
+  a stale `revision` fails with `REVISION_CONFLICT` and the vault refetches),
   `useDeletePassword()` (`{ id, isPermanent }`), `useRestorePassword()` (id),
   `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
   (`{ id, name?, icon?, color?, order? }`), `useDeleteCategory()`
@@ -144,6 +145,10 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   `__Host-session` cookie, stored hashed server-side and revocable. Every
   non-GET API request must carry `x-secure-client: web` and must not be
   cross-site (enforced in `app.ts`); `requestApi` adds the header.
+- Every entry and category write on the server bumps its `revision`; edits
+  send the revision they started from. `requestApi` sends
+  `x-secure-client-version`; vault routes refuse clients older than the
+  account's `minClientVersion` with `CLIENT_OUTDATED`.
 - Every query filters by the session's `userId`. Category ids in entry writes
   and `moveTo` are checked for ownership.
 - Rate limits are keyed by account (email or user id) as well as by IP

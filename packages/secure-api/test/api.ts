@@ -17,12 +17,14 @@ const callApi = ({
 	body,
 	ip = "203.0.113.1",
 	cookie,
+	clientVersion,
 }: {
 	method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 	path: string;
 	body?: unknown;
 	ip?: string;
 	cookie?: string;
+	clientVersion?: number;
 }) =>
 	app.request(`/api${path}`, {
 		method,
@@ -31,6 +33,9 @@ const callApi = ({
 			"x-real-ip": ip,
 			"content-type": "application/json",
 			...(cookie ? { cookie } : {}),
+			...(clientVersion === undefined
+				? {}
+				: { "x-secure-client-version": String(clientVersion) }),
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
@@ -74,10 +79,9 @@ const createTotpCode = (secret: string) => {
 		.digest();
 	const offset = (digest.at(-1) ?? 0) & 0xf;
 
-	return String((digest.readUInt32BE(offset) & 0x7f_ff_ff_ff) % 1_000_000).padStart(
-		6,
-		"0",
-	);
+	return String(
+		(digest.readUInt32BE(offset) & 0x7f_ff_ff_ff) % 1_000_000,
+	).padStart(6, "0");
 };
 
 const createUser = async ({

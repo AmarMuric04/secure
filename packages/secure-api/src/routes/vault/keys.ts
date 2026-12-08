@@ -10,12 +10,10 @@ import {
 	encryptedVaultKeySchema,
 	saltSchema,
 } from "../../http/schemas";
-import { requireSession } from "../../http/session";
 import { hashSecret, verifySecret } from "../../security/secrets";
 
 const keyRoutes = factory
 	.createApp()
-	.use(requireSession)
 	.get("/", async (context) => {
 		const user = await UserModel.findById(context.var.auth.userId)
 			.select("authSalt encryptedVaultKey keyVersion")

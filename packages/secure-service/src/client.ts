@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const CLIENT_VERSION = 1;
+
 const errorBodySchema = z.object({
 	error: z.object({ code: z.string(), message: z.string() }),
 });
@@ -20,6 +22,7 @@ const requestApi = async <Schema extends z.ZodType>({
 		credentials: "same-origin",
 		headers: {
 			"x-secure-client": "web",
+			"x-secure-client-version": String(CLIENT_VERSION),
 			...(body === undefined
 				? {}
 				: { "Content-Type": "application/json" }),

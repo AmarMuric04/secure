@@ -2,13 +2,12 @@ import { z } from "zod";
 
 import { CategoryModel, PasswordEntryModel } from "../../db";
 import { recordAudit } from "../../http/audit";
-import { apiError, notFound } from "../../http/errors";
+import { apiError, notFound, revisionConflict } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
-import { objectIdSchema } from "../../http/schemas";
+import { objectIdSchema, revisionSchema } from "../../http/schemas";
 import { toCategory } from "../../http/serializers";
-import { requireSession } from "../../http/session";
 
 const nameSchema = z.string().trim().min(1).max(50);
 const iconSchema = z.string().min(1).max(10);
@@ -50,7 +49,6 @@ const findEditableCategory = async ({
 
 const categoryRoutes = factory
 	.createApp()
-	.use(requireSession)
 	.post("/", async (context) => {
 		const { name, icon, color } = await readBody({
 			context,
@@ -70,6 +68,7 @@ const categoryRoutes = factory
 			.lean();
 		const category = await CategoryModel.create({
 			userId,
+			encryptionVersion: 1,
 			name,
 			icon,
 			color,
@@ -80,13 +79,14 @@ const categoryRoutes = factory
 	})
 	.put("/:id", async (context) => {
 		const id = readCategoryId(context.req.param("id"));
-		const updates = await readBody({
+		const { expectedRevision, ...updates } = await readBody({
 			context,
 			schema: z.object({
 				name: nameSchema.optional(),
 				icon: iconSchema.optional(),
 				color: colorSchema.optional(),
 				order: z.int().min(0).optional(),
+				expectedRevision: revisionSchema.optional(),
 			}),
 		});
 		const { userId } = context.var.auth;
@@ -94,13 +94,24 @@ const categoryRoutes = factory
 		await findEditableCategory({ id, userId });
 
 		const category = await CategoryModel.findOneAndUpdate(
-			{ _id: id, userId },
-			{ $set: updates },
+			{
+				_id: id,
+				userId,
+				...(expectedRevision === undefined
+					? {}
+					: { revision: expectedRevision }),
+			},
+			{
+				$set: { ...updates, encryptionVersion: 1 },
+				$inc: { revision: 1 },
+			},
 			{ returnDocument: "after" },
 		).lean();
 
 		if (!category) {
-			throw notFound("Category not found");
+			throw expectedRevision === undefined
+				? notFound("Category not found")
+				: revisionConflict();
 		}
 
 		return context.json({ category: toCategory(category) });
@@ -136,7 +147,9 @@ const categoryRoutes = factory
 
 		await PasswordEntryModel.updateMany(
 			{ userId, categoryId: id },
-			moveTo ? { categoryId: moveTo } : { $unset: { categoryId: "" } },
+			moveTo
+				? { $set: { categoryId: moveTo }, $inc: { revision: 1 } }
+				: { $unset: { categoryId: "" }, $inc: { revision: 1 } },
 		);
 		await CategoryModel.deleteOne({ _id: id, userId });
 		await recordAudit({

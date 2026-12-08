@@ -66,8 +66,15 @@ const passwordEntryBodySchema = z.object({
 	metadata: passwordMetadataSchema,
 });
 
+const revisionSchema = z.int().min(0);
+
+const passwordEntryCreateBodySchema = passwordEntryBodySchema.extend({
+	id: objectIdSchema.optional(),
+});
+
 const passwordEntryUpdateBodySchema = passwordEntryBodySchema.extend({
 	isPasswordChanged: z.boolean(),
+	expectedRevision: revisionSchema.optional(),
 });
 
 const BULK_ENTRY_LIMIT = 200;
@@ -80,7 +87,10 @@ const breachFlagsBodySchema = z.object({
 });
 
 const bulkPasswordEntriesBodySchema = z.object({
-	entries: z.array(passwordEntryBodySchema).min(1).max(BULK_ENTRY_LIMIT),
+	entries: z
+		.array(passwordEntryCreateBodySchema)
+		.min(1)
+		.max(BULK_ENTRY_LIMIT),
 });
 
 const settingsSchema = z
@@ -126,8 +136,9 @@ export {
 	passkeyAssertionSchema,
 	passkeyRegistrationSchema,
 	bulkPasswordEntriesBodySchema,
-	passwordEntryBodySchema,
+	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
+	revisionSchema,
 	saltSchema,
 	settingsSchema,
 	totpCodeSchema,

@@ -13,6 +13,7 @@ const updatePasswordEntry = ({
 	iv: string;
 	metadata: z.infer<typeof entryMetadataSchema>;
 	isPasswordChanged: boolean;
+	expectedRevision: number;
 }) =>
 	requestApi({
 		method: "PUT",

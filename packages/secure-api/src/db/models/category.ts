@@ -5,13 +5,16 @@ import { defineModel } from "../defineModel";
 const categorySchema = new Schema(
 	{
 		userId: { type: String, required: true },
-		name: { type: String, required: true, trim: true },
-		icon: { type: String, default: "📁" },
-		color: { type: String, default: "#6B7280" },
+		name: { type: String, trim: true },
+		icon: { type: String },
+		color: { type: String },
 		parentId: { type: String },
 		order: { type: Number, default: 0 },
 		isDefault: { type: Boolean, default: false },
 		isLocked: { type: Boolean, default: false },
+		encryptionVersion: { type: Number, default: 1 },
+		keyEpoch: { type: Number, default: 0 },
+		revision: { type: Number, default: 0 },
 	},
 	{ timestamps: true },
 );

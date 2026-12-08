@@ -5,7 +5,8 @@ const QUOTAS = {
 	passwords: {
 		limit: 5_000,
 		noun: "passwords",
-		count: (userId: string) => PasswordEntryModel.countDocuments({ userId }),
+		count: (userId: string) =>
+			PasswordEntryModel.countDocuments({ userId }),
 	},
 	categories: {
 		limit: 200,

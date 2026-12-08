@@ -91,7 +91,10 @@ const useUpdatePassword = () => {
 	return useMutation({
 		scope: { id: "updatePassword" },
 		mutationFn: async (
-			entry: Parameters<typeof sealEntry>[0] & { id: string },
+			entry: Parameters<typeof sealEntry>[0] & {
+				id: string;
+				revision: number;
+			},
 		) => {
 			const previous = queryClient
 				.getQueriesData<Awaited<ReturnType<typeof decryptVault>>>({
@@ -104,9 +107,10 @@ const useUpdatePassword = () => {
 				id: entry.id,
 				...(await sealEntry(entry)),
 				isPasswordChanged: previous?.password !== entry.password,
+				expectedRevision: entry.revision,
 			});
 		},
-		onSuccess: () =>
+		onSettled: () =>
 			queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY }),
 	});
 };
@@ -143,6 +147,7 @@ const useRecoverEntries = () => {
 							isCompromised: entry.isCompromised,
 						})),
 						isPasswordChanged: false,
+						expectedRevision: entry.revision,
 					}),
 				),
 			);

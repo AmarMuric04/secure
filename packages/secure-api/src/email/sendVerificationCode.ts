@@ -1,7 +1,13 @@
 import { sendEmail } from "./sendEmail";
 import { verificationEmailHtml } from "./verificationEmailHtml";
 
-const sendVerificationCode = ({ email, code }: { email: string; code: string }) =>
+const sendVerificationCode = ({
+	email,
+	code,
+}: {
+	email: string;
+	code: string;
+}) =>
 	sendEmail({
 		to: email,
 		subject: "Your verification code - Sealed",

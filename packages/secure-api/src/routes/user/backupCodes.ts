@@ -17,7 +17,7 @@ const createBackupCodes = async () => {
 
 const turnOnSecondFactor = async (userId: string) => {
 	const hasBackupCodes = await UserModel.exists({
-		_id: userId,
+		"_id": userId,
 		"mfaBackupCodes.0": { $exists: true },
 	});
 

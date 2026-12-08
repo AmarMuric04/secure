@@ -98,6 +98,7 @@ const passkeyRequestOptionsSchema = z.object({
 
 const encryptedEntrySchema = z.object({
 	id: z.string(),
+	revision: z.number(),
 	encryptedData: z.string(),
 	iv: z.string(),
 	categoryId: z.string().nullable(),
@@ -115,6 +116,7 @@ const encryptedEntrySchema = z.object({
 
 const categorySchema = z.object({
 	id: z.string(),
+	revision: z.number(),
 	name: z.string(),
 	icon: z.string(),
 	color: z.string(),

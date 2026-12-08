@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { openBackup, sealBackup } from "crypto-service";
 import { createCategory, createPasswordEntries } from "secure-service";
 
-import { toBatches } from "../../service/batches";
+import { toSizedBatches } from "../../service/batches";
 import {
 	buildBackupPayload,
 	readBackupEnvelope,
@@ -16,7 +16,8 @@ import {
 } from "../../service/vaultImport";
 import { openWithPassword } from "../../service/vaultKeys";
 
-const IMPORT_BATCH_SIZE = 100;
+const IMPORT_BATCH_MAX_COUNT = 200;
+const IMPORT_BATCH_MAX_BYTES = 3_500_000;
 const WRONG_BACKUP_PASSWORD_MESSAGE = "That password does not open this backup";
 
 const useImportEntries = () => {
@@ -55,17 +56,20 @@ const useImportEntries = () => {
 				),
 			);
 			let createdCount = 0;
+			let skippedCount = 0;
 
-			for (const batch of toBatches({
+			for (const batch of toSizedBatches({
 				items: sealed,
-				size: IMPORT_BATCH_SIZE,
+				maxCount: IMPORT_BATCH_MAX_COUNT,
+				maxBytes: IMPORT_BATCH_MAX_BYTES,
 			})) {
 				const result = await createPasswordEntries(batch);
 
 				createdCount += result.createdCount;
+				skippedCount += result.skippedCount;
 			}
 
-			return { createdCount };
+			return { createdCount, skippedCount };
 		},
 		onSettled: () => queryClient.invalidateQueries({ queryKey: ["vault"] }),
 	});
