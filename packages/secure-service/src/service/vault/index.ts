@@ -10,6 +10,7 @@ export * from "./getVault";
 export * from "./getVaultKeys";
 export * from "./migrateVault";
 export * from "./restorePasswordEntry";
+export * from "./retirePreviousKeys";
 export * from "./updateCategory";
 export * from "./updateEntryPayloads";
 export * from "./updatePasswordEntry";

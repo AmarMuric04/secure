@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { replaceMasterPassword } from "../../service/vaultKeys";
 import { openVault } from "../../vaultSession";
+import { announceVaultEvent } from "../lock/vaultChannel";
 import { sessionsQueryOptions } from "../sessions/queryOptions";
 import { vaultKeysQueryOptions } from "../vault/queryOptions";
 
@@ -13,10 +14,11 @@ const useChangeMasterPassword = () => {
 			currentPassword: string;
 			nextPassword: string;
 		}) => {
-			const { vaultKey, revokedSessions } =
+			const { keyring, revokedSessions } =
 				await replaceMasterPassword(change);
 
-			openVault(vaultKey);
+			openVault(keyring);
+			announceVaultEvent("lock");
 
 			return { revokedSessions };
 		},

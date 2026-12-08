@@ -2,7 +2,8 @@ import {
 	createSalt,
 	createVaultKey,
 	deriveMasterKeys,
-	rewrapVaultKey,
+	openPreviousKeys,
+	rotateVaultKey,
 	sealLegacyVaultKey,
 	unlockVaultKey,
 } from "crypto-service";
@@ -17,11 +18,19 @@ import {
 
 const INCORRECT_PASSWORD_MESSAGE = "Incorrect master password";
 
-const readVaultKey = async (
-	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
-) => {
-	const { keyVersion, encryptedVaultKey } = await getVaultKeys();
+const toFreshKeyring = (vaultKey: CryptoKey) => ({
+	vaultKey,
+	keyEpoch: 0,
+	previousKeys: [],
+});
 
+const readVaultKey = async ({
+	masterKeys,
+	keys: { keyVersion, encryptedVaultKey },
+}: {
+	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>;
+	keys: Awaited<ReturnType<typeof getVaultKeys>>;
+}) => {
 	if (keyVersion === 2 && encryptedVaultKey) {
 		return unlockVaultKey({
 			wrappingKey: masterKeys.wrappingKey,
@@ -51,11 +60,19 @@ const readVaultKey = async (
 const openWithMasterKeys = async (
 	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
 ) => {
-	const vaultKey = await readVaultKey(masterKeys);
+	const keys = await getVaultKeys();
+	const vaultKey = await readVaultKey({ masterKeys, keys });
 
 	await claimVaultFormat();
 
-	return vaultKey;
+	return {
+		vaultKey,
+		keyEpoch: keys.keyEpoch,
+		previousKeys: await openPreviousKeys({
+			vaultKey,
+			previousKeys: keys.previousKeys,
+		}),
+	};
 };
 
 const readMasterSalt = async () => {
@@ -93,7 +110,7 @@ const createMasterPassword = async (password: string) => {
 	await createVaultKeys({ salt, authHash, encryptedVaultKey });
 	await claimVaultFormat();
 
-	return vaultKey;
+	return toFreshKeyring(vaultKey);
 };
 
 const replaceMasterPassword = async ({
@@ -103,7 +120,8 @@ const replaceMasterPassword = async ({
 	currentPassword: string;
 	nextPassword: string;
 }) => {
-	const { salt, keyVersion, encryptedVaultKey } = await getVaultKeys();
+	const { salt, keyVersion, encryptedVaultKey, keyEpoch, previousKeys } =
+		await getVaultKeys();
 
 	if (!salt) {
 		throw new Error("Set a master password for your vault first");
@@ -120,10 +138,12 @@ const replaceMasterPassword = async ({
 		deriveMasterKeys({ password: currentPassword, salt }),
 		deriveMasterKeys({ password: nextPassword, salt: nextSalt }),
 	]);
-	const rewrapped = await rewrapVaultKey({
+	const rotated = await rotateVaultKey({
 		currentWrappingKey: current.wrappingKey,
 		nextWrappingKey: next.wrappingKey,
 		encryptedVaultKey,
+		keyEpoch,
+		previousKeys,
 	}).catch(() => {
 		throw new Error(INCORRECT_PASSWORD_MESSAGE);
 	});
@@ -131,14 +151,26 @@ const replaceMasterPassword = async ({
 		currentAuthHash: current.authHash,
 		salt: nextSalt,
 		authHash: next.authHash,
-		encryptedVaultKey: rewrapped.encryptedVaultKey,
+		encryptedVaultKey: rotated.encryptedVaultKey,
+		keyEpoch: rotated.keyEpoch,
+		previousKeys: rotated.previousKeys,
 	}).catch((error: unknown) => {
 		throw readErrorCause(error)?.status === 401
 			? new Error(INCORRECT_PASSWORD_MESSAGE)
 			: error;
 	});
 
-	return { vaultKey: rewrapped.vaultKey, revokedSessions };
+	return {
+		keyring: {
+			vaultKey: rotated.vaultKey,
+			keyEpoch: rotated.keyEpoch,
+			previousKeys: await openPreviousKeys({
+				vaultKey: rotated.vaultKey,
+				previousKeys: rotated.previousKeys,
+			}),
+		},
+		revokedSessions,
+	};
 };
 
 export {
@@ -147,4 +179,5 @@ export {
 	openWithMasterKeys,
 	openWithPassword,
 	replaceMasterPassword,
+	toFreshKeyring,
 };

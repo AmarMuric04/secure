@@ -24,17 +24,20 @@ const FIELDS = {
 const toStoredEntry = ({
 	id,
 	encryptionVersion,
+	keyEpoch = 0,
 	encryptedData,
 	iv,
 }: {
 	id: string;
 	encryptionVersion: number;
+	keyEpoch?: number;
 	encryptedData: string;
 	iv: string;
 }) => ({
 	id,
 	revision: 3,
 	encryptionVersion,
+	keyEpoch,
 	encryptedData,
 	iv,
 	categoryId: null,
@@ -53,17 +56,20 @@ const toStoredEntry = ({
 const toStoredCategory = ({
 	id,
 	encryptionVersion,
+	keyEpoch = 0,
 	encryptedData = null,
 	iv = null,
 }: {
 	id: string;
 	encryptionVersion: number;
+	keyEpoch?: number;
 	encryptedData?: string | null;
 	iv?: string | null;
 }) => ({
 	id,
 	revision: 0,
 	encryptionVersion,
+	keyEpoch,
 	encryptedData,
 	iv,
 	name: encryptionVersion === 1 ? "Finance" : "",
@@ -101,13 +107,15 @@ const sealCurrentEntry = async (id: string) =>
 	);
 
 beforeEach(async () => {
-	openVault(
-		await crypto.subtle.generateKey(
+	openVault({
+		vaultKey: await crypto.subtle.generateKey(
 			{ name: "AES-GCM", length: 256 },
 			false,
 			["encrypt", "decrypt"],
 		),
-	);
+		keyEpoch: 0,
+		previousKeys: [],
+	});
 });
 
 describe("binding ciphertext to its record", () => {

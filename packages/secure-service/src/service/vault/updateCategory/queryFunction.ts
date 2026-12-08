@@ -7,7 +7,7 @@ const updateCategory = ({
 }: {
 	id: string;
 	encryptionVersion: 2;
-	payload?: { encryptedData: string; iv: string };
+	payload?: { encryptedData: string; iv: string; keyEpoch: number };
 	order?: number;
 	expectedRevision: number;
 }) =>

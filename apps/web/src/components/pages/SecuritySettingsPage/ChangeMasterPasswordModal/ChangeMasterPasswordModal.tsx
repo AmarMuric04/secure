@@ -66,8 +66,10 @@ const ChangeMasterPasswordForm: React.FC<{
 				<TriangleAlert className="mt-0.5 size-4 shrink-0" />
 				<p>
 					The old password stops working immediately {stopsWorkingFor}
-					, and your other devices are signed out. Nobody can recover
-					the new one if you forget it, not even us.
+					, and your other devices are signed out. Backups you
+					exported earlier still open with the password they were made
+					with. Nobody can recover the new one if you forget it, not
+					even us.
 				</p>
 			</div>
 
@@ -125,7 +127,7 @@ const ChangeMasterPasswordModal: React.FC<{
 		<Modal
 			isOpen={isOpen}
 			title="Change master password"
-			description="Your entries stay encrypted the whole time. Only the key that unlocks them changes."
+			description="Your vault gets a brand-new key, and every entry is re-encrypted with it in the background. Your entries stay encrypted the whole time."
 			onClose={onClose}
 		>
 			<ChangeMasterPasswordForm

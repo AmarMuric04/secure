@@ -9,10 +9,12 @@ import {
 	revisionConflict,
 } from "../../http/errors";
 import { factory } from "../../http/factory";
+import { assertKnownEpoch } from "../../http/keyEpoch";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
 import { matchRevision } from "../../http/revision";
 import {
+	keyEpochSchema,
 	objectIdSchema,
 	payloadSchema,
 	recordIdSchema,
@@ -39,7 +41,12 @@ const categoryCreateBodySchema = z.union([
 		icon: iconSchema.default("📁"),
 		color: colorSchema.default("#6B7280"),
 	}),
-	z.object({ ...sealedFormatSchema, ...payloadSchema, id: recordIdSchema }),
+	z.object({
+		...sealedFormatSchema,
+		...payloadSchema,
+		id: recordIdSchema,
+		keyEpoch: keyEpochSchema.optional(),
+	}),
 ]);
 
 const categoryUpdateBodySchema = z.union([
@@ -53,7 +60,9 @@ const categoryUpdateBodySchema = z.union([
 	}),
 	z.object({
 		...sealedFormatSchema,
-		payload: z.object(payloadSchema).optional(),
+		payload: z
+			.object({ ...payloadSchema, keyEpoch: keyEpochSchema.optional() })
+			.optional(),
 		order: orderSchema.optional(),
 		expectedRevision: revisionSchema,
 	}),
@@ -61,9 +70,15 @@ const categoryUpdateBodySchema = z.union([
 
 const toStoredCategory = (body: z.infer<typeof categoryCreateBodySchema>) => {
 	if (body.encryptionVersion === SEALED_FORMAT) {
-		const { id, encryptedData, iv } = body;
+		const { id, encryptedData, iv, keyEpoch } = body;
 
-		return { _id: id, encryptedData, iv, encryptionVersion: SEALED_FORMAT };
+		return {
+			_id: id,
+			encryptedData,
+			iv,
+			encryptionVersion: SEALED_FORMAT,
+			keyEpoch: keyEpoch ?? 0,
+		};
 	}
 
 	const { name, icon, color } = body;
@@ -83,11 +98,15 @@ const toCategoryUpdate = (body: z.infer<typeof categoryUpdateBodySchema>) => {
 			};
 		}
 
+		const { encryptedData, iv, keyEpoch } = payload;
+
 		return {
 			filter: {},
 			update: {
 				$set: {
-					...payload,
+					encryptedData,
+					iv,
+					keyEpoch: keyEpoch ?? 0,
 					...orderUpdate,
 					encryptionVersion: SEALED_FORMAT,
 				},
@@ -113,6 +132,9 @@ const toCategoryUpdate = (body: z.infer<typeof categoryUpdateBodySchema>) => {
 		},
 	};
 };
+
+const readSealedPayload = (body: z.infer<typeof categoryUpdateBodySchema>) =>
+	body.encryptionVersion === SEALED_FORMAT ? body.payload : undefined;
 
 const readCategoryId = (id: string) => {
 	const result = objectIdSchema.safeParse(id);
@@ -155,12 +177,18 @@ const categoryRoutes = factory
 			context,
 			schema: categoryCreateBodySchema,
 		});
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId, minClientVersion } = auth;
 
 		assertWriteFormat({
 			minClientVersion,
 			encryptionVersion: body.encryptionVersion,
 		});
+
+		if (body.encryptionVersion === SEALED_FORMAT) {
+			assertKnownEpoch({ auth, keyEpoch: body.keyEpoch });
+		}
+
 		await enforceQuota({ resource: "categories", userId, adding: 1 });
 
 		const lastCategory = await CategoryModel.findOne({ userId })
@@ -192,9 +220,17 @@ const categoryRoutes = factory
 			schema: categoryUpdateBodySchema,
 		});
 		const { expectedRevision, encryptionVersion } = body;
-		const { userId, minClientVersion } = context.var.auth;
+		const { auth } = context.var;
+		const { userId, minClientVersion } = auth;
 
 		assertWriteFormat({ minClientVersion, encryptionVersion });
+
+		const sealedPayload = readSealedPayload(body);
+
+		if (sealedPayload) {
+			assertKnownEpoch({ auth, keyEpoch: sealedPayload.keyEpoch });
+		}
+
 		await findEditableCategory({ id, userId });
 
 		const { filter, update } = toCategoryUpdate(body);

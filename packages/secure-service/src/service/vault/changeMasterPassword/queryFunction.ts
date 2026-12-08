@@ -6,6 +6,8 @@ const changeMasterPassword = (change: {
 	salt: string;
 	authHash: string;
 	encryptedVaultKey: string;
+	keyEpoch: number;
+	previousKeys: { epoch: number; encryptedKey: string }[];
 }) =>
 	requestApi({
 		method: "PATCH",

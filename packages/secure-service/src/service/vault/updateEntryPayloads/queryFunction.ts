@@ -7,6 +7,7 @@ const updateEntryPayloads = (
 		expectedRevision: number;
 		encryptedData: string;
 		iv: string;
+		keyEpoch: number;
 	}[],
 ) =>
 	requestApi({

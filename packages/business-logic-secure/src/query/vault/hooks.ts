@@ -7,6 +7,7 @@ import {
 	deletePasswordEntry,
 	migrateVault,
 	restorePasswordEntry,
+	retirePreviousKeys,
 	updateCategory,
 	updatePasswordEntry,
 } from "secure-service";
@@ -24,6 +25,9 @@ import {
 	openWithPassword,
 } from "../../service/vaultKeys";
 import {
+	forgetPreviousKeys,
+	getKeyEpoch,
+	hasPreviousKeys,
 	openVault,
 	useIsVaultUnlocked,
 	useVaultGeneration,
@@ -163,7 +167,7 @@ const useRecoverEntries = () => {
 
 			const resealed = await Promise.all(
 				recovered.map(async ({ entry, secrets }) => {
-					const { encryptedData, iv } = await sealEntry({
+					const { encryptedData, iv, keyEpoch } = await sealEntry({
 						id: entry.id,
 						entry: {
 							...secrets,
@@ -181,6 +185,7 @@ const useRecoverEntries = () => {
 						expectedRevision: entry.revision,
 						encryptedData,
 						iv,
+						keyEpoch,
 					};
 				}),
 			);
@@ -258,12 +263,14 @@ const useFormatUpgrade = () => {
 				vaultQueryOptions({ includeDeleted: true, generation }),
 			);
 			let migratedCount = 0;
+			let skippedCount = 0;
 
 			try {
 				for (const batch of await buildFormatMigration(vault)) {
 					const result = await migrateVault(batch);
 
 					migratedCount += result.migratedCount;
+					skippedCount += result.skippedCount;
 				}
 			} finally {
 				if (migratedCount > 0) {
@@ -271,6 +278,14 @@ const useFormatUpgrade = () => {
 						queryKey: VAULT_QUERY_KEY,
 					});
 				}
+			}
+
+			if (skippedCount === 0 && hasPreviousKeys()) {
+				await retirePreviousKeys(getKeyEpoch());
+				forgetPreviousKeys();
+				await queryClient.invalidateQueries({
+					queryKey: vaultKeysQueryOptions().queryKey,
+				});
 			}
 
 			return { migratedCount };

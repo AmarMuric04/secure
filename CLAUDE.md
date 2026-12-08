@@ -168,6 +168,18 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   Mark-used and breach flags re-seal the payload
   (`PATCH /api/vault/passwords/payload`) and are dropped if the entry changed
   meanwhile.
+- Changing the master password makes a new vault key (`rotateVaultKey`):
+  the account's `keyEpoch` goes up by one, and every older key is kept in
+  `previousKeys`, sealed under the new key (AES-GCM, additional data
+  `sealed:previous-key:v1:<epoch>`). `PATCH /api/vault/keys` swaps all of it
+  in one compare-and-swap, raises `minClientVersion` to 3 and signs out other
+  sessions. The vault session is a keyring (`vaultKey`, `keyEpoch`,
+  `previousKeys`); records open with the key of their own `keyEpoch` and are
+  always sealed under the current one. `useFormatUpgrade` re-seals records on
+  an older epoch through `/format/migrate`, then retires the old keys
+  (`POST /api/vault/keys/retire`, refused while any sealed record is still on
+  an older epoch). Writes on an epoch the account no longer holds get
+  `KEY_CHANGED`, which locks the tab.
 - Every query filters by the session's `userId`. Category ids in entry writes
   and `moveTo` are checked for ownership.
 - Rate limits are keyed by account (email or user id) as well as by IP

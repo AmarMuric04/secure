@@ -9,6 +9,7 @@ const updatePasswordEntry = ({
 	encryptionVersion: 2;
 	encryptedData: string;
 	iv: string;
+	keyEpoch: number;
 	categoryId: string | null;
 	expectedRevision: number;
 }) =>
