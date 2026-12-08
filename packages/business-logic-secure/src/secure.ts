@@ -2,6 +2,7 @@ import {
 	useConfirmRegistration,
 	useLogin,
 	useLogout,
+	useMfaOptions,
 	useRegister,
 	useSession,
 	useVerifyMfa,
@@ -21,10 +22,14 @@ import {
 	useOpenBackup,
 } from "./query/transfer";
 import {
+	useAddPasskey,
 	useDeleteAccount,
 	useDisableMfa,
 	useEnableMfa,
 	useMfaSetup,
+	usePasskeys,
+	usePreparePasskey,
+	useRemovePasskey,
 	useUpdateProfile,
 } from "./query/user";
 import {
@@ -47,6 +52,7 @@ const secure = {
 	auth: {
 		useSession,
 		useLogin,
+		useMfaOptions,
 		useVerifyMfa,
 		useRegister,
 		useConfirmRegistration,
@@ -84,6 +90,10 @@ const secure = {
 		useMfaSetup,
 		useEnableMfa,
 		useDisableMfa,
+		usePasskeys,
+		usePreparePasskey,
+		useAddPasskey,
+		useRemovePasskey,
 	},
 };
 

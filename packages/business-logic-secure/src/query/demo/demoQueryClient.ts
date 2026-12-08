@@ -1,8 +1,13 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
 
-import { buildDemoUser, buildDemoVault } from "../../service/demoVault";
+import {
+	buildDemoPasskeys,
+	buildDemoUser,
+	buildDemoVault,
+} from "../../service/demoVault";
 import { getVaultGeneration } from "../../vaultSession";
 import { sessionQueryOptions } from "../auth/queryOptions";
+import { passkeysQueryOptions } from "../user/queryOptions";
 import { vaultQueryOptions } from "../vault/queryOptions";
 
 const LOCAL_QUERY_PREFIX = ["vault", "audit"];
@@ -36,6 +41,10 @@ const createDemoQueryClient = (now: number) => {
 	};
 
 	client.setQueryData(sessionQueryOptions().queryKey, buildDemoUser(now));
+	client.setQueryData(
+		passkeysQueryOptions().queryKey,
+		buildDemoPasskeys(now),
+	);
 	client.setQueryData(
 		vaultQueryOptions({
 			includeDeleted: false,

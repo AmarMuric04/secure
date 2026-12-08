@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getMfaSetup } from "secure-service";
+import { getMfaSetup, getPasskeys } from "secure-service";
 
 const mfaSetupQueryOptions = () =>
 	queryOptions({
@@ -10,4 +10,12 @@ const mfaSetupQueryOptions = () =>
 		retry: false,
 	});
 
-export { mfaSetupQueryOptions };
+const passkeysQueryOptions = () =>
+	queryOptions({
+		queryKey: ["passkeys"],
+		queryFn: getPasskeys,
+		select: (data) => data.passkeys,
+		staleTime: 30_000,
+	});
+
+export { mfaSetupQueryOptions, passkeysQueryOptions };

@@ -5,17 +5,21 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import {
+	addPasskey,
 	deleteAccount,
 	disableMfa,
 	enableMfa,
+	getPasskeyOptions,
 	type getSession,
+	removePasskey,
 	updateProfile,
 } from "secure-service";
 
+import { createPasskey } from "../../service/passkeyCeremony";
 import { deriveAuthHash } from "../../service/vaultKeys";
 import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { sessionQueryOptions } from "../auth/queryOptions";
-import { mfaSetupQueryOptions } from "./queryOptions";
+import { mfaSetupQueryOptions, passkeysQueryOptions } from "./queryOptions";
 
 const UPDATE_PROFILE_SCOPE = "updateProfile";
 
@@ -129,10 +133,58 @@ const useEnableMfa = () => {
 				code,
 				authHash: await deriveAuthHash(password),
 			}),
-		onSuccess: () =>
-			queryClient.invalidateQueries({
-				queryKey: sessionQueryOptions().queryKey,
-			}),
+		onSuccess: ({ user }) => {
+			queryClient.setQueryData(sessionQueryOptions().queryKey, user);
+		},
+	});
+};
+
+const refreshTwoFactor = (queryClient: QueryClient) =>
+	Promise.all([
+		queryClient.invalidateQueries({
+			queryKey: passkeysQueryOptions().queryKey,
+		}),
+		queryClient.invalidateQueries({
+			queryKey: sessionQueryOptions().queryKey,
+		}),
+	]);
+
+const usePasskeys = ({ enabled }: { enabled: boolean }) =>
+	useQuery({ ...passkeysQueryOptions(), enabled });
+
+const usePreparePasskey = () =>
+	useMutation({
+		mutationFn: async (password: string) =>
+			getPasskeyOptions(await deriveAuthHash(password)),
+	});
+
+const useAddPasskey = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async ({
+			name,
+			options,
+		}: {
+			name: string;
+			options: Parameters<typeof createPasskey>[0];
+		}) => addPasskey({ name, response: await createPasskey(options) }),
+		onSuccess: () => refreshTwoFactor(queryClient),
+	});
+};
+
+const useRemovePasskey = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async ({
+			id,
+			password,
+		}: {
+			id: string;
+			password: string;
+		}) => removePasskey({ id, authHash: await deriveAuthHash(password) }),
+		onSuccess: () => refreshTwoFactor(queryClient),
 	});
 };
 
@@ -154,9 +206,13 @@ const useDisableMfa = () => {
 };
 
 export {
+	useAddPasskey,
 	useDeleteAccount,
 	useDisableMfa,
 	useEnableMfa,
 	useMfaSetup,
+	usePasskeys,
+	usePreparePasskey,
+	useRemovePasskey,
 	useUpdateProfile,
 };

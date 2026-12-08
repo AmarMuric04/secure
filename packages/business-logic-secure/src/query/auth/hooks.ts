@@ -15,6 +15,7 @@ import {
 	verifyMfa,
 } from "secure-service";
 
+import { signWithPasskey } from "../../service/passkeyCeremony";
 import { openWithMasterKeys } from "../../service/vaultKeys";
 import {
 	closeVault,
@@ -24,7 +25,7 @@ import {
 } from "../../vaultSession";
 import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { clearAccountData } from "./clearAccountData";
-import { sessionQueryOptions } from "./queryOptions";
+import { mfaOptionsQueryOptions, sessionQueryOptions } from "./queryOptions";
 
 const writeSignedInUser = async ({
 	queryClient,
@@ -80,20 +81,50 @@ const useLogin = () => {
 	});
 };
 
+const toMfaRequest = async (
+	verification:
+		| { method: "totp" | "backup"; code: string; mfaToken?: string }
+		| {
+				method: "passkey";
+				passkeyOptions: Parameters<typeof signWithPasskey>[0];
+				mfaToken?: string;
+		  },
+) => {
+	if (verification.method !== "passkey") {
+		return verification;
+	}
+
+	const { passkeyOptions, mfaToken } = verification;
+
+	return {
+		method: "passkey" as const,
+		response: await signWithPasskey(passkeyOptions),
+		mfaToken,
+	};
+};
+
+const useMfaOptions = ({ mfaToken }: { mfaToken?: string }) =>
+	useQuery(mfaOptionsQueryOptions({ mfaToken }));
+
 const useVerifyMfa = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async (verification: Parameters<typeof verifyMfa>[0]) => {
+		mutationFn: async (
+			verification: Parameters<typeof toMfaRequest>[0],
+		) => {
+			const { user } = await verifyMfa(await toMfaRequest(verification));
+
 			await clearAccountData(queryClient);
-
-			const { user } = await verifyMfa(verification);
-
 			await runDeferredUnlock().catch(() => null);
 
 			return user;
 		},
 		onSuccess: (user) => writeSignedInUser({ queryClient, user }),
+		onError: () =>
+			queryClient.invalidateQueries({
+				queryKey: [mfaOptionsQueryOptions({}).queryKey[0]],
+			}),
 	});
 };
 
@@ -161,5 +192,6 @@ export {
 	useLogout,
 	useRegister,
 	useSession,
+	useMfaOptions,
 	useVerifyMfa,
 };

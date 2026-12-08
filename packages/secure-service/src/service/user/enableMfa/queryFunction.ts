@@ -1,5 +1,5 @@
 import { requestApi } from "../../../client";
-import { backupCodesSchema } from "./schema";
+import { enabledMfaSchema } from "./schema";
 
 const enableMfa = (confirmation: {
 	secret: string;
@@ -10,7 +10,7 @@ const enableMfa = (confirmation: {
 		method: "POST",
 		path: "/api/user/mfa",
 		body: confirmation,
-		schema: backupCodesSchema,
+		schema: enabledMfaSchema,
 	});
 
 export { enableMfa };
