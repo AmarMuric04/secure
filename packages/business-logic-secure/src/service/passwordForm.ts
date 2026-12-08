@@ -88,6 +88,16 @@ const toPasswordEntryFields = (
 	favorite: values.favorite,
 });
 
+const keepLatestUnlessEdited = <Value>({
+	edited,
+	loaded,
+	latest,
+}: {
+	edited: Value;
+	loaded: Value;
+	latest: Value;
+}) => (JSON.stringify(edited) === JSON.stringify(loaded) ? latest : edited);
+
 const toUpdatedEntry = <
 	Entry extends Parameters<typeof sealEntry>[0]["entry"] & {
 		id: string;
@@ -96,10 +106,12 @@ const toUpdatedEntry = <
 >({
 	entry,
 	fields,
+	loadedFields,
 	now,
 }: {
 	entry: Entry;
 	fields: ReturnType<typeof toPasswordEntryFields>;
+	loadedFields: ReturnType<typeof toPasswordEntryFields>;
 	now: number;
 }) => {
 	const isPasswordChanged = entry.password !== fields.password;
@@ -107,6 +119,21 @@ const toUpdatedEntry = <
 	return {
 		...entry,
 		...fields,
+		favorite: keepLatestUnlessEdited({
+			edited: fields.favorite,
+			loaded: loadedFields.favorite,
+			latest: entry.favorite,
+		}),
+		categoryId: keepLatestUnlessEdited({
+			edited: fields.categoryId,
+			loaded: loadedFields.categoryId,
+			latest: entry.categoryId,
+		}),
+		tags: keepLatestUnlessEdited({
+			edited: fields.tags,
+			loaded: loadedFields.tags,
+			latest: entry.tags,
+		}),
 		isCompromised: entry.isCompromised && !isPasswordChanged,
 		passwordHistory: isPasswordChanged
 			? pushPasswordHistory({
