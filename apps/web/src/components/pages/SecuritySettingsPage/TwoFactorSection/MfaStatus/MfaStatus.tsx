@@ -45,8 +45,8 @@ const MfaStatus: React.FC<{
 					</p>
 					<p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
 						{isEnabled
-							? "A 6-digit code is required every time you sign in"
-							: "Ask for a code from your phone when you sign in"}
+							? "A 6-digit code from your phone works at sign-in"
+							: "Use a 6-digit code from an app on your phone"}
 					</p>
 				</div>
 			</div>
@@ -56,7 +56,7 @@ const MfaStatus: React.FC<{
 					Turn off
 				</Button>
 			) : (
-				<Button size="sm" onClick={onEnable}>
+				<Button size="sm" variant="outline" onClick={onEnable}>
 					Set up
 				</Button>
 			)}

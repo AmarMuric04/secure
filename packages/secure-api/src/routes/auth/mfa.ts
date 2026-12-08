@@ -2,14 +2,18 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { z } from "zod";
 
-import { MfaChallengeModel, UserModel } from "../../db";
+import { MfaChallengeModel, PasskeyModel, UserModel } from "../../db";
 import { recordAudit } from "../../http/audit";
 import { apiError } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceRateLimit, readBody } from "../../http/request";
-import { totpCodeSchema } from "../../http/schemas";
+import { passkeyAssertionSchema, totpCodeSchema } from "../../http/schemas";
 import { toPublicUser } from "../../http/serializers";
 import { startSession } from "../../http/session";
+import {
+	createAuthenticationOptions,
+	verifyAuthentication,
+} from "../../security/passkeys";
 import {
 	isSealedSecret,
 	openSecret,
@@ -22,11 +26,18 @@ import { hashToken } from "../../security/tokens";
 const MAX_MFA_ATTEMPTS = 5;
 const MFA_COOKIE = "mfa";
 
+const mfaTokenSchema = z.string().min(1).optional();
+
 const mfaBodySchema = z.discriminatedUnion("method", [
+	z.object({
+		method: z.literal("passkey"),
+		response: passkeyAssertionSchema,
+		mfaToken: mfaTokenSchema,
+	}),
 	z.object({
 		method: z.literal("totp"),
 		code: totpCodeSchema,
-		mfaToken: z.string().min(1).optional(),
+		mfaToken: mfaTokenSchema,
 	}),
 	z.object({
 		method: z.literal("backup"),
@@ -35,7 +46,7 @@ const mfaBodySchema = z.discriminatedUnion("method", [
 			.trim()
 			.regex(/^[a-f\d]{8,10}$/i)
 			.transform((code) => code.toUpperCase()),
-		mfaToken: z.string().min(1).optional(),
+		mfaToken: mfaTokenSchema,
 	}),
 ]);
 
@@ -130,7 +141,7 @@ const verifySecondFactor = async ({
 	});
 };
 
-const takeChallenge = async ({
+const readOpenChallengeFilter = ({
 	context,
 	mfaToken,
 }: {
@@ -143,75 +154,194 @@ const takeChallenge = async ({
 		return null;
 	}
 
+	return {
+		tokenHash: hashToken(token),
+		expiresAt: { $gt: new Date() },
+		attempts: { $lt: MAX_MFA_ATTEMPTS },
+	};
+};
+
+const takeChallenge = async (
+	request: Parameters<typeof readOpenChallengeFilter>[0],
+) => {
+	const filter = readOpenChallengeFilter(request);
+
+	if (!filter) {
+		return null;
+	}
+
 	return MfaChallengeModel.findOneAndUpdate(
-		{
-			tokenHash: hashToken(token),
-			expiresAt: { $gt: new Date() },
-			attempts: { $lt: MAX_MFA_ATTEMPTS },
-		},
-		{ $inc: { attempts: 1 } },
-		{ returnDocument: "after" },
+		filter,
+		{ $inc: { attempts: 1 }, $unset: { passkeyChallenge: "" } },
+		{ returnDocument: "before" },
 	).lean();
 };
 
-const mfaRoutes = factory.createApp().post("/mfa", async (context) => {
-	const { method, code, mfaToken } = await readBody({
-		context,
-		schema: mfaBodySchema,
+const expiredChallenge = () =>
+	apiError({
+		status: 401,
+		code: "INVALID_CHALLENGE",
+		message: "This sign-in attempt has expired. Please sign in again.",
 	});
-	const challenge = await takeChallenge({ context, mfaToken });
 
-	if (!challenge) {
-		throw apiError({
-			status: 401,
-			code: "INVALID_CHALLENGE",
-			message: "This sign-in attempt has expired. Please sign in again.",
+const readMfaMethods = async (user: {
+	_id: { toString: () => string };
+	mfaSecret?: string | null;
+	mfaBackupCodes?: string[] | null;
+}) => {
+	const hasPasskey = await PasskeyModel.exists({
+		userId: user._id.toString(),
+	});
+
+	return [
+		...(hasPasskey ? ["passkey" as const] : []),
+		...(user.mfaSecret ? ["totp" as const] : []),
+		...((user.mfaBackupCodes ?? []).length > 0 ? ["backup" as const] : []),
+	];
+};
+
+const verifyMfaAttempt = async ({
+	context,
+	user,
+	body,
+	passkeyChallenge,
+}: {
+	context: Context;
+	user: Parameters<typeof verifySecondFactor>[0]["user"];
+	body: z.infer<typeof mfaBodySchema>;
+	passkeyChallenge?: string | null;
+}) => {
+	if (body.method !== "passkey") {
+		return verifySecondFactor({
+			user,
+			method: body.method,
+			code: body.code,
 		});
 	}
 
-	await enforceRateLimit({ limit: "mfaByUser", subject: challenge.userId });
+	if (!passkeyChallenge) {
+		return false;
+	}
 
-	const user = await UserModel.findOne({
-		_id: challenge.userId,
-		status: "active",
-		mfaEnabled: true,
+	return verifyAuthentication({
+		context,
+		userId: user._id.toString(),
+		response: body.response,
+		expectedChallenge: passkeyChallenge,
 	});
+};
 
-	if (!user || !(await verifySecondFactor({ user, method, code }))) {
-		await recordAudit({
+const mfaRoutes = factory
+	.createApp()
+	.post("/mfa/options", async (context) => {
+		const { mfaToken } = await readBody({
+			context,
+			schema: z.object({ mfaToken: mfaTokenSchema }),
+		});
+		const filter = readOpenChallengeFilter({ context, mfaToken });
+		const challenge = filter
+			? await MfaChallengeModel.findOne(filter).lean()
+			: null;
+
+		if (!challenge) {
+			throw expiredChallenge();
+		}
+
+		const user = await UserModel.findOne({
+			_id: challenge.userId,
+			status: "active",
+			mfaEnabled: true,
+		})
+			.select("mfaSecret mfaBackupCodes")
+			.lean();
+
+		if (!user) {
+			throw expiredChallenge();
+		}
+
+		const passkeyOptions = await createAuthenticationOptions({
 			context,
 			userId: challenge.userId,
-			action: "login_failed",
+		});
+
+		if (passkeyOptions) {
+			await MfaChallengeModel.updateOne(
+				{ _id: challenge._id },
+				{ passkeyChallenge: passkeyOptions.challenge },
+			);
+		}
+
+		return context.json({
+			methods: await readMfaMethods(user),
+			passkeyOptions,
+		});
+	})
+	.post("/mfa", async (context) => {
+		const body = await readBody({ context, schema: mfaBodySchema });
+		const { method, mfaToken } = body;
+		const challenge = await takeChallenge({ context, mfaToken });
+
+		if (!challenge) {
+			throw expiredChallenge();
+		}
+
+		await enforceRateLimit({
+			limit: "mfaByUser",
+			subject: challenge.userId,
+		});
+
+		const user = await UserModel.findOne({
+			_id: challenge.userId,
+			status: "active",
+			mfaEnabled: true,
+		});
+
+		if (
+			!user ||
+			!(await verifyMfaAttempt({
+				context,
+				user,
+				body,
+				passkeyChallenge: challenge.passkeyChallenge,
+			}))
+		) {
+			await recordAudit({
+				context,
+				userId: challenge.userId,
+				action: "login_failed",
+				resourceType: "user",
+				metadata: { reason: "invalid_mfa_code", method },
+			});
+
+			throw apiError({
+				status: 401,
+				code: "INVALID_CODE",
+				message:
+					method === "passkey"
+						? "That passkey didn't work. Try again or use a code."
+						: "Invalid verification code",
+			});
+		}
+
+		const userId = user._id.toString();
+
+		await MfaChallengeModel.deleteOne({ _id: challenge._id });
+		deleteCookie(context, MFA_COOKIE, {
+			prefix: "host",
+			path: "/",
+			secure: true,
+		});
+		await startSession({ context, userId });
+		await recordAudit({
+			context,
+			userId,
+			action: "login",
 			resourceType: "user",
-			metadata: { reason: "invalid_mfa_code", method },
+			resourceId: userId,
+			metadata: { mfaMethod: method },
 		});
 
-		throw apiError({
-			status: 401,
-			code: "INVALID_CODE",
-			message: "Invalid verification code",
-		});
-	}
-
-	const userId = user._id.toString();
-
-	await MfaChallengeModel.deleteOne({ _id: challenge._id });
-	deleteCookie(context, MFA_COOKIE, {
-		prefix: "host",
-		path: "/",
-		secure: true,
+		return context.json({ user: toPublicUser(user) });
 	});
-	await startSession({ context, userId });
-	await recordAudit({
-		context,
-		userId,
-		action: "login",
-		resourceType: "user",
-		resourceId: userId,
-		metadata: { mfaMethod: method },
-	});
-
-	return context.json({ user: toPublicUser(user) });
-});
 
 export { MFA_COOKIE, mfaRoutes, verifySecondFactor };

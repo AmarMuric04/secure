@@ -76,7 +76,11 @@ component only calls `mutate`.
 - `secure.auth`: `useSession()` (user or `null`), `useLogin()`
   (`{ email, password }` → `{ status: "authenticated", user }` or
   `{ status: "mfa", mfaToken }`; unlocks the vault on success),
-  `useVerifyMfa()` (`{ method: "totp" | "backup", code, mfaToken? }`),
+  `useMfaOptions({ mfaToken? })` (`{ methods, passkeyOptions }`, passkey
+  first when the account has one), `useVerifyMfa()`
+  (`{ method: "totp" | "backup", code, mfaToken? }` or
+  `{ method: "passkey", passkeyOptions, mfaToken? }`; the browser's passkey
+  prompt opens inside `mutate`, so call it straight from a click),
   `useRegister()` (`{ email, name?, password }` → `{ token, email }`),
   `useConfirmRegistration()` (`{ token, code }`), `useLogout()`.
 - `secure.vault`: `useVault({ includeDeleted })` → `{ passwords, categories }`
@@ -97,8 +101,13 @@ component only calls `mutate`.
   (`{ id, moveTo? }`). Every vault mutation invalidates the vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
   `useDeleteAccount()` (master password), `useMfaSetup({ enabled })`,
-  `useEnableMfa()` (`{ secret, code, password }` → `{ backupCodes }`), `useDisableMfa()`
-  (`{ password, code }`).
+  `useEnableMfa()` (`{ secret, code, password }` →
+  `{ user, backupCodes }`), `useDisableMfa()` (`{ password, code }`),
+  `usePasskeys({ enabled })`, `usePreparePasskey()` (master password →
+  `{ options }`), `useAddPasskey()` (`{ name, options }` →
+  `{ passkey, backupCodes }`; call from a click), `useRemovePasskey()`
+  (`{ id, password }`). The user carries `mfaEnabled` (any second factor) and
+  `hasAuthenticatorApp`.
 - Plain exports: `calculatePasswordStrength(password)` →
   `{ score, label, entropy, crackTime, feedback, isWeak }`, `STRENGTH_LABELS`,
   `generatePassword(options)`, `generatePassphrase(options)`,
@@ -123,8 +132,14 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   Locking (`useVaultLock().lock`, auto-lock after `autoLockMinutes` idle,
   logout) removes the decrypted queries from the cache.
 - The master password never leaves the browser. Re-authentication for
-  dangerous actions (delete account, enable or disable MFA, key upgrade) sends the
-  derived auth hash, which the API checks with bcrypt under a rate limit.
+  dangerous actions (delete account, add or remove a passkey, enable or
+  disable the authenticator app, key upgrade) sends the derived auth hash,
+  which the API checks with bcrypt under a rate limit.
+- Two-factor offers passkeys first (recommended, phishing-resistant) and the
+  authenticator app as an equal alternative. Backup codes come with the first
+  second factor and are cleared when the last one goes. The server stores only
+  passkey public keys. Passkeys are bound to the host they were made on (RP ID
+  from the request URL).
 - Sessions are opaque random tokens in an `HttpOnly; Secure; SameSite=Strict`
   `__Host-session` cookie, stored hashed server-side and revocable. Every
   non-GET API request must carry `x-secure-client: web` and must not be

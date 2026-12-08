@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getSession } from "secure-service";
+import { getMfaOptions, getSession } from "secure-service";
 
 const sessionQueryOptions = () =>
 	queryOptions({
@@ -9,4 +9,13 @@ const sessionQueryOptions = () =>
 		retry: false,
 	});
 
-export { sessionQueryOptions };
+const mfaOptionsQueryOptions = ({ mfaToken }: { mfaToken?: string }) =>
+	queryOptions({
+		queryKey: ["mfaOptions", mfaToken],
+		queryFn: () => getMfaOptions({ mfaToken }),
+		staleTime: Infinity,
+		gcTime: 0,
+		retry: false,
+	});
+
+export { mfaOptionsQueryOptions, sessionQueryOptions };

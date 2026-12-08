@@ -1,17 +1,17 @@
-import type { Context } from "hono";
 import { z } from "zod";
 
 import {
 	AuditLogModel,
 	AuthSessionModel,
 	CategoryModel,
+	PasskeyModel,
 	PasswordEntryModel,
 	UserModel,
 } from "../../db";
-import { recordAudit, recordFailedReauthentication } from "../../http/audit";
-import { apiError, invalidCredentials, notFound } from "../../http/errors";
+import { recordAudit } from "../../http/audit";
+import { apiError, notFound } from "../../http/errors";
 import { factory } from "../../http/factory";
-import { enforceRateLimit, readBody } from "../../http/request";
+import { readBody } from "../../http/request";
 import {
 	authHashSchema,
 	settingsSchema,
@@ -20,53 +20,28 @@ import {
 import { toPublicUser } from "../../http/serializers";
 import { endAllSessions, endSession, requireSession } from "../../http/session";
 import { sealSecret } from "../../security/secretBox";
-import { hashSecret, verifySecret } from "../../security/secrets";
 import {
 	createOtpauthUrl,
 	createTotpSecret,
 	findTotpStep,
 	isValidTotpSecret,
 } from "../../security/totp";
-import { createHexCode } from "../../security/tokens";
 import { verifySecondFactor } from "../auth";
+import { turnOnSecondFactor } from "./backupCodes";
+import { passkeyRoutes } from "./passkeys";
+import { reauthenticate } from "./reauthenticate";
 
-const BACKUP_CODE_COUNT = 10;
-
-const reauthenticate = async ({
-	context,
-	userId,
-	authHash,
-}: {
-	context: Context;
-	userId: string;
-	authHash: string;
-}) => {
-	await enforceRateLimit({ limit: "reauthenticateByUser", subject: userId });
-
-	const user = await UserModel.findById(userId);
-
-	if (user && !user.authHash) {
-		throw apiError({
-			status: 403,
-			code: "MASTER_PASSWORD_REQUIRED",
-			message: "Set a master password before doing this",
-		});
-	}
-
-	if (
-		!user ||
-		!(await verifySecret({ secret: authHash, secretHash: user.authHash }))
-	) {
-		await recordFailedReauthentication({ context, userId });
-		throw invalidCredentials();
-	}
-
-	return user;
-};
+const authenticatorAppAlreadyOn = () =>
+	apiError({
+		status: 409,
+		code: "ALREADY_ENABLED",
+		message: "The authenticator app is already set up",
+	});
 
 const userRoutes = factory
 	.createApp()
 	.use(requireSession)
+	.route("/passkeys", passkeyRoutes)
 	.get("/profile", async (context) => {
 		const user = await UserModel.findById(context.var.auth.userId).lean();
 
@@ -135,19 +110,15 @@ const userRoutes = factory
 	})
 	.get("/mfa", async (context) => {
 		const user = await UserModel.findById(context.var.auth.userId)
-			.select("email mfaEnabled")
+			.select("email mfaSecret")
 			.lean();
 
 		if (!user) {
 			throw notFound("User not found");
 		}
 
-		if (user.mfaEnabled) {
-			throw apiError({
-				status: 409,
-				code: "ALREADY_ENABLED",
-				message: "Two-factor authentication is already enabled",
-			});
+		if (user.mfaSecret) {
+			throw authenticatorAppAlreadyOn();
 		}
 
 		const secret = createTotpSecret();
@@ -168,7 +139,7 @@ const userRoutes = factory
 		});
 		const { userId, sessionId } = context.var.auth;
 
-		await reauthenticate({ context, userId, authHash });
+		const user = await reauthenticate({ context, userId, authHash });
 
 		const step = findTotpStep({ secret, code, lastUsedStep: 0 });
 
@@ -180,26 +151,17 @@ const userRoutes = factory
 			});
 		}
 
-		const backupCodes = Array.from({ length: BACKUP_CODE_COUNT }, () =>
-			createHexCode(5),
-		);
+		const mfaSecret = sealSecret({ secret, userId });
 		const { modifiedCount } = await UserModel.updateOne(
-			{ _id: userId, mfaEnabled: { $ne: true } },
-			{
-				mfaEnabled: true,
-				mfaSecret: sealSecret({ secret, userId }),
-				mfaLastUsedStep: step,
-				mfaBackupCodes: await Promise.all(backupCodes.map(hashSecret)),
-			},
+			{ _id: userId, mfaSecret: { $exists: false } },
+			{ mfaSecret, mfaLastUsedStep: step },
 		);
 
 		if (modifiedCount !== 1) {
-			throw apiError({
-				status: 409,
-				code: "ALREADY_ENABLED",
-				message: "Two-factor authentication is already enabled",
-			});
+			throw authenticatorAppAlreadyOn();
 		}
+
+		const backupCodes = await turnOnSecondFactor(userId);
 
 		const { deletedCount } = await AuthSessionModel.deleteMany({
 			userId,
@@ -215,7 +177,14 @@ const userRoutes = factory
 			metadata: { revokedSessions: deletedCount },
 		});
 
-		return context.json({ backupCodes });
+		return context.json({
+			user: toPublicUser({
+				...user.toObject(),
+				mfaEnabled: true,
+				mfaSecret,
+			}),
+			backupCodes,
+		});
 	})
 	.delete("/mfa", async (context) => {
 		const { authHash, code } = await readBody({
@@ -229,7 +198,7 @@ const userRoutes = factory
 		const user = await reauthenticate({ context, userId, authHash });
 
 		if (
-			!user.mfaEnabled ||
+			!user.mfaSecret ||
 			!(await verifySecondFactor({ user, method: "totp", code }))
 		) {
 			throw apiError({
@@ -239,13 +208,15 @@ const userRoutes = factory
 			});
 		}
 
+		const hasPasskey = Boolean(await PasskeyModel.exists({ userId }));
+
 		await UserModel.updateOne(
 			{ _id: userId },
 			{
-				mfaEnabled: false,
+				mfaEnabled: hasPasskey,
 				$unset: { mfaSecret: "" },
-				mfaBackupCodes: [],
 				mfaLastUsedStep: 0,
+				...(hasPasskey ? {} : { mfaBackupCodes: [] }),
 			},
 		);
 		await recordAudit({
@@ -257,7 +228,11 @@ const userRoutes = factory
 		});
 
 		return context.json({
-			user: toPublicUser({ ...user.toObject(), mfaEnabled: false }),
+			user: toPublicUser({
+				...user.toObject(),
+				mfaEnabled: hasPasskey,
+				mfaSecret: null,
+			}),
 		});
 	});
 

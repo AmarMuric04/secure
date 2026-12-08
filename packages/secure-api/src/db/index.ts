@@ -7,5 +7,6 @@ export {
 	PendingRegistrationModel,
 	RateLimitBucketModel,
 } from "./models/challenge";
+export { PasskeyModel, PasskeyRegistrationModel } from "./models/passkey";
 export { PasswordEntryModel } from "./models/passwordEntry";
 export { UserModel } from "./models/user";

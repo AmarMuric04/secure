@@ -1,5 +1,10 @@
 import { z } from "zod";
 
-const backupCodesSchema = z.object({ backupCodes: z.array(z.string()) });
+import { userSchema } from "../../../schemas";
 
-export { backupCodesSchema };
+const enabledMfaSchema = z.object({
+	user: userSchema,
+	backupCodes: z.array(z.string()),
+});
+
+export { enabledMfaSchema };

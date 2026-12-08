@@ -26,7 +26,7 @@ const BackupCodesModal: React.FC<{
 		<Modal
 			isOpen={backupCodes !== null}
 			title="Save your backup codes"
-			description="Each code works once if you lose your authenticator"
+			description="Each code works once, for when your passkey or phone isn't with you"
 			onClose={onClose}
 		>
 			<div className="space-y-4">

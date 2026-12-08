@@ -22,11 +22,79 @@ const userSchema = z.object({
 	avatarUrl: z.string().nullable(),
 	authProvider: z.enum(["credentials", "google"]),
 	mfaEnabled: z.boolean(),
+	hasAuthenticatorApp: z.boolean(),
 	settings: settingsSchema,
 	createdAt: z.string(),
 });
 
 const userResponseSchema = z.object({ user: userSchema });
+
+const requirementSchema = z.enum(["discouraged", "preferred", "required"]);
+
+const passkeyHintsSchema = z
+	.array(z.enum(["hybrid", "security-key", "client-device"]))
+	.optional();
+
+const passkeyDescriptorsSchema = z
+	.array(
+		z.object({
+			id: z.string(),
+			type: z.literal("public-key"),
+			transports: z
+				.array(
+					z.enum([
+						"ble",
+						"cable",
+						"hybrid",
+						"internal",
+						"nfc",
+						"smart-card",
+						"usb",
+					]),
+				)
+				.optional(),
+		}),
+	)
+	.optional();
+
+const passkeyCreationOptionsSchema = z.object({
+	rp: z.object({ name: z.string(), id: z.string().optional() }),
+	user: z.object({
+		id: z.string(),
+		name: z.string(),
+		displayName: z.string(),
+	}),
+	challenge: z.string(),
+	pubKeyCredParams: z.array(
+		z.object({ alg: z.number(), type: z.literal("public-key") }),
+	),
+	timeout: z.number().optional(),
+	excludeCredentials: passkeyDescriptorsSchema,
+	authenticatorSelection: z
+		.object({
+			authenticatorAttachment: z
+				.enum(["platform", "cross-platform"])
+				.optional(),
+			requireResidentKey: z.boolean().optional(),
+			residentKey: requirementSchema.optional(),
+			userVerification: requirementSchema.optional(),
+		})
+		.optional(),
+	hints: passkeyHintsSchema,
+	attestation: z
+		.enum(["none", "indirect", "direct", "enterprise"])
+		.optional(),
+	extensions: z.object({ credProps: z.boolean().optional() }).optional(),
+});
+
+const passkeyRequestOptionsSchema = z.object({
+	challenge: z.string(),
+	timeout: z.number().optional(),
+	rpId: z.string().optional(),
+	allowCredentials: passkeyDescriptorsSchema,
+	userVerification: requirementSchema.optional(),
+	hints: passkeyHintsSchema,
+});
 
 const encryptedEntrySchema = z.object({
 	id: z.string(),
@@ -69,6 +137,8 @@ const entryMetadataSchema = z.object({
 const noContentSchema = z.null();
 
 export {
+	passkeyCreationOptionsSchema,
+	passkeyRequestOptionsSchema,
 	categorySchema,
 	encryptedEntrySchema,
 	entryMetadataSchema,

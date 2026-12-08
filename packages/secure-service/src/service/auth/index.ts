@@ -1,4 +1,5 @@
 export * from "./confirmRegistration";
+export * from "./getMfaOptions";
 export * from "./getSalt";
 export * from "./getSession";
 export * from "./getSessions";

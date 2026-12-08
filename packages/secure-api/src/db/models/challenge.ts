@@ -22,6 +22,7 @@ const mfaChallengeSchema = new Schema({
 	tokenHash: { type: String, required: true, unique: true },
 	userId: { type: String, required: true },
 	attempts: { type: Number, default: 0 },
+	passkeyChallenge: { type: String },
 	expiresAt: { type: Date, required: true },
 });
 

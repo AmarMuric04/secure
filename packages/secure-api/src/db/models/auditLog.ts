@@ -9,6 +9,8 @@ const AUDIT_ACTIONS = [
 	"reauthentication_failed",
 	"mfa_enabled",
 	"mfa_disabled",
+	"passkey_added",
+	"passkey_removed",
 	"password_created",
 	"password_updated",
 	"password_deleted",

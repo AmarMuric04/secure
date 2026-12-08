@@ -172,6 +172,7 @@ const buildDemoUser = (now: number) => ({
 	avatarUrl: null,
 	authProvider: "credentials" as const,
 	mfaEnabled: true,
+	hasAuthenticatorApp: false,
 	settings: {
 		theme: "system" as const,
 		autoLockMinutes: 15,
@@ -188,4 +189,20 @@ const buildDemoUser = (now: number) => ({
 	createdAt: toIsoDaysAgo({ now, days: 1_200 }),
 });
 
-export { buildDemoUser, buildDemoVault, DEMO_SELECTED_ENTRY_ID };
+const buildDemoPasskeys = (now: number) => ({
+	passkeys: [
+		{
+			id: "demo-passkey",
+			name: "MacBook",
+			createdAt: toIsoDaysAgo({ now, days: 400 }),
+			lastUsedAt: toIsoDaysAgo({ now, days: 2 }),
+		},
+	],
+});
+
+export {
+	DEMO_SELECTED_ENTRY_ID,
+	buildDemoPasskeys,
+	buildDemoUser,
+	buildDemoVault,
+};
