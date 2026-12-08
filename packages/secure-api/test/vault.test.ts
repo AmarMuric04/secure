@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Types } from "mongoose";
 
-import { PasswordEntryModel, UserModel } from "../src/db";
+import { CategoryModel, PasswordEntryModel, UserModel } from "../src/db";
 import {
 	callApi,
 	createSessionCookie,
@@ -201,6 +201,54 @@ describe("revisions", () => {
 
 		expect(await readStatus(rename(0))).toBe(200);
 		expect(await readStatus(rename(0))).toBe(409);
+	});
+});
+
+describe("records stored before revisions existed", () => {
+	beforeEach(resetDatabase);
+
+	test("can be edited from revision 0", async () => {
+		const { userId, cookie } = await createSignedInUser("e@sealed.test");
+		const entry = await createEntry({ cookie });
+		const category = await CategoryModel.create({ userId, name: "Old" });
+
+		await PasswordEntryModel.collection.updateOne(
+			{ _id: new Types.ObjectId(entry.id) },
+			{ $unset: { revision: "" } },
+		);
+		await CategoryModel.collection.updateOne(
+			{ _id: category._id },
+			{ $unset: { revision: "" } },
+		);
+
+		expect(
+			await readStatus(
+				callApi({
+					method: "PUT",
+					path: `/vault/passwords/${entry.id}`,
+					cookie,
+					body: {
+						...SEALED_ENTRY,
+						isPasswordChanged: false,
+						expectedRevision: 0,
+					},
+				}),
+			),
+		).toBe(200);
+		expect(
+			await readStatus(
+				callApi({
+					method: "PUT",
+					path: `/vault/categories/${category._id.toString()}`,
+					cookie,
+					body: { name: "Renamed", expectedRevision: 0 },
+				}),
+			),
+		).toBe(200);
+
+		const stored = await readStoredEntry(entry.id);
+
+		expect(stored?.revision).toBe(1);
 	});
 });
 

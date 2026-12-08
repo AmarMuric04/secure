@@ -11,6 +11,7 @@ import {
 import { factory } from "../../http/factory";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
+import { matchRevision } from "../../http/revision";
 import {
 	breachFlagsBodySchema,
 	bulkPasswordEntriesBodySchema,
@@ -233,9 +234,7 @@ const entryRoutes = factory
 				_id: id,
 				userId,
 				deletedAt: null,
-				...(expectedRevision === undefined
-					? {}
-					: { revision: expectedRevision }),
+				...matchRevision(expectedRevision),
 			},
 			{
 				$inc: NEXT_REVISION,

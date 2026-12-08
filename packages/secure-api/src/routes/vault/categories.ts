@@ -6,6 +6,7 @@ import { apiError, notFound, revisionConflict } from "../../http/errors";
 import { factory } from "../../http/factory";
 import { enforceQuota } from "../../http/quota";
 import { readBody, readQuery } from "../../http/request";
+import { matchRevision } from "../../http/revision";
 import { objectIdSchema, revisionSchema } from "../../http/schemas";
 import { toCategory } from "../../http/serializers";
 
@@ -97,9 +98,7 @@ const categoryRoutes = factory
 			{
 				_id: id,
 				userId,
-				...(expectedRevision === undefined
-					? {}
-					: { revision: expectedRevision }),
+				...matchRevision(expectedRevision),
 			},
 			{
 				$set: { ...updates, encryptionVersion: 1 },
