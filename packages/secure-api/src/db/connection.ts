@@ -8,7 +8,8 @@ const connectDatabase = async () => {
 	connection ??= mongoose
 		.connect(getEnv().MONGODB_URI, {
 			bufferCommands: false,
-			maxPoolSize: 10,
+			maxPoolSize: 5,
+			maxIdleTimeMS: 10_000,
 			serverSelectionTimeoutMS: 5_000,
 			socketTimeoutMS: 45_000,
 		})
