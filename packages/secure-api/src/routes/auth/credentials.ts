@@ -7,6 +7,7 @@ import {
 	PendingRegistrationModel,
 	UserModel,
 } from "../../db";
+import { sendSignUpAttemptNotice } from "../../email/sendSignUpAttemptNotice";
 import { sendVerificationCode } from "../../email/sendVerificationCode";
 import { recordAudit } from "../../http/audit";
 import { apiError, invalidCredentials } from "../../http/errors";
@@ -41,6 +42,36 @@ const REGISTRATION_TTL_MS = 15 * MINUTE_MS;
 const MFA_CHALLENGE_TTL_MS = 5 * MINUTE_MS;
 const MAX_CODE_ATTEMPTS = 5;
 const KNOWN_IP_MS = 30 * 24 * 60 * MINUTE_MS;
+const KEPT_PENDING_REGISTRATIONS = 2;
+
+const dropOldPendingRegistrations = async (email: string) => {
+	const older = await PendingRegistrationModel.find({ email })
+		.sort({ _id: -1 })
+		.skip(KEPT_PENDING_REGISTRATIONS)
+		.select("_id")
+		.lean();
+
+	if (older.length > 0) {
+		await PendingRegistrationModel.deleteMany({
+			_id: { $in: older.map(({ _id }) => _id) },
+		});
+	}
+};
+
+const readStoredAuthHash = async (pending: {
+	hashedAuthHash?: string | null;
+	authHash?: string | null;
+}) => {
+	if (pending.hashedAuthHash) {
+		return pending.hashedAuthHash;
+	}
+
+	if (pending.authHash) {
+		return hashSecret(pending.authHash);
+	}
+
+	throw new Error("Pending registration has no auth hash");
+};
 
 const isKnownIp = async ({ userId, ip }: { userId: string; ip: string }) => {
 	if (ip === UNKNOWN_IP) {
@@ -121,33 +152,26 @@ const credentialRoutes = factory
 			subject: registration.email,
 		});
 
-		if (await UserModel.exists({ email: registration.email })) {
-			throw apiError({
-				status: 409,
-				code: "EMAIL_EXISTS",
-				message: "An account with this email already exists",
-			});
-		}
-
+		const { authHash, ...profile } = registration;
+		const isExistingAccount = !!(await UserModel.exists({
+			email: registration.email,
+		}));
 		const token = createToken();
 		const code = createNumericCode(6);
 
-		await PendingRegistrationModel.deleteMany({
-			email: registration.email,
-		});
+		await dropOldPendingRegistrations(registration.email);
 		await PendingRegistrationModel.create({
-			...registration,
+			...profile,
+			hashedAuthHash: await hashSecret(authHash),
 			tokenHash: hashToken(token),
 			codeHash: signValue(`registration:${code}`),
 			expiresAt: new Date(Date.now() + REGISTRATION_TTL_MS),
 		});
 
 		try {
-			await sendVerificationCode({
-				email: registration.email,
-				code,
-				name: registration.name,
-			});
+			await (isExistingAccount
+				? sendSignUpAttemptNotice(registration.email)
+				: sendVerificationCode({ email: registration.email, code }));
 		} catch (error) {
 			console.error("Verification email failed", error);
 			await PendingRegistrationModel.deleteOne({
@@ -216,7 +240,7 @@ const credentialRoutes = factory
 			email: pending.email,
 			name: pending.name,
 			authProvider: "credentials",
-			authHash: await hashSecret(pending.authHash),
+			authHash: await readStoredAuthHash(pending),
 			authSalt: pending.salt,
 			encryptedVaultKey: pending.encryptedVaultKey,
 			keyVersion: 2,
