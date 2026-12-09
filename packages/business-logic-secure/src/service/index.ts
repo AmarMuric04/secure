@@ -105,6 +105,7 @@ export {
 	narrowHomeGrid,
 	NEW_FOLDER_NAME,
 	placeTile,
+	previewHomeGrid,
 	readFolderNaming,
 	ROOT_CONTAINER,
 	suggestFolder,

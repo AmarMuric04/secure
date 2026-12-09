@@ -258,6 +258,65 @@ const placeTile = ({
 	return rest.toSpliced(side === "before" ? index : index + 1, 0, id);
 };
 
+const previewHomeGrid = <
+	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Entry extends {
+		id: string;
+		title: string;
+		username?: string;
+		url?: string;
+		categoryId: string | null;
+	},
+>({
+	grid,
+	entries,
+	activeId,
+	placement,
+}: {
+	grid: ReturnType<typeof buildHomeGrid<Category, Entry>>;
+	entries: Entry[];
+	activeId: string | null;
+	placement: { targetId: string; side: "before" | "after" } | null;
+}) => {
+	if (!activeId || !placement) {
+		return grid;
+	}
+
+	const reorder = <Item extends { id: string }>(items: Item[]) =>
+		arrangeByLayout({
+			items,
+			ids: placeTile({
+				ids: items.map(({ id }) => id),
+				id: activeId,
+				...placement,
+			}),
+		});
+	const folders = grid.folders.map((folder) =>
+		folder.entries.some(({ id }) => id === placement.targetId)
+			? { ...folder, entries: reorder(folder.entries) }
+			: folder,
+	);
+
+	if (!grid.tiles.some(({ id }) => id === placement.targetId)) {
+		return { ...grid, folders };
+	}
+
+	const active = entries.find(({ id }) => id === activeId);
+	const isOnGrid = grid.tiles.some(({ id }) => id === activeId);
+
+	return {
+		folders,
+		tiles: reorder(
+			isOnGrid || !active
+				? grid.tiles
+				: [
+						...grid.tiles,
+						{ kind: "entry" as const, id: activeId, entry: active },
+					],
+		),
+	};
+};
+
 const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
 	entries,
 	moves,
@@ -282,6 +341,7 @@ export {
 	NEW_FOLDER_NAME,
 	placeEntries,
 	placeTile,
+	previewHomeGrid,
 	ROOT_CONTAINER,
 	readFolderNaming,
 	suggestFolder,
