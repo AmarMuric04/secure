@@ -66,7 +66,11 @@ const VaultHome: React.FC<{
 		deletedIds,
 	}: {
 		title: string;
-		previous: { id: string; categoryId: string | null }[];
+		previous: {
+			id: string;
+			categoryId: string | null;
+			from: string | null;
+		}[];
 		deletedIds: string[];
 	}) => {
 		const canUndo = previous.every(
@@ -103,16 +107,19 @@ const VaultHome: React.FC<{
 			(category) => category.id === targetId,
 		)?.name;
 
-		moveEntries.mutate([{ id, categoryId: targetId }], {
-			onSuccess: (result) =>
-				showMoved({
-					title: folderName
-						? `Moved ${entry.title} to ${folderName}`
-						: `Took ${entry.title} out of its folder`,
-					...result,
-				}),
-			onError: showFailed,
-		});
+		moveEntries.mutate(
+			[{ id, categoryId: targetId, from: entry.categoryId }],
+			{
+				onSuccess: (result) =>
+					showMoved({
+						title: folderName
+							? `Moved ${entry.title} to ${folderName}`
+							: `Took ${entry.title} out of its folder`,
+						...result,
+					}),
+				onError: showFailed,
+			},
+		);
 	};
 
 	const handleCreateFolder = ({
@@ -123,16 +130,23 @@ const VaultHome: React.FC<{
 		draggedId: string;
 	}) => {
 		const target = passwords.find((entry) => entry.id === targetId);
+		const dragged = passwords.find((entry) => entry.id === draggedId);
 
-		if (!target || target.categoryId) {
+		if (!target || !dragged || target.categoryId) {
 			return;
 		}
 
-		createFolder.mutate([targetId, draggedId], {
-			onSuccess: ({ name, ...result }) =>
-				showMoved({ title: `Made a folder: ${name}`, ...result }),
-			onError: showFailed,
-		});
+		createFolder.mutate(
+			[
+				{ id: targetId, from: null },
+				{ id: draggedId, from: dragged.categoryId },
+			],
+			{
+				onSuccess: ({ name, ...result }) =>
+					showMoved({ title: `Made a folder: ${name}`, ...result }),
+				onError: showFailed,
+			},
+		);
 	};
 
 	const handleDrop = ({
@@ -219,7 +233,7 @@ const VaultHome: React.FC<{
 		}
 
 		renameFolder.mutate(
-			{ category: openFolder.category, name, isAutoNamed },
+			{ id: openFolder.category.id, name, isAutoNamed },
 			{ onError: showFailed },
 		);
 	};

@@ -18,11 +18,13 @@ import {
 } from "../../service/vaultEntries";
 import {
 	NEW_FOLDER_NAME,
+	placeEntries,
 	readFolderNaming,
 	suggestFolder,
 } from "../../service/vaultHome";
 
 const VAULT_QUERY_KEY = ["vault"];
+const HOME_MUTATION_KEY = ["vaultHome"];
 const NEW_FOLDER_STYLE = { icon: "folder", color: "#6b7280" };
 
 const readCachedVault = (queryClient: QueryClient) => {
@@ -36,6 +38,43 @@ const readCachedVault = (queryClient: QueryClient) => {
 		passwords: vaults.flatMap((vault) => vault.passwords),
 		categories: vaults.flatMap((vault) => vault.categories),
 	};
+};
+
+const patchCachedVault = ({
+	queryClient,
+	patch,
+}: {
+	queryClient: QueryClient;
+	patch: (
+		vault: Awaited<ReturnType<typeof decryptVault>>,
+	) => Awaited<ReturnType<typeof decryptVault>>;
+}) => {
+	queryClient.setQueriesData<Awaited<ReturnType<typeof decryptVault>>>(
+		{ queryKey: VAULT_QUERY_KEY },
+		(vault) => (vault ? patch(vault) : vault),
+	);
+};
+
+const patchCachedCategory = ({
+	queryClient,
+	id,
+	changes,
+}: {
+	queryClient: QueryClient;
+	id: string;
+	changes: Partial<
+		Awaited<ReturnType<typeof decryptVault>>["categories"][number]
+	>;
+}) => {
+	patchCachedVault({
+		queryClient,
+		patch: (vault) => ({
+			...vault,
+			categories: vault.categories.map((category) =>
+				category.id === id ? { ...category, ...changes } : category,
+			),
+		}),
+	});
 };
 
 const findCached = <Item extends { id: string }>({
@@ -55,13 +94,19 @@ const findCached = <Item extends { id: string }>({
 };
 
 const fileEntry = async ({
-	entry,
+	queryClient,
+	id,
 	categoryId,
 }: {
-	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
+	queryClient: QueryClient;
+	id: string;
 	categoryId: string | null;
-}) =>
-	updatePasswordEntry({
+}) => {
+	const entry = findCached({
+		items: readCachedVault(queryClient).passwords,
+		id,
+	});
+	const { password } = await updatePasswordEntry({
 		...(await sealEntry({
 			id: entry.id,
 			entry: { ...entry, categoryId },
@@ -71,15 +116,55 @@ const fileEntry = async ({
 		expectedRevision: entry.revision,
 	});
 
+	patchCachedVault({
+		queryClient,
+		patch: (vault) => ({
+			...vault,
+			passwords: vault.passwords.map((candidate) =>
+				candidate.id === id
+					? {
+							...candidate,
+							revision: password.revision,
+							updatedAt: password.updatedAt,
+						}
+					: candidate,
+			),
+		}),
+	});
+};
+
 const tidyFolder = async ({
-	category,
-	entries,
+	queryClient,
+	id,
 }: {
-	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
-	entries: { title: string; url?: string }[];
+	queryClient: QueryClient;
+	id: string;
 }) => {
+	const vault = readCachedVault(queryClient);
+	const category = vault.categories.find((candidate) => candidate.id === id);
+
+	if (!category) {
+		return false;
+	}
+
+	const entries = vault.passwords.filter(
+		(entry, index, all) =>
+			!entry.deletedAt &&
+			entry.categoryId === id &&
+			all.findIndex((candidate) => candidate.id === entry.id) === index,
+	);
+
 	if (category.isAutoNamed && entries.length === 0) {
-		await deleteCategory({ id: category.id });
+		await deleteCategory({ id });
+		patchCachedVault({
+			queryClient,
+			patch: (cached) => ({
+				...cached,
+				categories: cached.categories.filter(
+					(candidate) => candidate.id !== id,
+				),
+			}),
+		});
 
 		return true;
 	}
@@ -93,17 +178,39 @@ const tidyFolder = async ({
 		return false;
 	}
 
-	await updateCategory({
-		id: category.id,
+	const updated = await updateCategory({
+		id,
 		encryptionVersion: 2,
 		payload: await sealCategory({
-			id: category.id,
+			id,
 			details: { ...suggestion, isAutoNamed: true },
 		}),
 		expectedRevision: category.revision,
 	});
 
+	patchCachedCategory({
+		queryClient,
+		id,
+		changes: { ...suggestion, revision: updated.category.revision },
+	});
+
 	return false;
+};
+
+const placeCachedEntries = ({
+	queryClient,
+	moves,
+}: {
+	queryClient: QueryClient;
+	moves: { id: string; categoryId: string | null }[];
+}) => {
+	patchCachedVault({
+		queryClient,
+		patch: (vault) => ({
+			...vault,
+			passwords: placeEntries({ entries: vault.passwords, moves }),
+		}),
+	});
 };
 
 const moveEntries = async ({
@@ -111,142 +218,205 @@ const moveEntries = async ({
 	moves,
 }: {
 	queryClient: QueryClient;
-	moves: { id: string; categoryId: string | null }[];
+	moves: { id: string; categoryId: string | null; from: string | null }[];
 }) => {
-	const vault = readCachedVault(queryClient);
-	const moved = moves.map(({ id, categoryId }) => ({
-		entry: findCached({ items: vault.passwords, id }),
-		categoryId,
-	}));
-
-	for (const { entry, categoryId } of moved) {
-		await fileEntry({ entry, categoryId });
+	for (const { id, categoryId } of moves) {
+		await fileEntry({ queryClient, id, categoryId });
 	}
 
-	const placement = new Map(
-		moved.map(({ entry, categoryId }) => [entry.id, categoryId]),
-	);
 	const affectedIds = new Set(
-		moved.flatMap(({ entry, categoryId }) =>
-			[entry.categoryId, categoryId].filter(
-				(id): id is string => id !== null,
-			),
+		moves.flatMap(({ categoryId, from }) =>
+			[from, categoryId].filter((id): id is string => id !== null),
 		),
 	);
-	const activePasswords = vault.passwords.filter(
-		(entry, index, all) =>
-			!entry.deletedAt &&
-			all.findIndex((candidate) => candidate.id === entry.id) === index,
-	);
-
 	const deletedIds: string[] = [];
 
-	for (const category of vault.categories.filter(
-		(candidate, index, all) =>
-			affectedIds.has(candidate.id) &&
-			all.findIndex(({ id }) => id === candidate.id) === index,
-	)) {
-		const isDeleted = await tidyFolder({
-			category,
-			entries: activePasswords.filter(
-				(entry) =>
-					(placement.has(entry.id)
-						? placement.get(entry.id)
-						: entry.categoryId) === category.id,
-			),
-		});
-
-		if (isDeleted) {
-			deletedIds.push(category.id);
+	for (const id of affectedIds) {
+		if (await tidyFolder({ queryClient, id })) {
+			deletedIds.push(id);
 		}
 	}
 
 	return {
-		previous: moved.map(({ entry }) => ({
-			id: entry.id,
-			categoryId: entry.categoryId,
+		previous: moves.map(({ id, categoryId, from }) => ({
+			id,
+			categoryId: from,
+			from: categoryId,
 		})),
 		deletedIds,
 	};
 };
 
-const useVaultMutation = <Variables, Result>(
-	mutationFn: (variables: Variables) => Promise<Result>,
-) => {
+const useVaultMutation = <Variables, Result>({
+	mutationFn,
+	onMutate,
+}: {
+	mutationFn: (variables: Variables) => Promise<Result>;
+	onMutate: (variables: Variables) => void;
+}) => {
 	const queryClient = useQueryClient();
 
+	const handleMutate = async (variables: Variables) => {
+		await queryClient.cancelQueries({ queryKey: VAULT_QUERY_KEY });
+		onMutate(variables);
+	};
+
+	const handleRefresh = () =>
+		queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY });
+
+	const handleSuccess = async () => {
+		if (queryClient.isMutating({ mutationKey: HOME_MUTATION_KEY }) > 1) {
+			return;
+		}
+
+		await handleRefresh();
+	};
+
 	return useMutation({
+		mutationKey: HOME_MUTATION_KEY,
 		scope: { id: "updatePassword" },
 		mutationFn,
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY }),
+		onMutate: handleMutate,
+		onSuccess: handleSuccess,
+		onError: handleRefresh,
 	});
 };
 
 const useMoveEntries = () => {
 	const queryClient = useQueryClient();
 
-	return useVaultMutation(
-		async (moves: { id: string; categoryId: string | null }[]) =>
-			moveEntries({ queryClient, moves }),
-	);
+	return useVaultMutation({
+		mutationFn: async (
+			moves: {
+				id: string;
+				categoryId: string | null;
+				from: string | null;
+			}[],
+		) => moveEntries({ queryClient, moves }),
+		onMutate: (moves) => placeCachedEntries({ queryClient, moves }),
+	});
 };
 
 const useCreateFolder = () => {
 	const queryClient = useQueryClient();
 
-	return useVaultMutation(async (entryIds: string[]) => {
-		const { passwords } = readCachedVault(queryClient);
-		const entries = entryIds.map((id) =>
-			findCached({ items: passwords, id }),
-		);
-		const id = createRecordId();
-		const details = suggestFolder(entries) ?? {
-			name: NEW_FOLDER_NAME,
-			...NEW_FOLDER_STYLE,
-		};
-
-		await createCategory({
-			id,
-			encryptionVersion: 2,
-			...(await sealCategory({
-				id,
-				details: { ...details, isAutoNamed: true },
-			})),
-		});
-		await queryClient.refetchQueries({ queryKey: VAULT_QUERY_KEY });
-
-		return {
-			name: details.name,
-			...(await moveEntries({
-				queryClient,
-				moves: entryIds.map((entryId) => ({
-					id: entryId,
-					categoryId: id,
+	const mutation = useVaultMutation({
+		mutationFn: async ({
+			folder,
+			moves,
+		}: {
+			folder: Awaited<
+				ReturnType<typeof decryptVault>
+			>["categories"][number];
+			moves: { id: string; from: string | null }[];
+		}) => {
+			const { category } = await createCategory({
+				id: folder.id,
+				encryptionVersion: 2,
+				...(await sealCategory({
+					id: folder.id,
+					details: {
+						name: folder.name,
+						icon: folder.icon,
+						color: folder.color,
+						isAutoNamed: true,
+					},
 				})),
-			})),
-		};
+			});
+
+			patchCachedCategory({
+				queryClient,
+				id: folder.id,
+				changes: {
+					revision: category.revision,
+					keyEpoch: category.keyEpoch,
+					order: category.order,
+				},
+			});
+
+			return {
+				name: folder.name,
+				...(await moveEntries({
+					queryClient,
+					moves: moves.map(({ id, from }) => ({
+						id,
+						categoryId: folder.id,
+						from,
+					})),
+				})),
+			};
+		},
+		onMutate: ({ folder, moves }) => {
+			patchCachedVault({
+				queryClient,
+				patch: (vault) => ({
+					...vault,
+					categories: [...vault.categories, folder],
+				}),
+			});
+			placeCachedEntries({
+				queryClient,
+				moves: moves.map(({ id }) => ({ id, categoryId: folder.id })),
+			});
+		},
 	});
+
+	const mutate = (
+		$moves: { id: string; from: string | null }[],
+		$options?: Parameters<typeof mutation.mutate>[1],
+	) => {
+		const { passwords } = readCachedVault(queryClient);
+		const details = suggestFolder(
+			$moves.map(({ id }) => findCached({ items: passwords, id })),
+		) ?? { name: NEW_FOLDER_NAME, ...NEW_FOLDER_STYLE };
+		const now = new Date().toISOString();
+
+		mutation.mutate(
+			{
+				folder: {
+					id: createRecordId(),
+					revision: 0,
+					encryptionVersion: 2,
+					keyEpoch: 0,
+					order: 0,
+					isDefault: false,
+					isLocked: false,
+					createdAt: now,
+					updatedAt: now,
+					...details,
+					isAutoNamed: true,
+				},
+				moves: $moves,
+			},
+			$options,
+		);
+	};
+
+	return { ...mutation, mutate };
 };
 
-const useRenameFolder = () =>
-	useVaultMutation(
-		async ({
-			category,
+const useRenameFolder = () => {
+	const queryClient = useQueryClient();
+
+	return useVaultMutation({
+		mutationFn: async ({
+			id,
 			name,
 			isAutoNamed,
 		}: {
-			category: Awaited<
-				ReturnType<typeof decryptVault>
-			>["categories"][number];
+			id: string;
 			name: string;
 			isAutoNamed: boolean;
-		}) =>
-			updateCategory({
-				id: category.id,
+		}) => {
+			const category = findCached({
+				items: readCachedVault(queryClient).categories,
+				id,
+			});
+			const updated = await updateCategory({
+				id,
 				encryptionVersion: 2,
 				payload: await sealCategory({
-					id: category.id,
+					id,
 					details: {
 						name,
 						icon: category.icon,
@@ -255,7 +425,21 @@ const useRenameFolder = () =>
 					},
 				}),
 				expectedRevision: category.revision,
+			});
+
+			patchCachedCategory({
+				queryClient,
+				id,
+				changes: { revision: updated.category.revision },
+			});
+		},
+		onMutate: ({ id, name, isAutoNamed }) =>
+			patchCachedCategory({
+				queryClient,
+				id,
+				changes: { name, isAutoNamed },
 			}),
-	);
+	});
+};
 
 export { useCreateFolder, useMoveEntries, useRenameFolder };
