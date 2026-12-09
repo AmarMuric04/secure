@@ -343,6 +343,7 @@ export {
 	placeTile,
 	previewHomeGrid,
 	ROOT_CONTAINER,
+	readEntryKind,
 	readFolderNaming,
 	suggestFolder,
 };
