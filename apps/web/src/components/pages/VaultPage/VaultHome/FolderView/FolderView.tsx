@@ -1,8 +1,14 @@
 import { useDroppable } from "@dnd-kit/core";
-import { type decryptVault, readFolderNaming } from "business-logic-secure";
+import {
+	type decryptVault,
+	readFolderNaming,
+	secure,
+} from "business-logic-secure";
 import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { LockPrivateButton } from "@/components/shared/LockPrivateButton";
+import { PrivateCategoryLocked } from "@/components/shared/PrivateCategoryLocked";
 import { cn } from "@/lib/utils";
 
 import { HomeTile } from "../HomeTile";
@@ -31,11 +37,13 @@ const FolderView: React.FC<{
 	onTrash,
 	onClose,
 }) => {
+	const privateCategories = secure.vault.usePrivateCategories();
 	const outside = useDroppable({ id: "outside" });
 	const panel = useDroppable({ id: "folder-panel" });
 
 	const [name, setName] = useState(category.name);
 
+	const isLocked = category.isPrivate && !privateCategories.isOpen;
 	const { suggestion, shouldRecommend } = readFolderNaming({
 		category,
 		entries,
@@ -105,7 +113,10 @@ const FolderView: React.FC<{
 					className="mb-2 w-full bg-transparent text-center text-[1.75rem] font-medium tracking-[-0.03em] outline-none"
 				/>
 
-				<div className="mb-4 min-h-8">
+				<div className="mb-4 flex min-h-8 items-center gap-2">
+					{category.isPrivate && privateCategories.isOpen && (
+						<LockPrivateButton />
+					)}
 					{shouldRecommend && suggestion && (
 						<button
 							type="button"
@@ -125,8 +136,12 @@ const FolderView: React.FC<{
 
 				<div
 					ref={panel.setNodeRef}
-					className="grid w-full grid-cols-3 gap-x-4 gap-y-6 rounded-[32px] bg-card/85 p-6 shadow-pop sm:grid-cols-4"
+					className={cn(
+						"grid w-full grid-cols-3 gap-x-4 gap-y-6 rounded-[32px] bg-card/85 p-6 shadow-pop sm:grid-cols-4",
+						isLocked && "grid-cols-1 sm:grid-cols-1",
+					)}
 				>
+					{isLocked && <PrivateCategoryLocked name={category.name} />}
 					{entries.map((entry) => (
 						<TileSlot key={entry.id}>
 							<HomeTile
@@ -142,9 +157,11 @@ const FolderView: React.FC<{
 					))}
 				</div>
 
-				<p className="mt-4 text-center text-[13px] text-subtle">
-					Drag an entry outside to take it out of the folder.
-				</p>
+				{!isLocked && (
+					<p className="mt-4 text-center text-[13px] text-subtle">
+						Drag an entry outside to take it out of the folder.
+					</p>
+				)}
 			</div>
 		</div>
 	);

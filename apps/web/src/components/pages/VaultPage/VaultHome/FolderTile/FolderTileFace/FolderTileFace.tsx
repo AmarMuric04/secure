@@ -1,5 +1,6 @@
 import type { useDraggable } from "@dnd-kit/core";
 import type { decryptVault } from "business-logic-secure";
+import { Lock } from "lucide-react";
 
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ const PREVIEW_SIZE = 9;
 const FolderTileFace: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
+	isLocked: boolean;
 	isDimmed: boolean;
 	isTargeted: boolean;
 	isDragging: boolean;
@@ -31,6 +33,7 @@ const FolderTileFace: React.FC<{
 }> = ({
 	category,
 	entries,
+	isLocked,
 	isDimmed,
 	isTargeted,
 	isDragging,
@@ -41,6 +44,10 @@ const FolderTileFace: React.FC<{
 	onRename,
 	onDelete,
 }) => {
+	const label = isLocked
+		? `${category.name} folder, private`
+		: `${category.name} folder, ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+
 	return (
 		<FolderContextMenu
 			category={category}
@@ -60,21 +67,30 @@ const FolderTileFace: React.FC<{
 					type="button"
 					{...attributes}
 					{...listeners}
-					aria-label={`${category.name} folder, ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}
+					aria-label={label}
 					onClick={() => onOpen(category.id)}
 					className={cn(
-						"grid size-15 grid-cols-3 content-start gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
+						"grid size-15 gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
 						isDragging && "opacity-30",
+						isLocked
+							? "place-items-center"
+							: "grid-cols-3 content-start",
 						isTargeted && "scale-115 bg-accent ring-2 ring-primary",
 					)}
 				>
-					{entries.slice(0, PREVIEW_SIZE).map((entry) => (
-						<VaultEntryAvatar
-							key={entry.id}
-							entry={entry}
-							size="xs"
-						/>
-					))}
+					{isLocked ? (
+						<Lock aria-hidden className="size-5 text-subtle" />
+					) : (
+						entries
+							.slice(0, PREVIEW_SIZE)
+							.map((entry) => (
+								<VaultEntryAvatar
+									key={entry.id}
+									entry={entry}
+									size="xs"
+								/>
+							))
+					)}
 				</button>
 				<span className="w-full truncate px-0.5 text-center text-xs text-foreground/85">
 					{category.name}

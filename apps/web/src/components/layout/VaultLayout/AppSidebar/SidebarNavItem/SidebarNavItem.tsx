@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { motion } from "motion/react";
 
 import { AnimatedCount } from "@/components/shared/AnimatedCount";
@@ -14,8 +15,16 @@ const SidebarNavItem: React.FC<{
 	isActive: boolean;
 	count?: number;
 	isWarning?: boolean;
+	isLocked?: boolean;
 	children: React.ReactNode;
-}> = ({ label, isActive, count, isWarning = false, children }) => {
+}> = ({
+	label,
+	isActive,
+	count,
+	isWarning = false,
+	isLocked = false,
+	children,
+}) => {
 	return (
 		<SidebarMenuItem>
 			{isActive && (
@@ -33,7 +42,13 @@ const SidebarNavItem: React.FC<{
 			>
 				{children}
 			</SidebarMenuButton>
-			{count !== undefined && (
+			{isLocked && (
+				<SidebarMenuBadge className="top-2 animate-reveal text-subtle">
+					<Lock aria-hidden className="size-3" />
+					<span className="sr-only">Private</span>
+				</SidebarMenuBadge>
+			)}
+			{count !== undefined && !isLocked && (
 				<SidebarMenuBadge
 					className={cn(
 						"top-2 animate-reveal font-normal",

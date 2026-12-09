@@ -8,13 +8,34 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui";
 
+const toDeleteHint = ({
+	count,
+	isHidden,
+}: {
+	count: number;
+	isHidden: boolean;
+}) => {
+	if (isHidden) {
+		return "Unlock it first";
+	}
+
+	if (count > 0) {
+		return `Move its ${count} password${count === 1 ? "" : "s"} out first`;
+	}
+
+	return null;
+};
+
 const CategoryActions: React.FC<{
 	count: number;
+	isHidden: boolean;
 	isDeleting: boolean;
 	triggerClassName?: string;
 	onEdit: () => void;
 	onDelete: () => void;
-}> = ({ count, isDeleting, triggerClassName, onEdit, onDelete }) => {
+}> = ({ count, isHidden, isDeleting, triggerClassName, onEdit, onDelete }) => {
+	const deleteHint = toDeleteHint({ count, isHidden });
+
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -34,17 +55,16 @@ const CategoryActions: React.FC<{
 					Edit
 				</DropdownMenuItem>
 				<DropdownMenuItem
-					disabled={count > 0}
+					disabled={!!deleteHint}
 					onClick={onDelete}
 					className="items-start text-destructive focus:text-destructive [&_svg]:mt-0.5 [&_svg]:text-destructive"
 				>
 					<Trash2 />
 					<span>
 						Delete
-						{count > 0 && (
+						{deleteHint && (
 							<span className="block text-xs text-muted-foreground">
-								Move its {count} password
-								{count === 1 ? "" : "s"} out first
+								{deleteHint}
 							</span>
 						)}
 					</span>

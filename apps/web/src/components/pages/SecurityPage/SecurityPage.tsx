@@ -9,6 +9,7 @@ import { Route } from "@/routes/vault/security";
 
 import { AddWebsitesButton } from "./AddWebsitesButton";
 import { BreachCheckButton } from "./BreachCheckButton";
+import { HiddenIssuesNotice } from "./HiddenIssuesNotice";
 import { SecurityFilters } from "./SecurityFilters";
 import { SecurityInboxList } from "./SecurityInboxList";
 import { SecurityProgress } from "./SecurityProgress";
@@ -103,6 +104,8 @@ const SecurityPage: React.FC = () => {
 						healthyPercentage={inbox?.healthyPercentage}
 						isClear={!!inbox && inbox.healthyCount === inbox.total}
 					/>
+
+					<HiddenIssuesNotice />
 
 					<div className="mt-10 grid gap-6 md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-10">
 						<SecurityFilters
