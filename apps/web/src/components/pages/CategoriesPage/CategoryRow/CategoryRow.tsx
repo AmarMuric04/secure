@@ -4,7 +4,7 @@ import {
 	type decryptVault,
 	secure,
 } from "business-logic-secure";
-import { Lock } from "lucide-react";
+import { Lock, Pin } from "lucide-react";
 
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { cn } from "@/lib/utils";
@@ -99,7 +99,7 @@ const CategoryRow: React.FC<{
 					title="Default category"
 					className="grid size-8 shrink-0 place-items-center text-subtle"
 				>
-					<Lock className="size-3.5" />
+					<Pin className="size-3.5" />
 					<span className="sr-only">Default category</span>
 				</span>
 			)}
