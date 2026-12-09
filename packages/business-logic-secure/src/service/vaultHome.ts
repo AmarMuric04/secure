@@ -175,6 +175,52 @@ const buildHomeGrid = <
 	};
 };
 
+const narrowHomeGrid = <
+	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Entry extends {
+		id: string;
+		title: string;
+		username?: string;
+		url?: string;
+		categoryId: string | null;
+	},
+>({
+	grid,
+	query,
+	matchingIds,
+}: {
+	grid: ReturnType<typeof buildHomeGrid<Category, Entry>>;
+	query: string;
+	matchingIds: Set<string>;
+}) => {
+	const needle = query.trim().toLowerCase();
+	const folders = grid.folders.flatMap((folder) => {
+		if (folder.category.name.toLowerCase().includes(needle)) {
+			return [folder];
+		}
+
+		const entries = folder.entries.filter(({ id }) => matchingIds.has(id));
+
+		return entries.length > 0 ? [{ ...folder, entries }] : [];
+	});
+	const keptFolders = new Map(
+		folders.map((folder) => [folder.category.id, folder]),
+	);
+
+	return {
+		folders,
+		tiles: grid.tiles.flatMap<(typeof grid.tiles)[number]>((tile) => {
+			if (tile.kind === "entry") {
+				return matchingIds.has(tile.id) ? [tile] : [];
+			}
+
+			const folder = keptFolders.get(tile.id);
+
+			return folder ? [{ ...tile, folder }] : [];
+		}),
+	};
+};
+
 const placeTile = ({
 	ids,
 	id,
@@ -216,6 +262,7 @@ const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
 
 export {
 	buildHomeGrid,
+	narrowHomeGrid,
 	NEW_FOLDER_NAME,
 	placeEntries,
 	placeTile,
