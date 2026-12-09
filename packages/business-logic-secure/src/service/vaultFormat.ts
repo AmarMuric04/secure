@@ -46,12 +46,19 @@ const buildFormatMigration = async (
 						icon,
 						color,
 						isAutoNamed,
+						isPrivate,
 					}) => ({
 						id,
 						expectedRevision: revision,
 						...(await sealCategory({
 							id,
-							details: { name, icon, color, isAutoNamed },
+							details: {
+								name,
+								icon,
+								color,
+								isAutoNamed,
+								isPrivate,
+							},
 						})),
 					}),
 				),

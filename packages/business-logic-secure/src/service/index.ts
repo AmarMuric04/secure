@@ -77,7 +77,11 @@ export {
 	readCsvImport,
 	toImportedEntry,
 } from "./vaultImport";
-export { buildSecurityReport, readEntryHostname } from "./securityReport";
+export {
+	buildSecurityReport,
+	countHiddenIssues,
+	readEntryHostname,
+} from "./securityReport";
 export { buildSecurityInbox } from "./securityInbox";
 export {
 	auditVault,

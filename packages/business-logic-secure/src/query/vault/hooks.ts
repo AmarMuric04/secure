@@ -15,6 +15,7 @@ import {
 
 import { readRecoverySalts, recoverEntries } from "../../service/entryRecovery";
 import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
+import { hidePrivateEntries } from "../../service/privateCategories";
 import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import {
 	type decryptVault,
@@ -31,6 +32,8 @@ import {
 	getKeyEpoch,
 	hasPreviousKeys,
 	openVault,
+	setPrivateCategoriesOpen,
+	useArePrivateCategoriesOpen,
 	useIsVaultUnlocked,
 	useVaultGeneration,
 } from "../../vaultSession";
@@ -39,14 +42,32 @@ import { vaultKeysQueryOptions, vaultQueryOptions } from "./queryOptions";
 
 const VAULT_QUERY_KEY = ["vault"];
 
-const useVault = ({ includeDeleted }: { includeDeleted: boolean }) => {
+const useVault = ({
+	includeDeleted,
+	includePrivate = false,
+}: {
+	includeDeleted: boolean;
+	includePrivate?: boolean;
+}) => {
 	const generation = useVaultGeneration();
 	const isUnlocked = useIsVaultUnlocked();
+	const arePrivateOpen = useArePrivateCategoriesOpen();
 
 	return useQuery({
 		...vaultQueryOptions({ includeDeleted, generation }),
 		enabled: isUnlocked,
+		select:
+			includePrivate || arePrivateOpen ? undefined : hidePrivateEntries,
 	});
+};
+
+const usePrivateCategories = () => {
+	const isOpen = useArePrivateCategoriesOpen();
+
+	const open = () => setPrivateCategoriesOpen(true);
+	const close = () => setPrivateCategoriesOpen(false);
+
+	return { isOpen, open, close };
 };
 
 const useVaultKeys = ({ enabled }: { enabled: boolean }) =>
@@ -257,6 +278,7 @@ const useUpdateCategory = () =>
 			icon,
 			color,
 			isAutoNamed,
+			isPrivate,
 		}: Parameters<typeof sealCategory>[0]["details"] & {
 			id: string;
 			revision: number;
@@ -266,7 +288,7 @@ const useUpdateCategory = () =>
 				encryptionVersion: 2,
 				payload: await sealCategory({
 					id,
-					details: { name, icon, color, isAutoNamed },
+					details: { name, icon, color, isAutoNamed, isPrivate },
 				}),
 				expectedRevision: revision,
 			}),
@@ -367,6 +389,7 @@ export {
 	useUnlockVault,
 	useUpdateCategory,
 	useUpdatePassword,
+	usePrivateCategories,
 	useVault,
 	useVaultKeys,
 	useVaultLock,

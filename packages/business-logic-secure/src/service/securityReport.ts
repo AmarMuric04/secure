@@ -1,3 +1,4 @@
+import { listHiddenEntries } from "./privateCategories";
 import { type auditVault, isSuggestion } from "./securityAudit";
 import type { decryptVault } from "./vaultEntries";
 
@@ -19,6 +20,16 @@ const buildSecurityReport = ({
 	return { issues, suggestions, issueCount: issues.length };
 };
 
+const countHiddenIssues = ({
+	vault,
+	audit,
+}: {
+	vault: Awaited<ReturnType<typeof decryptVault>>;
+	audit: ReturnType<typeof auditVault>;
+}) =>
+	buildSecurityReport({ passwords: listHiddenEntries(vault), audit })
+		.issueCount;
+
 const readEntryHostname = (url: string | undefined) => {
 	if (!url) {
 		return null;
@@ -31,4 +42,4 @@ const readEntryHostname = (url: string | undefined) => {
 	}
 };
 
-export { buildSecurityReport, readEntryHostname };
+export { buildSecurityReport, countHiddenIssues, readEntryHostname };

@@ -71,12 +71,28 @@ describe("naming a folder", () => {
 });
 
 describe("the home grid", () => {
-	test("folders hold their entries; empty auto folders disappear", () => {
+	test("folders hold their entries; empty auto folders disappear unless private", () => {
 		const grid = buildHomeGrid({
 			categories: [
-				{ id: "fun", name: "Entertainment", isAutoNamed: true },
-				{ id: "old", name: "Old", isAutoNamed: true },
-				{ id: "mine", name: "Mine", isAutoNamed: false },
+				{
+					id: "fun",
+					name: "Entertainment",
+					isAutoNamed: true,
+					isPrivate: false,
+				},
+				{ id: "old", name: "Old", isAutoNamed: true, isPrivate: false },
+				{
+					id: "bank",
+					name: "Bank",
+					isAutoNamed: true,
+					isPrivate: true,
+				},
+				{
+					id: "mine",
+					name: "Mine",
+					isAutoNamed: false,
+					isPrivate: false,
+				},
 			],
 			entries: [
 				{ id: "n", title: "Netflix", categoryId: "fun" },
@@ -87,10 +103,12 @@ describe("the home grid", () => {
 		});
 
 		expect(grid.folders.map(({ category }) => category.id)).toEqual([
+			"bank",
 			"fun",
 			"mine",
 		]);
 		expect(grid.tiles.map(({ id }) => id)).toEqual([
+			"bank",
 			"fun",
 			"mine",
 			"a",
@@ -126,8 +144,8 @@ describe("placing entries", () => {
 
 describe("arranging the home grid", () => {
 	const categories = [
-		{ id: "games", name: "Games", isAutoNamed: false },
-		{ id: "work", name: "Work", isAutoNamed: false },
+		{ id: "games", name: "Games", isAutoNamed: false, isPrivate: false },
+		{ id: "work", name: "Work", isAutoNamed: false, isPrivate: false },
 	];
 	const entries = [
 		{ id: "steam", title: "Steam", categoryId: "games" },
@@ -181,8 +199,13 @@ describe("arranging the home grid", () => {
 describe("searching the home grid", () => {
 	const grid = buildHomeGrid({
 		categories: [
-			{ id: "games", name: "Games", isAutoNamed: false },
-			{ id: "work", name: "Work", isAutoNamed: false },
+			{
+				id: "games",
+				name: "Games",
+				isAutoNamed: false,
+				isPrivate: false,
+			},
+			{ id: "work", name: "Work", isAutoNamed: false, isPrivate: false },
 		],
 		entries: [
 			{ id: "steam", title: "Steam", categoryId: "games" },
@@ -235,7 +258,14 @@ describe("previewing a drag", () => {
 		{ id: "atlas", title: "Atlas", categoryId: null },
 	];
 	const grid = buildHomeGrid({
-		categories: [{ id: "games", name: "Games", isAutoNamed: false }],
+		categories: [
+			{
+				id: "games",
+				name: "Games",
+				isAutoNamed: false,
+				isPrivate: false,
+			},
+		],
 		entries,
 		layout: {},
 	});

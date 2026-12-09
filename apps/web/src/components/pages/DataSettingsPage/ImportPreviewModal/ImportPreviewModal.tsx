@@ -19,7 +19,12 @@ const ImportPreviewForm: React.FC<{
 			ReturnType<typeof secure.vault.useImportEntries>["mutate"]
 		>[0]["entries"];
 		invalid: { rowNumber: number; reason: string }[];
-		categoryStyles: { name: string; icon: string; color: string }[];
+		categoryStyles: {
+			name: string;
+			icon: string;
+			color: string;
+			isPrivate: boolean;
+		}[];
 	};
 	vault: Awaited<ReturnType<typeof decryptVault>>;
 	onDone: () => void;

@@ -3,7 +3,12 @@ import { secure } from "business-logic-secure";
 import { CategoryFormModal } from "@/components/shared/CategoryFormModal";
 import { useToast } from "@/components/ui";
 
-const NEW_CATEGORY_VALUES = { name: "", icon: "folder", color: "#6b7280" };
+const NEW_CATEGORY_VALUES = {
+	name: "",
+	icon: "folder",
+	color: "#6b7280",
+	isPrivate: false,
+};
 
 const CreateCategoryModal: React.FC<{ onClose: () => void }> = ({
 	onClose,
@@ -15,6 +20,7 @@ const CreateCategoryModal: React.FC<{ onClose: () => void }> = ({
 		name: string;
 		icon: string;
 		color: string;
+		isPrivate: boolean;
 	}) => {
 		createCategory.mutate(
 			{ ...values, isAutoNamed: false },

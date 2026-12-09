@@ -165,6 +165,7 @@ describe("decrypting a vault in both formats", () => {
 					icon: "🔒",
 					color: "#000000",
 					isAutoNamed: false,
+					isPrivate: true,
 				},
 			})),
 		});
@@ -182,6 +183,7 @@ describe("decrypting a vault in both formats", () => {
 		expect(openedCurrent?.favorite).toBe(true);
 		expect(openedCurrent?.passwordChangedAt).toBe(NOW);
 		expect(vault.categories[0]?.name).toBe("Private");
+		expect(vault.categories[0]?.isPrivate).toBe(true);
 	});
 
 	test("an entry moved under another id can't be opened", async () => {

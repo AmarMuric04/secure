@@ -15,7 +15,7 @@ import { breachCatalogQueryOptions } from "../breach/queryOptions";
 import { useVault } from "../vault/hooks";
 
 const useVaultAudit = () => {
-	const vault = useVault({ includeDeleted: false });
+	const vault = useVault({ includeDeleted: false, includePrivate: true });
 	const { data: user } = useSession();
 	const catalog = useQuery({
 		...breachCatalogQueryOptions(),

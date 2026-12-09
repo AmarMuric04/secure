@@ -19,7 +19,12 @@ const backupEnvelopeSchema = z.object({
 
 const backupPayloadSchema = z.object({
 	categories: z.array(
-		z.object({ name: z.string(), icon: z.string(), color: z.string() }),
+		z.object({
+			name: z.string(),
+			icon: z.string(),
+			color: z.string(),
+			isPrivate: z.boolean().catch(false),
+		}),
 	),
 	entries: z.array(
 		z.object({
@@ -72,13 +77,20 @@ const buildBackupPayload = ({
 		requiresPasskey: boolean;
 		deletedAt: string | null;
 	}[];
-	categories: { id: string; name: string; icon: string; color: string }[];
+	categories: {
+		id: string;
+		name: string;
+		icon: string;
+		color: string;
+		isPrivate: boolean;
+	}[];
 }) =>
 	backupPayloadSchema.parse({
-		categories: categories.map(({ name, icon, color }) => ({
+		categories: categories.map(({ name, icon, color, isPrivate }) => ({
 			name,
 			icon,
 			color,
+			isPrivate,
 		})),
 		entries: passwords
 			.filter((entry) => !entry.deletedAt)

@@ -55,6 +55,7 @@ import {
 	useUnlockVault,
 	useUpdateCategory,
 	useUpdatePassword,
+	usePrivateCategories,
 	useVault,
 	useVaultKeys,
 	useVaultLock,
@@ -75,6 +76,7 @@ const secure = {
 	},
 	vault: {
 		useVault,
+		usePrivateCategories,
 		useVaultKeys,
 		useVaultLock,
 		useVaultGuards,

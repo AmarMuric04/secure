@@ -49,6 +49,7 @@ const categoryDetailsSchema = z.object({
 	icon: z.string(),
 	color: z.string(),
 	isAutoNamed: z.boolean().catch(false),
+	isPrivate: z.boolean().catch(false),
 });
 
 const toEntryContext = (id: string) => `sealed:entry:v2:${id}`;
@@ -113,7 +114,7 @@ const openCategory = async ({
 	const { encryptedData, iv, ...stored } = category;
 
 	if (stored.encryptionVersion !== SEALED_FORMAT) {
-		return { ...stored, isAutoNamed: false };
+		return { ...stored, isAutoNamed: false, isPrivate: false };
 	}
 
 	if (!encryptedData || !iv) {
