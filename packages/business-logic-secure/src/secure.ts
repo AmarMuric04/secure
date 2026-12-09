@@ -34,6 +34,7 @@ import {
 	useUpdateProfile,
 } from "./query/user";
 import {
+	useAddWebsites,
 	useCreateCategory,
 	useCreateMasterPassword,
 	useCreatePassword,
@@ -71,6 +72,7 @@ const secure = {
 		useVaultGuards,
 		useFormatUpgrade,
 		useCheckBreaches,
+		useAddWebsites,
 		usePasswordStrength,
 		useVaultAudit,
 		useMarkPasswordUsed,

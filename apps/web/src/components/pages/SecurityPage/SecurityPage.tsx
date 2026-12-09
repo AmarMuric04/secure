@@ -7,6 +7,7 @@ import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button, EmptyState } from "@/components/ui";
 import { Route } from "@/routes/vault/security";
 
+import { AddWebsitesButton } from "./AddWebsitesButton";
 import { BreachCheckButton } from "./BreachCheckButton";
 import { SecurityFilters } from "./SecurityFilters";
 import { SecurityInboxList } from "./SecurityInboxList";
@@ -55,7 +56,12 @@ const SecurityPage: React.FC = () => {
 							}
 						: undefined
 				}
-				actions={<BreachCheckButton passwords={passwords} />}
+				actions={
+					<>
+						<AddWebsitesButton passwords={passwords} />
+						<BreachCheckButton passwords={passwords} />
+					</>
+				}
 			/>
 
 			{vault.isError && (

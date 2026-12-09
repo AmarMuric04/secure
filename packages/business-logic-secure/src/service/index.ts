@@ -96,6 +96,11 @@ export {
 } from "./hygieneChecks";
 export { findSiteBreach } from "./siteBreaches";
 export {
+	listMissingWebsites,
+	readWebsiteInput,
+	suggestWebsite,
+} from "./websiteSuggestions";
+export {
 	buildVaultAnalytics,
 	countPasswordsByCategory,
 	filterCategories,
