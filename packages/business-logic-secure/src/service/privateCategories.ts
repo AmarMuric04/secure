@@ -1,3 +1,5 @@
+const PRIVATE_OPEN_MS = 5 * 60_000;
+
 const listPrivateCategoryIds = (
 	categories: { id: string; isPrivate: boolean }[],
 ) =>
@@ -51,4 +53,4 @@ const listHiddenEntries = <
 	return passwords.filter((entry) => isHiddenEntry({ entry, privateIds }));
 };
 
-export { listHiddenEntries, hidePrivateEntries };
+export { hidePrivateEntries, listHiddenEntries, PRIVATE_OPEN_MS };

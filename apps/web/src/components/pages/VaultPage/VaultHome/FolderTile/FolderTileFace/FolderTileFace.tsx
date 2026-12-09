@@ -70,11 +70,11 @@ const FolderTileFace: React.FC<{
 					aria-label={label}
 					onClick={() => onOpen(category.id)}
 					className={cn(
-						"grid size-15 gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
+						"grid size-15 gap-1 rounded-[17px] bg-muted/80 p-[5px] ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
 						isDragging && "opacity-30",
 						isLocked
 							? "place-items-center"
-							: "grid-cols-3 content-start",
+							: "grid-cols-[repeat(3,auto)] content-start",
 						isTargeted && "scale-115 bg-accent ring-2 ring-primary",
 					)}
 				>

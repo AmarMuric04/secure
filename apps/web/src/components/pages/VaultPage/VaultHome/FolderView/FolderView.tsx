@@ -9,10 +9,10 @@ import { useEffect, useState } from "react";
 
 import { LockPrivateButton } from "@/components/shared/LockPrivateButton";
 import { PrivateCategoryLocked } from "@/components/shared/PrivateCategoryLocked";
+import { useRestartPrivateTimer } from "@/lib/useRestartPrivateTimer";
 import { cn } from "@/lib/utils";
 
-import { HomeTile } from "../HomeTile";
-import { TileSlot } from "../TileSlot";
+import { FolderPages } from "./FolderPages";
 
 const FolderView: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
@@ -48,6 +48,8 @@ const FolderView: React.FC<{
 		category,
 		entries,
 	});
+
+	useRestartPrivateTimer(category);
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
@@ -136,25 +138,19 @@ const FolderView: React.FC<{
 
 				<div
 					ref={panel.setNodeRef}
-					className={cn(
-						"grid w-full grid-cols-3 gap-x-4 gap-y-6 rounded-[32px] bg-card/85 p-6 shadow-pop sm:grid-cols-4",
-						isLocked && "grid-cols-1 sm:grid-cols-1",
-					)}
+					className="w-full overflow-hidden rounded-[32px] bg-card/85 shadow-pop"
 				>
-					{isLocked && <PrivateCategoryLocked name={category.name} />}
-					{entries.map((entry) => (
-						<TileSlot key={entry.id}>
-							<HomeTile
-								entry={entry}
-								categories={categories}
-								isArmed={false}
-								isDragDisabled={false}
-								onOpen={onOpenEntry}
-								onMove={onMove}
-								onTrash={onTrash}
-							/>
-						</TileSlot>
-					))}
+					{isLocked ? (
+						<PrivateCategoryLocked name={category.name} />
+					) : (
+						<FolderPages
+							entries={entries}
+							categories={categories}
+							onOpenEntry={onOpenEntry}
+							onMove={onMove}
+							onTrash={onTrash}
+						/>
+					)}
 				</div>
 
 				{!isLocked && (

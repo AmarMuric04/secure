@@ -113,6 +113,7 @@ export {
 	readFolderNaming,
 	ROOT_CONTAINER,
 	suggestFolder,
+	toFolderPages,
 } from "./vaultHome";
 export { suggestCategories } from "./vaultOrganise";
 export {

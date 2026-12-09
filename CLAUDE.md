@@ -88,8 +88,10 @@ component only calls `mutate`.
   `{ passwords, categories }`; unless `includePrivate` (Analytics, export,
   the audit) or private categories are open, entries filed in a category
   with `isPrivate` are left out of `passwords`. `usePrivateCategories()`
-  (`{ isOpen, open, close }`; open only after `usePrivateAccess` in the app
-  confirms identity; the vault locking closes them). Not extra encryption.
+  (`{ isOpen, closesAt, openDurationMs, open, close }`; open only after
+  `usePrivateAccess` in the app confirms identity; they close by themselves
+  5 minutes after the last `open`, which viewing a private category repeats
+  through `useRestartPrivateTimer`, or when the vault locks). Not extra encryption.
   with every entry decrypted (`id`, `title`, `username`, `password`, `url`,
   `notes`, `customFields`, `categoryId`, `tags`, `favorite`,
   `requiresPasskey` (sealed with the entry), `passwordStrength` 0–4, `isCompromised`, `isReused` (computed across active
