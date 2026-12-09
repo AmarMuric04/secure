@@ -1,12 +1,13 @@
 export {
+	areChecksMet,
+	isEmailAddress,
 	readDeviceLabel,
-	readMasterPasswordChangeError,
 } from "./accountSecurity";
 export { DEMO_SELECTED_ENTRY_ID } from "./demoVault";
 export { toFaviconUrls } from "./faviconUrl";
 export {
 	MIN_MASTER_PASSWORD_LENGTH,
-	readMasterPasswordError,
+	readMasterPasswordChecks,
 	STRENGTH_LABELS,
 } from "./passwordStrength";
 export { type decryptVault } from "./vaultEntries";

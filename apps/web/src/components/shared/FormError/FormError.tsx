@@ -1,30 +1,23 @@
 import { AlertCircle } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 
-import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-const FormError: React.FC<{ message: string | null | undefined }> = ({
-	message,
-}) => {
+const FormError: React.FC<{
+	message: string | null | undefined;
+	className?: string;
+}> = ({ message, className }) => {
 	return (
-		<AnimatePresence initial={false}>
+		<div role="alert" className={cn("min-h-10 text-sm", className)}>
 			{message && (
-				<motion.div
+				<p
 					key={message}
-					role="alert"
-					initial={{ opacity: 0, height: 0 }}
-					animate={{ opacity: 1, height: "auto" }}
-					exit={{ opacity: 0, height: 0 }}
-					transition={{ duration: 0.25, ease: EASE_OUT }}
-					className="overflow-hidden"
+					className="flex items-start gap-2 text-destructive motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]"
 				>
-					<p className="flex items-start gap-2 text-sm text-destructive">
-						<AlertCircle className="mt-0.5 size-4 shrink-0" />
-						{message}
-					</p>
-				</motion.div>
+					<AlertCircle className="mt-0.5 size-4 shrink-0" />
+					{message}
+				</p>
 			)}
-		</AnimatePresence>
+		</div>
 	);
 };
 

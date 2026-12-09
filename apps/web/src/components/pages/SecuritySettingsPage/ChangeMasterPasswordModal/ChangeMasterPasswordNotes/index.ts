@@ -1,0 +1,1 @@
+export { ChangeMasterPasswordNotes } from "./ChangeMasterPasswordNotes";

@@ -1,3 +1,4 @@
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BROWSERS = [
 	{ pattern: /Edg\//, name: "Edge" },
 	{ pattern: /OPR\/|Opera/, name: "Opera" },
@@ -32,28 +33,9 @@ const readDeviceLabel = (userAgent: string | null) => {
 		.join(" on ");
 };
 
-const readMasterPasswordChangeError = ({
-	currentPassword,
-	nextPassword,
-	confirmation,
-}: {
-	currentPassword: string;
-	nextPassword: string;
-	confirmation: string;
-}) => {
-	if (!currentPassword) {
-		return "Enter your current master password";
-	}
+const isEmailAddress = (value: string) => EMAIL_PATTERN.test(value.trim());
 
-	if (nextPassword === currentPassword) {
-		return "Choose a password different from the current one";
-	}
+const areChecksMet = (checks: { isMet: boolean }[]) =>
+	checks.every((check) => check.isMet);
 
-	if (nextPassword !== confirmation) {
-		return "New passwords do not match";
-	}
-
-	return null;
-};
-
-export { readDeviceLabel, readMasterPasswordChangeError };
+export { areChecksMet, isEmailAddress, readDeviceLabel };

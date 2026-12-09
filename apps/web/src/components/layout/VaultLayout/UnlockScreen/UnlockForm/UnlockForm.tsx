@@ -1,8 +1,13 @@
-import { readMasterPasswordError, secure } from "business-logic-secure";
+import {
+	areChecksMet,
+	readMasterPasswordChecks,
+	secure,
+} from "business-logic-secure";
 import { useEffect, useState } from "react";
 
 import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
 import { CombinationDial } from "@/components/shared/CombinationDial";
+import { FieldChecklist } from "@/components/shared/FieldChecklist";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
@@ -10,29 +15,6 @@ import { cn } from "@/lib/utils";
 
 import { UnlockFormSkeleton } from "./UnlockFormSkeleton";
 import { UnlockHeading } from "./UnlockHeading";
-
-const readSetupError = ({
-	password,
-	confirmation,
-	strength,
-}: {
-	password: string;
-	confirmation: string;
-	strength: Parameters<typeof readMasterPasswordError>[0]["strength"] | null;
-}) => {
-	const strengthError =
-		strength && readMasterPasswordError({ password, strength });
-
-	if (strengthError) {
-		return strengthError;
-	}
-
-	if (password !== confirmation) {
-		return "Master passwords do not match";
-	}
-
-	return null;
-};
 
 const UnlockForm: React.FC<{
 	account: { email: string; isSetup: boolean } | null;
@@ -55,6 +37,12 @@ const UnlockForm: React.FC<{
 
 	const isSetup = !!account?.isSetup;
 	const mutation = isSetup ? createMasterPassword : unlockVault;
+	const checks = readMasterPasswordChecks({
+		password,
+		confirmation,
+		strength,
+	});
+	const isReady = isSetup ? areChecksMet(checks) : password.length > 0;
 	const dialStatus = errorMessage || loadError ? "error" : "idle";
 	const hint = isCapsLockOn ? "Caps Lock is on" : "";
 
@@ -79,31 +67,12 @@ const UnlockForm: React.FC<{
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		if (mutation.isPending || isUnlocked) {
-			return;
-		}
-
-		if (!password) {
-			setErrorMessage("Enter your master password");
-
-			return;
-		}
-
-		const setupError = isSetup
-			? readSetupError({ password, confirmation, strength })
-			: null;
-
-		if (setupError) {
-			setErrorMessage(setupError);
-
+		if (!isReady || mutation.isPending || isUnlocked) {
 			return;
 		}
 
 		mutation.mutate(password, {
-			onError: (error) => {
-				setErrorMessage(error.message);
-				setPassword("");
-			},
+			onError: (error) => setErrorMessage(error.message),
 		});
 	};
 
@@ -148,11 +117,13 @@ const UnlockForm: React.FC<{
 							isInvalid={!!errorMessage}
 							isDisabled={mutation.isPending || isUnlocked}
 							autoFocus
+							isSelectedOnInvalid
 							submit={
 								isSetup
 									? undefined
 									: {
 											label: "Unlock",
+											isReady,
 											isBusy: mutation.isPending,
 											isDone: isUnlocked,
 										}
@@ -170,6 +141,7 @@ const UnlockForm: React.FC<{
 								isDisabled={mutation.isPending || isUnlocked}
 								submit={{
 									label: "Check & create master password",
+									isReady,
 									isBusy: mutation.isPending,
 									isDone: isUnlocked,
 								}}
@@ -184,13 +156,15 @@ const UnlockForm: React.FC<{
 								isAlwaysVisible
 							/>
 						)}
+
+						{isSetup && <FieldChecklist checks={checks} />}
 					</div>
 
 					<p
 						key={errorMessage ?? hint}
 						aria-live="polite"
 						className={cn(
-							"mt-3 min-h-5 text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
+							"mt-3 min-h-10 text-center text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
 							errorMessage ? "text-destructive" : "text-subtle",
 						)}
 					>

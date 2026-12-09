@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PasswordDots, Spinner } from "@/components/ui";
 import { useInputSelection } from "@/lib/useInputSelection";
@@ -12,7 +12,13 @@ const MasterPasswordField: React.FC<{
 	isInvalid: boolean;
 	isDisabled: boolean;
 	autoFocus?: boolean;
-	submit?: { label: string; isBusy: boolean; isDone: boolean };
+	isSelectedOnInvalid?: boolean;
+	submit?: {
+		label: string;
+		isReady: boolean;
+		isBusy: boolean;
+		isDone: boolean;
+	};
 	onChange: (value: string) => void;
 	onCapsLockChange: (isOn: boolean) => void;
 }> = ({
@@ -22,16 +28,25 @@ const MasterPasswordField: React.FC<{
 	isInvalid,
 	isDisabled,
 	autoFocus = false,
+	isSelectedOnInvalid = false,
 	submit,
 	onChange,
 	onCapsLockChange,
 }) => {
+	const inputRef = useRef<HTMLInputElement>(null);
 	const [isRevealed, setIsRevealed] = useState(false);
 	const [isFocused, setIsFocused] = useState(false);
 	const { selection, handleSelect } = useInputSelection();
 
-	const isReady = value.length > 0;
 	const isSubmitLocked = !!submit && (submit.isBusy || submit.isDone);
+
+	useEffect(() => {
+		if (!isSelectedOnInvalid || !isInvalid || isDisabled) {
+			return;
+		}
+
+		inputRef.current?.select();
+	}, [isSelectedOnInvalid, isInvalid, isDisabled]);
 
 	const handleKeyUp = (event: React.KeyboardEvent) => {
 		onCapsLockChange(event.getModifierState("CapsLock"));
@@ -40,6 +55,7 @@ const MasterPasswordField: React.FC<{
 	return (
 		<div className="relative w-full transition-transform duration-300 ease-out-quint focus-within:-translate-y-0.5 motion-reduce:transition-none">
 			<input
+				ref={inputRef}
 				type={isRevealed ? "text" : "password"}
 				aria-label={label}
 				placeholder={label}
@@ -94,10 +110,10 @@ const MasterPasswordField: React.FC<{
 					type="submit"
 					aria-label={submit.label}
 					aria-busy={submit.isBusy}
-					disabled={isSubmitLocked}
+					disabled={isSubmitLocked || !submit.isReady}
 					className={cn(
 						"absolute top-1.75 right-1.75 grid size-11 place-items-center overflow-hidden rounded-[13px] transition-[background-color,color,box-shadow,transform] duration-250 ease-out-quint enabled:active:scale-93",
-						isReady
+						submit.isReady
 							? "bg-foreground text-background enabled:hover:bg-foreground/85"
 							: "bg-accent text-subtle",
 					)}
