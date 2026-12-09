@@ -9,10 +9,11 @@ import {
 	secure,
 	sortVaultEntries,
 } from "business-logic-secure";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
+import { useStableCallback } from "@/lib/useStableCallback";
 
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { FolderView } from "./FolderView";
@@ -49,11 +50,15 @@ const VaultHome: React.FC<{
 
 	const passwords = vault.data?.passwords ?? [];
 	const categories = vault.data?.categories ?? [];
-	const grid = buildHomeGrid({
-		categories,
-		entries: passwords,
-		layout: vault.data?.layout ?? {},
-	});
+	const grid = useMemo(
+		() =>
+			buildHomeGrid({
+				categories: vault.data?.categories ?? [],
+				entries: vault.data?.passwords ?? [],
+				layout: vault.data?.layout ?? {},
+			}),
+		[vault.data],
+	);
 	const matches = filterVaultEntries({
 		entries: passwords,
 		query,
@@ -61,13 +66,25 @@ const VaultHome: React.FC<{
 		isWeakOnly: false,
 		isFavoritesOnly,
 	});
-	const narrowed = query
-		? narrowHomeGrid({
-				grid,
-				query,
-				matchingIds: new Set(matches.map(({ id }) => id)),
-			})
-		: null;
+	const narrowed = useMemo(
+		() =>
+			query
+				? narrowHomeGrid({
+						grid,
+						query,
+						matchingIds: new Set(
+							filterVaultEntries({
+								entries: vault.data?.passwords ?? [],
+								query,
+								categoryId: null,
+								isWeakOnly: false,
+								isFavoritesOnly: false,
+							}).map(({ id }) => id),
+						),
+					})
+				: null,
+		[grid, query, vault.data],
+	);
 	const shownGrid = narrowed ?? grid;
 	const flatEntries = isFavoritesOnly
 		? sortVaultEntries({ entries: matches, field: "title", order: "asc" })
@@ -86,6 +103,8 @@ const VaultHome: React.FC<{
 		grid,
 		openFolder: findOpenFolder(grid.folders),
 	});
+
+	const handleMove = useStableCallback(drop.handleMove);
 
 	const handleDrop = (dropped: Parameters<typeof drop.handleDrop>[0]) => {
 		const isPlaced = drop.handleDrop(dropped);
@@ -128,7 +147,7 @@ const VaultHome: React.FC<{
 		(folder) => `${FOLDER_PREFIX}${folder.category.id}` === drag.activeId,
 	);
 
-	const handleOpenEntry = (id: string) => {
+	const handleOpenEntry = useStableCallback((id: string) => {
 		if (drag.wasJustDragged()) {
 			return;
 		}
@@ -137,9 +156,9 @@ const VaultHome: React.FC<{
 			to: "/vault",
 			search: (previous) => ({ ...previous, entry: id }),
 		});
-	};
+	});
 
-	const handleOpenFolder = (id: string) => {
+	const handleOpenFolder = useStableCallback((id: string) => {
 		if (drag.wasJustDragged()) {
 			return;
 		}
@@ -148,7 +167,7 @@ const VaultHome: React.FC<{
 			to: "/vault",
 			search: (previous) => ({ ...previous, category: id }),
 		});
-	};
+	});
 
 	const handleCloseFolder = () => {
 		void navigate({
@@ -181,27 +200,35 @@ const VaultHome: React.FC<{
 		);
 	};
 
-	const handleTrash = (
-		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
-	) => {
-		setDialog({ kind: "trash", entry });
-	};
+	const handleTrash = useStableCallback(
+		(
+			entry: Awaited<
+				ReturnType<typeof decryptVault>
+			>["passwords"][number],
+		) => {
+			setDialog({ kind: "trash", entry });
+		},
+	);
 
-	const handleRenameFolder = (
-		category: Awaited<
-			ReturnType<typeof decryptVault>
-		>["categories"][number],
-	) => {
-		setDialog({ kind: "rename", category });
-	};
+	const handleRenameFolder = useStableCallback(
+		(
+			category: Awaited<
+				ReturnType<typeof decryptVault>
+			>["categories"][number],
+		) => {
+			setDialog({ kind: "rename", category });
+		},
+	);
 
-	const handleDeleteFolder = (
-		category: Awaited<
-			ReturnType<typeof decryptVault>
-		>["categories"][number],
-	) => {
-		setDialog({ kind: "delete", category });
-	};
+	const handleDeleteFolder = useStableCallback(
+		(
+			category: Awaited<
+				ReturnType<typeof decryptVault>
+			>["categories"][number],
+		) => {
+			setDialog({ kind: "delete", category });
+		},
+	);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -248,7 +275,7 @@ const VaultHome: React.FC<{
 						isDragDisabled={!!openFolder}
 						onOpenEntry={handleOpenEntry}
 						onOpenFolder={handleOpenFolder}
-						onMove={drop.handleMove}
+						onMove={handleMove}
 						onTrash={handleTrash}
 						onRenameFolder={handleRenameFolder}
 						onDeleteFolder={handleDeleteFolder}
@@ -262,7 +289,7 @@ const VaultHome: React.FC<{
 							categories={categories}
 							isDragging={!!drag.activeId}
 							onOpenEntry={handleOpenEntry}
-							onMove={drop.handleMove}
+							onMove={handleMove}
 							onRename={handleRename}
 							onTrash={handleTrash}
 							onClose={handleCloseFolder}
