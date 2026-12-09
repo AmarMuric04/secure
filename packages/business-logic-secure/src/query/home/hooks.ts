@@ -313,6 +313,78 @@ const useMoveEntries = () => {
 	});
 };
 
+const toNewCategory = ({
+	details,
+	isAutoNamed,
+}: {
+	details: { name: string; icon: string; color: string };
+	isAutoNamed: boolean;
+}): Awaited<ReturnType<typeof decryptVault>>["categories"][number] => {
+	const now = new Date().toISOString();
+
+	return {
+		id: createRecordId(),
+		revision: 0,
+		encryptionVersion: 2,
+		keyEpoch: 0,
+		order: 0,
+		isDefault: false,
+		isLocked: false,
+		createdAt: now,
+		updatedAt: now,
+		...details,
+		isAutoNamed,
+	};
+};
+
+const saveNewCategory = async ({
+	queryClient,
+	folder,
+}: {
+	queryClient: QueryClient;
+	folder: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
+}) => {
+	const { category } = await createCategory({
+		id: folder.id,
+		encryptionVersion: 2,
+		...(await sealCategory({
+			id: folder.id,
+			details: {
+				name: folder.name,
+				icon: folder.icon,
+				color: folder.color,
+				isAutoNamed: folder.isAutoNamed,
+			},
+		})),
+	});
+
+	patchCachedCategory({
+		queryClient,
+		id: folder.id,
+		changes: {
+			revision: category.revision,
+			keyEpoch: category.keyEpoch,
+			order: category.order,
+		},
+	});
+};
+
+const addCachedCategories = ({
+	queryClient,
+	folders,
+}: {
+	queryClient: QueryClient;
+	folders: Awaited<ReturnType<typeof decryptVault>>["categories"];
+}) => {
+	patchCachedVault({
+		queryClient,
+		patch: (vault) => ({
+			...vault,
+			categories: [...vault.categories, ...folders],
+		}),
+	});
+};
+
 const useCreateFolder = () => {
 	const queryClient = useQueryClient();
 
@@ -328,29 +400,7 @@ const useCreateFolder = () => {
 			moves: { id: string; from: string | null }[];
 			rootIds: string[];
 		}) => {
-			const { category } = await createCategory({
-				id: folder.id,
-				encryptionVersion: 2,
-				...(await sealCategory({
-					id: folder.id,
-					details: {
-						name: folder.name,
-						icon: folder.icon,
-						color: folder.color,
-						isAutoNamed: true,
-					},
-				})),
-			});
-
-			patchCachedCategory({
-				queryClient,
-				id: folder.id,
-				changes: {
-					revision: category.revision,
-					keyEpoch: category.keyEpoch,
-					order: category.order,
-				},
-			});
+			await saveNewCategory({ queryClient, folder });
 
 			const result = await moveEntries({
 				queryClient,
@@ -366,13 +416,7 @@ const useCreateFolder = () => {
 			return { name: folder.name, ...result };
 		},
 		onMutate: ({ folder, moves, rootIds }) => {
-			patchCachedVault({
-				queryClient,
-				patch: (vault) => ({
-					...vault,
-					categories: [...vault.categories, folder],
-				}),
-			});
+			addCachedCategories({ queryClient, folders: [folder] });
 			placeCachedEntries({
 				queryClient,
 				moves: moves.map(({ id }) => ({ id, categoryId: folder.id })),
@@ -397,27 +441,14 @@ const useCreateFolder = () => {
 		const details = suggestFolder(
 			$folder.moves.map(({ id }) => findCached({ items: passwords, id })),
 		) ?? { name: NEW_FOLDER_NAME, ...NEW_FOLDER_STYLE };
-		const id = createRecordId();
-		const now = new Date().toISOString();
+		const folder = toNewCategory({ details, isAutoNamed: true });
 
 		mutation.mutate(
 			{
-				folder: {
-					id,
-					revision: 0,
-					encryptionVersion: 2,
-					keyEpoch: 0,
-					order: 0,
-					isDefault: false,
-					isLocked: false,
-					createdAt: now,
-					updatedAt: now,
-					...details,
-					isAutoNamed: true,
-				},
+				folder,
 				moves: $folder.moves,
 				rootIds: $folder.rootIds.map((tileId) =>
-					tileId === $folder.replaceId ? id : tileId,
+					tileId === $folder.replaceId ? folder.id : tileId,
 				),
 			},
 			$options,
@@ -484,4 +515,76 @@ const useRenameFolder = () => {
 	});
 };
 
-export { useArrangeHome, useCreateFolder, useMoveEntries, useRenameFolder };
+const useFileSuggestions = () => {
+	const queryClient = useQueryClient();
+
+	const mutation = useVaultMutation({
+		mutationFn: async ({
+			folders,
+			moves,
+		}: {
+			folders: Awaited<ReturnType<typeof decryptVault>>["categories"];
+			moves: { id: string; categoryId: string; from: string | null }[];
+		}) => {
+			for (const folder of folders) {
+				await saveNewCategory({ queryClient, folder });
+			}
+
+			await moveEntries({ queryClient, moves });
+
+			return { filedCount: moves.length, createdCount: folders.length };
+		},
+		onMutate: ({ folders, moves }) => {
+			addCachedCategories({ queryClient, folders });
+			placeCachedEntries({ queryClient, moves });
+		},
+	});
+
+	const mutate = (
+		$groups: {
+			existingId: string | null;
+			name: string;
+			icon: string;
+			color: string;
+			entryIds: string[];
+		}[],
+		$options?: Parameters<typeof mutation.mutate>[1],
+	) => {
+		const { passwords } = readCachedVault(queryClient);
+		const targets = $groups.map(({ existingId, entryIds, ...details }) => {
+			if (existingId) {
+				return { categoryId: existingId, folder: null, entryIds };
+			}
+
+			const folder = toNewCategory({ details, isAutoNamed: false });
+
+			return { categoryId: folder.id, folder, entryIds };
+		});
+
+		mutation.mutate(
+			{
+				folders: targets.flatMap(({ folder }) =>
+					folder ? [folder] : [],
+				),
+				moves: targets.flatMap(({ categoryId, entryIds }) =>
+					entryIds.map((id) => ({
+						id,
+						categoryId,
+						from: findCached({ items: passwords, id }).categoryId,
+					})),
+				),
+			},
+			$options,
+		);
+	};
+
+	return { ...mutation, mutate };
+};
+
+export {
+	useArrangeHome,
+	useCreateFolder,
+	useFileSuggestions,
+	useMoveEntries,
+	useRenameFolder,
+};

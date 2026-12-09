@@ -12,6 +12,7 @@ import { useCheckBreaches } from "./query/breach";
 import {
 	useArrangeHome,
 	useCreateFolder,
+	useFileSuggestions,
 	useMoveEntries,
 	useRenameFolder,
 } from "./query/home";
@@ -83,6 +84,7 @@ const secure = {
 		useAddWebsites,
 		useMoveEntries,
 		useCreateFolder,
+		useFileSuggestions,
 		useRenameFolder,
 		useArrangeHome,
 		usePasswordStrength,

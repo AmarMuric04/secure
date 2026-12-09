@@ -14,6 +14,7 @@ import { AnimatedCount } from "@/components/shared/AnimatedCount";
 import { VaultSearchInput } from "@/components/shared/VaultSearchInput";
 import { Button } from "@/components/ui";
 
+import { OrganiseBanner } from "../OrganiseBanner";
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { SortMenu } from "./SortMenu";
 import { useListShortcuts } from "./useListShortcuts";
@@ -150,6 +151,8 @@ const VaultListPanel: React.FC<{
 			{undecryptable.length > 0 && (
 				<UndecryptableNotice entries={undecryptable} />
 			)}
+
+			{vault.data && <OrganiseBanner vault={vault.data} />}
 
 			<VaultListBody
 				vault={vault}

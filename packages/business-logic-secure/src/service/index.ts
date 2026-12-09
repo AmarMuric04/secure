@@ -110,6 +110,7 @@ export {
 	ROOT_CONTAINER,
 	suggestFolder,
 } from "./vaultHome";
+export { suggestCategories } from "./vaultOrganise";
 export {
 	buildVaultAnalytics,
 	countPasswordsByCategory,
