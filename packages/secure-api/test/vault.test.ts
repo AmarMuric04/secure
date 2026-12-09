@@ -783,3 +783,100 @@ describe("a claimed account that isn't fully moved yet", () => {
 		).toBe(400);
 	});
 });
+
+describe("the home layout", () => {
+	const readLayout = async (cookie: string) => {
+		const response = await callApi({
+			method: "GET",
+			path: "/vault",
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+		});
+		const { layout } = (await response.json()) as {
+			layout: Record<string, string[]>;
+		};
+
+		return layout;
+	};
+
+	const saveLayout = ({
+		cookie,
+		containerId,
+		ids,
+	}: {
+		cookie: string;
+		containerId: string;
+		ids: string[];
+	}) =>
+		callApi({
+			method: "PUT",
+			path: "/vault/layout",
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+			body: { containerId, ids },
+		});
+
+	test("saves the order of the home grid and of a folder", async () => {
+		const { cookie } = await createSignedInUser("layout@sealed.test");
+
+		await claimFormat(cookie);
+
+		const folderId = await createSealedCategory(cookie);
+		const first = new Types.ObjectId().toString();
+		const second = new Types.ObjectId().toString();
+
+		expect(await readLayout(cookie)).toEqual({});
+		expect(
+			await readStatus(
+				saveLayout({
+					cookie,
+					containerId: "root",
+					ids: [second, folderId, first],
+				}),
+			),
+		).toBe(204);
+		expect(
+			await readStatus(
+				saveLayout({ cookie, containerId: folderId, ids: [first] }),
+			),
+		).toBe(204);
+		expect(await readLayout(cookie)).toEqual({
+			root: [second, folderId, first],
+			[folderId]: [first],
+		});
+	});
+
+	test("refuses someone else's folder and forgets a deleted one", async () => {
+		const owner = await createSignedInUser("layout-owner@sealed.test");
+		const other = await createSignedInUser("layout-other@sealed.test");
+
+		await claimFormat(owner.cookie);
+		await claimFormat(other.cookie);
+
+		const folderId = await createSealedCategory(owner.cookie);
+
+		expect(
+			await readStatus(
+				saveLayout({
+					cookie: other.cookie,
+					containerId: folderId,
+					ids: [],
+				}),
+			),
+		).toBe(404);
+
+		await saveLayout({
+			cookie: owner.cookie,
+			containerId: folderId,
+			ids: [],
+		});
+		await callApi({
+			method: "DELETE",
+			path: `/vault/categories/${folderId}`,
+			cookie: owner.cookie,
+			clientVersion: CURRENT_CLIENT,
+		});
+
+		expect(await readLayout(owner.cookie)).toEqual({});
+	});
+});
