@@ -4,6 +4,8 @@ import { ThemeProvider } from "next-themes";
 
 import { ToastProvider } from "@/components/ui";
 
+import { AppUpdatePrompt } from "./AppUpdatePrompt";
+
 const AppLayout: React.FC = () => {
 	return (
 		<ThemeProvider
@@ -15,6 +17,7 @@ const AppLayout: React.FC = () => {
 		>
 			<MotionConfig reducedMotion="user">
 				<ToastProvider>
+					<AppUpdatePrompt />
 					<Outlet />
 				</ToastProvider>
 			</MotionConfig>
