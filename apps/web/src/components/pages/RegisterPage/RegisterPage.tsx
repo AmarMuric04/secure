@@ -1,5 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { secure } from "business-logic-secure";
+import {
+	MIN_MASTER_PASSWORD_LENGTH,
+	readMasterPasswordError,
+	secure,
+} from "business-logic-secure";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 
@@ -7,11 +11,10 @@ import { AuthDivider } from "@/components/shared/AuthDivider";
 import { AuthStep } from "@/components/shared/AuthStep";
 import { FormError } from "@/components/shared/FormError";
 import { GoogleButton } from "@/components/shared/GoogleButton";
+import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { Button, Checkbox, Input, PasswordInput } from "@/components/ui";
 
 import { VerifyEmailStep } from "./VerifyEmailStep";
-
-const MIN_MASTER_PASSWORD_LENGTH = 12;
 
 const RegisterPage: React.FC = () => {
 	const register = secure.auth.useRegister();
@@ -22,8 +25,19 @@ const RegisterPage: React.FC = () => {
 	const [hasAgreed, setHasAgreed] = useState(false);
 	const [validationError, setValidationError] = useState<string | null>(null);
 
+	const { strength } = secure.vault.usePasswordStrength(password);
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		const strengthError =
+			strength && readMasterPasswordError({ password, strength });
+
+		if (strengthError) {
+			setValidationError(strengthError);
+
+			return;
+		}
 
 		if (password !== confirmation) {
 			setValidationError("Master passwords do not match");
@@ -89,6 +103,10 @@ const RegisterPage: React.FC = () => {
 							onChange={(event) =>
 								setPassword(event.target.value)
 							}
+						/>
+						<PasswordStrengthMeter
+							password={password}
+							isAlwaysVisible
 						/>
 						<PasswordInput
 							label="Confirm master password"

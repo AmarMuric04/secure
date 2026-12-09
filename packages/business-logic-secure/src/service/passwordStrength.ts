@@ -12,6 +12,8 @@ const CRACK_TIME_THRESHOLDS = [
 	{ seconds: 3_153_600_000_000, label: "centuries" },
 ] as const;
 const STRENGTH_LABELS = ["Very weak", "Weak", "Fair", "Strong", "Very strong"];
+const STRONG_SCORE = 3;
+const MIN_MASTER_PASSWORD_LENGTH = 12;
 
 const createEstimator = async () => {
 	const [{ ZxcvbnFactory }, common] = await Promise.all([
@@ -61,4 +63,40 @@ const loadPasswordStrength = async () => {
 	return (password: string) => toStrength(loaded.check(password));
 };
 
-export { loadPasswordStrength, STRENGTH_LABELS };
+const readMasterPasswordError = ({
+	password,
+	strength,
+}: {
+	password: string;
+	strength: ReturnType<Awaited<ReturnType<typeof loadPasswordStrength>>>;
+}) => {
+	if (password.length < MIN_MASTER_PASSWORD_LENGTH) {
+		return `Use at least ${MIN_MASTER_PASSWORD_LENGTH} characters`;
+	}
+
+	if (strength.score < STRONG_SCORE) {
+		return `Choose a Strong or Very strong master password. ${strength.feedback[0] ?? "Add another word or a few more characters."}`;
+	}
+
+	return null;
+};
+
+const assertStrongMasterPassword = async (password: string) => {
+	const checkStrength = await loadPasswordStrength();
+	const error = readMasterPasswordError({
+		password,
+		strength: checkStrength(password),
+	});
+
+	if (error) {
+		throw new Error(error);
+	}
+};
+
+export {
+	assertStrongMasterPassword,
+	loadPasswordStrength,
+	MIN_MASTER_PASSWORD_LENGTH,
+	readMasterPasswordError,
+	STRENGTH_LABELS,
+};

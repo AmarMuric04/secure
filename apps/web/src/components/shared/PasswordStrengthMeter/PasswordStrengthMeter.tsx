@@ -18,14 +18,17 @@ const STRENGTH_TEXT_COLORS = [
 	"text-foreground",
 	"text-foreground",
 ];
-const PasswordStrengthMeter: React.FC<{ password: string }> = ({
-	password,
-}) => {
+const PasswordStrengthMeter: React.FC<{
+	password: string;
+	isAlwaysVisible?: boolean;
+}> = ({ password, isAlwaysVisible = false }) => {
 	const { data: user } = secure.auth.useSession();
 	const { strength, isError, retry } =
 		secure.vault.usePasswordStrength(password);
 
-	if (!password || !user?.settings.showPasswordStrength) {
+	const isVisible = isAlwaysVisible || !!user?.settings.showPasswordStrength;
+
+	if (!password || !isVisible) {
 		return null;
 	}
 

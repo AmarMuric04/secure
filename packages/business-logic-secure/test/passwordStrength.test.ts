@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildDemoVault } from "../src/service/demoVault";
-import { loadPasswordStrength } from "../src/service/passwordStrength";
+import {
+	assertStrongMasterPassword,
+	loadPasswordStrength,
+	readMasterPasswordError,
+} from "../src/service/passwordStrength";
 
 const checkStrength = await loadPasswordStrength();
 
@@ -27,5 +31,30 @@ describe("password strength", () => {
 				checkStrength(entry.password).score,
 			);
 		}
+	});
+});
+
+describe("new master passwords", () => {
+	test("need at least 12 characters", () => {
+		const password = "Xq7!vR2#pL";
+
+		expect(
+			readMasterPasswordError({
+				password,
+				strength: checkStrength(password),
+			}),
+		).toBe("Use at least 12 characters");
+	});
+
+	test("refuse anything below Strong", async () => {
+		await expect(
+			assertStrongMasterPassword("password1234"),
+		).rejects.toThrow("Choose a Strong or Very strong master password.");
+	});
+
+	test("accept a Strong passphrase", async () => {
+		await expect(
+			assertStrongMasterPassword("glacier-velvet-oxford-mantis"),
+		).resolves.toBeUndefined();
 	});
 });

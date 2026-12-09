@@ -16,6 +16,7 @@ import {
 } from "secure-service";
 
 import { signWithPasskey } from "../../service/passkeyCeremony";
+import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import { openWithMasterKeys, toFreshKeyring } from "../../service/vaultKeys";
 import { writeSessionHint } from "../../sessionHint";
 import {
@@ -141,6 +142,8 @@ const useRegister = () =>
 			name?: string;
 			password: string;
 		}) => {
+			await assertStrongMasterPassword(password);
+
 			const salt = createSalt();
 			const { authHash, wrappingKey } = await deriveMasterKeys({
 				password,

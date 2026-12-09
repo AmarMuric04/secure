@@ -14,6 +14,7 @@ import {
 
 import { readRecoverySalts, recoverEntries } from "../../service/entryRecovery";
 import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
+import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import {
 	type decryptVault,
 	sealCategory,
@@ -71,6 +72,7 @@ const useCreateMasterPassword = () => {
 
 	return useMutation({
 		mutationFn: async (password: string) => {
+			await assertStrongMasterPassword(password);
 			openVault(await createMasterPassword(password));
 		},
 		onSuccess: () =>
