@@ -70,6 +70,7 @@ const userSchema = new Schema(
 		mfaBackupCodes: { type: [String], default: [] },
 		mfaLastUsedStep: { type: Number, default: 0 },
 		settings: { type: settingsSchema, default: () => ({}) },
+		homeLayout: { type: Map, of: [String], default: () => new Map() },
 		lastLoginAt: { type: Date },
 		lastActiveAt: { type: Date },
 		status: {

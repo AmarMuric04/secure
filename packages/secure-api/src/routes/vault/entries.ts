@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CategoryModel, PasswordEntryModel } from "../../db";
+import { CategoryModel, PasswordEntryModel, UserModel } from "../../db";
 import { recordAudit } from "../../http/audit";
 import {
 	apiError,
@@ -150,7 +150,7 @@ const entryRoutes = factory
 
 		await purgeExpiredTrash(userId);
 
-		const [entries, categories] = await Promise.all([
+		const [entries, categories, user] = await Promise.all([
 			PasswordEntryModel.find(
 				includeDeleted === "true"
 					? { userId }
@@ -159,11 +159,13 @@ const entryRoutes = factory
 				.sort({ updatedAt: -1 })
 				.lean(),
 			CategoryModel.find({ userId }).sort({ order: 1 }).lean(),
+			UserModel.findById(userId, { homeLayout: 1 }).lean(),
 		]);
 
 		return context.json({
 			passwords: entries.map(toPasswordEntry),
 			categories: categories.map(toCategory),
+			layout: Object.fromEntries(Object.entries(user?.homeLayout ?? {})),
 		});
 	})
 	.post("/passwords/bulk", async (context) => {

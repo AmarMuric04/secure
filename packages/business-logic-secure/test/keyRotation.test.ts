@@ -120,6 +120,7 @@ describe("changing the master password", () => {
 		const vault = await decryptVault({
 			passwords: [oldest, middle],
 			categories: [],
+			layout: {},
 		});
 
 		expect(vault.passwords.map(({ title }) => title)).toEqual([
@@ -144,6 +145,7 @@ describe("changing the master password", () => {
 				...resealed.find(({ id }) => id === stored.id),
 			})),
 			categories: [],
+			layout: {},
 		});
 
 		expect(reopened.passwords.map(({ title }) => title)).toEqual([

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CategoryModel, PasswordEntryModel } from "../../db";
+import { CategoryModel, PasswordEntryModel, UserModel } from "../../db";
 import { recordAudit } from "../../http/audit";
 import {
 	apiError,
@@ -232,6 +232,10 @@ const categoryRoutes = factory
 				: { $unset: { categoryId: "" }, $inc: { revision: 1 } },
 		);
 		await CategoryModel.deleteOne({ _id: id, userId });
+		await UserModel.updateOne(
+			{ _id: userId },
+			{ $unset: { [`homeLayout.${id}`]: "" } },
+		);
 		await recordAudit({
 			context,
 			userId,

@@ -95,6 +95,18 @@ export {
 } from "./dropdown-menu";
 
 export {
+	ContextMenu,
+	ContextMenuContent,
+	ContextMenuItem,
+	ContextMenuLabel,
+	ContextMenuSeparator,
+	ContextMenuSub,
+	ContextMenuSubContent,
+	ContextMenuSubTrigger,
+	ContextMenuTrigger,
+} from "./context-menu";
+
+export {
 	ResizablePanelGroup,
 	ResizablePanel,
 	ResizableHandle,

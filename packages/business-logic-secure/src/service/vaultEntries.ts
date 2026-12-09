@@ -195,6 +195,7 @@ const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 		),
 		undecryptable,
 		undecryptableCount: undecryptable.length,
+		layout: vault.layout,
 		passwords: passwords.map((entry) => ({
 			...entry,
 			isReused:

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	buildHomeGrid,
 	placeEntries,
+	placeTile,
 	readFolderNaming,
 	suggestFolder,
 } from "../src/service/vaultHome";
@@ -76,19 +77,22 @@ describe("the home grid", () => {
 				{ id: "mine", name: "Mine", isAutoNamed: false },
 			],
 			entries: [
-				{ title: "Netflix", categoryId: "fun" },
-				{ title: "Bank", categoryId: null },
-				{ title: "Atlas", categoryId: "gone" },
+				{ id: "n", title: "Netflix", categoryId: "fun" },
+				{ id: "b", title: "Bank", categoryId: null },
+				{ id: "a", title: "Atlas", categoryId: "gone" },
 			],
+			layout: {},
 		});
 
 		expect(grid.folders.map(({ category }) => category.id)).toEqual([
 			"fun",
 			"mine",
 		]);
-		expect(grid.looseEntries.map(({ title }) => title)).toEqual([
-			"Atlas",
-			"Bank",
+		expect(grid.tiles.map(({ id }) => id)).toEqual([
+			"fun",
+			"mine",
+			"a",
+			"b",
 		]);
 	});
 });
@@ -115,5 +119,59 @@ describe("placing entries", () => {
 			"games",
 		]);
 		expect(placed[2]).toBe(untouched);
+	});
+});
+
+describe("arranging the home grid", () => {
+	const categories = [
+		{ id: "games", name: "Games", isAutoNamed: false },
+		{ id: "work", name: "Work", isAutoNamed: false },
+	];
+	const entries = [
+		{ id: "steam", title: "Steam", categoryId: "games" },
+		{ id: "epic", title: "Epic", categoryId: "games" },
+		{ id: "bank", title: "Bank", categoryId: null },
+		{ id: "atlas", title: "Atlas", categoryId: null },
+	];
+
+	test("a saved order wins and anything new goes after it", () => {
+		const grid = buildHomeGrid({
+			categories,
+			entries,
+			layout: { root: ["bank", "work"], games: ["steam"] },
+		});
+
+		expect(grid.tiles.map(({ id }) => id)).toEqual([
+			"bank",
+			"work",
+			"games",
+			"atlas",
+		]);
+		expect(grid.folders[0]?.entries.map(({ id }) => id)).toEqual([
+			"steam",
+			"epic",
+		]);
+	});
+
+	test("a tile lands before or after its target", () => {
+		expect(
+			placeTile({
+				ids: ["a", "b", "c"],
+				id: "c",
+				targetId: "a",
+				side: "before",
+			}),
+		).toEqual(["c", "a", "b"]);
+		expect(
+			placeTile({
+				ids: ["a", "b", "c"],
+				id: "a",
+				targetId: "b",
+				side: "after",
+			}),
+		).toEqual(["b", "a", "c"]);
+		expect(
+			placeTile({ ids: ["a"], id: "z", targetId: "a", side: "after" }),
+		).toEqual(["a", "z"]);
 	});
 });

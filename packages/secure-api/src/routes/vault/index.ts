@@ -5,6 +5,7 @@ import { categoryRoutes } from "./categories";
 import { entryRoutes } from "./entries";
 import { formatRoutes } from "./format";
 import { keyRoutes } from "./keys";
+import { layoutRoutes } from "./layout";
 
 const vaultRoutes = factory
 	.createApp()
@@ -13,6 +14,7 @@ const vaultRoutes = factory
 	.route("/keys", keyRoutes)
 	.route("/categories", categoryRoutes)
 	.route("/format", formatRoutes)
+	.route("/layout", layoutRoutes)
 	.route("/", entryRoutes);
 
 export { vaultRoutes };

@@ -1,0 +1,1 @@
+export { TrashEntryDialog } from "./TrashEntryDialog";
