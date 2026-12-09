@@ -15,6 +15,7 @@ import { readBody, readQuery } from "../../http/request";
 import { matchRevision } from "../../http/revision";
 import {
 	bulkPasswordEntriesBodySchema,
+	entryMovesBodySchema,
 	objectIdSchema,
 	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
@@ -46,6 +47,34 @@ const assertOwnedCategory = async ({
 		categoryId &&
 		!(await CategoryModel.exists({ _id: categoryId, userId }))
 	) {
+		throw apiError({
+			status: 400,
+			code: "INVALID_CATEGORY",
+			message: "Category not found",
+		});
+	}
+};
+
+const assertOwnedCategories = async ({
+	userId,
+	categoryIds,
+}: {
+	userId: string;
+	categoryIds: (string | null)[];
+}) => {
+	const uniqueIds = [
+		...new Set(
+			categoryIds.filter(
+				(categoryId): categoryId is string => !!categoryId,
+			),
+		),
+	];
+	const ownedCount = await CategoryModel.countDocuments({
+		_id: { $in: uniqueIds },
+		userId,
+	});
+
+	if (ownedCount !== uniqueIds.length) {
 		throw apiError({
 			status: 400,
 			code: "INVALID_CATEGORY",
@@ -180,24 +209,10 @@ const entryRoutes = factory
 			assertEntryWrite({ auth, keyEpoch: entry.keyEpoch });
 		}
 
-		const categoryIds = entries
-			.map(({ categoryId }) => categoryId)
-			.filter(
-				(categoryId, index, all): categoryId is string =>
-					!!categoryId && all.indexOf(categoryId) === index,
-			);
-		const ownedCount = await CategoryModel.countDocuments({
-			_id: { $in: categoryIds },
+		await assertOwnedCategories({
 			userId,
+			categoryIds: entries.map(({ categoryId }) => categoryId),
 		});
-
-		if (ownedCount !== categoryIds.length) {
-			throw apiError({
-				status: 400,
-				code: "INVALID_CATEGORY",
-				message: "Category not found",
-			});
-		}
 
 		await enforceQuota({
 			resource: "passwords",
@@ -373,6 +388,83 @@ const entryRoutes = factory
 		return context.json({
 			updatedCount: modifiedCount,
 			skippedCount: changes.length - modifiedCount,
+		});
+	})
+	.patch("/passwords/category", async (context) => {
+		const { changes } = await readBody({
+			context,
+			schema: entryMovesBodySchema,
+		});
+		const { auth } = context.var;
+		const { userId, minClientVersion } = auth;
+
+		assertSealedAccount(minClientVersion);
+
+		for (const { keyEpoch } of changes) {
+			assertKnownEpoch({ auth, keyEpoch });
+		}
+
+		await assertOwnedCategories({
+			userId,
+			categoryIds: changes.map(({ categoryId }) => categoryId),
+		});
+
+		const { modifiedCount } = await PasswordEntryModel.bulkWrite(
+			changes.map(
+				({
+					id,
+					expectedRevision,
+					encryptedData,
+					iv,
+					keyEpoch,
+					categoryId,
+				}) => ({
+					updateOne: {
+						filter: {
+							_id: id,
+							userId,
+							deletedAt: null,
+							encryptionVersion: SEALED_FORMAT,
+							...matchRevision(expectedRevision),
+						},
+						update: {
+							$set: {
+								encryptedData,
+								iv,
+								keyEpoch: keyEpoch ?? 0,
+								...(categoryId ? { categoryId } : {}),
+							},
+							...(categoryId
+								? {}
+								: { $unset: { categoryId: "" } }),
+							$inc: NEXT_REVISION,
+						},
+					},
+				}),
+			),
+		);
+
+		await recordAudit({
+			context,
+			userId,
+			action: "password_updated",
+			resourceType: "password",
+			metadata: { count: modifiedCount, source: "move" },
+		});
+
+		const stored = await PasswordEntryModel.find(
+			{ _id: { $in: changes.map(({ id }) => id) }, userId },
+			{ revision: 1, updatedAt: 1 },
+		).lean();
+
+		return context.json({
+			updatedCount: modifiedCount,
+			skippedCount: changes.length - modifiedCount,
+			entries: stored.map(({ _id, revision, updatedAt }) => ({
+				id: _id.toString(),
+				revision,
+				updatedAt: updatedAt.toISOString(),
+			})),
 		});
 	})
 	.post("/passwords/:id/restore", async (context) => {

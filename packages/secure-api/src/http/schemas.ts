@@ -105,6 +105,17 @@ const payloadChangesBodySchema = z.object({
 	changes: z.array(sealedPayloadChangeSchema).min(1).max(BULK_ENTRY_LIMIT),
 });
 
+const entryMovesBodySchema = z.object({
+	changes: z
+		.array(
+			sealedPayloadChangeSchema.extend({
+				categoryId: objectIdSchema.nullable(),
+			}),
+		)
+		.min(1)
+		.max(BULK_ENTRY_LIMIT),
+});
+
 const migrationBodySchema = z
 	.object({
 		entries: z.array(sealedPayloadChangeSchema).max(BULK_ENTRY_LIMIT),
@@ -168,6 +179,7 @@ export {
 	authHashSchema,
 	emailSchema,
 	encryptedVaultKeySchema,
+	entryMovesBodySchema,
 	keyEpochSchema,
 	objectIdSchema,
 	passkeyAssertionSchema,

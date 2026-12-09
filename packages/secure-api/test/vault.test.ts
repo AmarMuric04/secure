@@ -880,3 +880,138 @@ describe("the home layout", () => {
 		expect(await readLayout(owner.cookie)).toEqual({});
 	});
 });
+
+describe("moving entries in bulk", () => {
+	beforeEach(resetDatabase);
+
+	const moveEntries = ({
+		cookie,
+		changes,
+	}: {
+		cookie: string;
+		changes: {
+			id: string;
+			expectedRevision: number;
+			categoryId: string | null;
+		}[];
+	}) =>
+		callApi({
+			method: "PATCH",
+			path: "/vault/passwords/category",
+			cookie,
+			clientVersion: CURRENT_CLIENT,
+			body: {
+				changes: changes.map((change) => ({
+					...change,
+					encryptedData: "moved",
+					iv: "iv",
+				})),
+			},
+		});
+
+	test("moves several entries into a folder and back out", async () => {
+		const { cookie } = await createSignedInUser("move@sealed.test");
+
+		await claimFormat(cookie);
+
+		const folderId = await createSealedCategory(cookie);
+		const first = await createSealedEntry({ cookie });
+		const second = await createSealedEntry({ cookie });
+		const response = await moveEntries({
+			cookie,
+			changes: [first, second].map(({ id }) => ({
+				id,
+				expectedRevision: 0,
+				categoryId: folderId,
+			})),
+		});
+
+		expect(await response.json()).toMatchObject({
+			updatedCount: 2,
+			skippedCount: 0,
+			entries: [
+				{ id: first.id, revision: 1 },
+				{ id: second.id, revision: 1 },
+			],
+		});
+
+		const moved = await readStoredEntry(first.id);
+
+		expect(moved?.categoryId?.toString()).toBe(folderId);
+		expect(moved?.encryptedData).toBe("moved");
+		expect(moved?.revision).toBe(1);
+
+		await moveEntries({
+			cookie,
+			changes: [{ id: first.id, expectedRevision: 1, categoryId: null }],
+		});
+
+		const movedBack = await readStoredEntry(first.id);
+
+		expect(movedBack?.categoryId).toBeUndefined();
+	});
+
+	test("skips an entry that changed since it was read", async () => {
+		const { cookie } = await createSignedInUser("move-stale@sealed.test");
+
+		await claimFormat(cookie);
+
+		const folderId = await createSealedCategory(cookie);
+		const entry = await createSealedEntry({ cookie });
+		const response = await moveEntries({
+			cookie,
+			changes: [
+				{ id: entry.id, expectedRevision: 3, categoryId: folderId },
+			],
+		});
+
+		expect(await response.json()).toMatchObject({
+			updatedCount: 0,
+			skippedCount: 1,
+		});
+		const unchanged = await readStoredEntry(entry.id);
+
+		expect(unchanged?.categoryId).toBeUndefined();
+	});
+
+	test("refuses someone else's folder and leaves their entries alone", async () => {
+		const owner = await createSignedInUser("move-owner@sealed.test");
+		const other = await createSignedInUser("move-other@sealed.test");
+
+		await claimFormat(owner.cookie);
+		await claimFormat(other.cookie);
+
+		const foreignFolderId = await createSealedCategory(other.cookie);
+		const ownEntry = await createSealedEntry({ cookie: owner.cookie });
+		const foreignEntry = await createSealedEntry({ cookie: other.cookie });
+		const refused = await moveEntries({
+			cookie: owner.cookie,
+			changes: [
+				{
+					id: ownEntry.id,
+					expectedRevision: 0,
+					categoryId: foreignFolderId,
+				},
+			],
+		});
+
+		expect(refused.status).toBe(400);
+		expect(await readErrorCode(refused)).toBe("INVALID_CATEGORY");
+
+		const stolen = await moveEntries({
+			cookie: owner.cookie,
+			changes: [
+				{ id: foreignEntry.id, expectedRevision: 0, categoryId: null },
+			],
+		});
+
+		expect(await stolen.json()).toEqual({
+			updatedCount: 0,
+			skippedCount: 1,
+			entries: [],
+		});
+		const untouched = await readStoredEntry(foreignEntry.id);
+
+		expect(untouched?.encryptedData).toBe("sealed");
+	});
+});
