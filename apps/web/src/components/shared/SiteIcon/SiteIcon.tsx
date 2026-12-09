@@ -14,7 +14,14 @@ const SiteIcon: React.FC<{
 	url?: string;
 	imageClassName: string;
 	fillImageClassName?: string;
-}> = ({ title, url, imageClassName, fillImageClassName }) => {
+	backdropClassName?: string;
+}> = ({
+	title,
+	url,
+	imageClassName,
+	fillImageClassName,
+	backdropClassName,
+}) => {
 	const { data: user } = secure.auth.useSession();
 
 	const [failedUrls, setFailedUrls] = useState<string[]>([]);
@@ -65,6 +72,15 @@ const SiteIcon: React.FC<{
 
 	return (
 		<>
+			{isLoaded && backdropClassName && (
+				<img
+					src={currentUrl}
+					alt=""
+					aria-hidden
+					referrerPolicy="no-referrer"
+					className={backdropClassName}
+				/>
+			)}
 			{currentUrl && (
 				<img
 					key={currentUrl}
