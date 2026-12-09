@@ -3,7 +3,7 @@ import type { getVault } from "secure-service";
 import { z } from "zod";
 
 import { getKeyEpoch, getKeyForEpoch, getVaultKey } from "../vaultSession";
-import { calculatePasswordStrength } from "./passwordStrength";
+import { loadPasswordStrength } from "./passwordStrength";
 
 const SEALED_FORMAT = 2 as const;
 
@@ -145,6 +145,7 @@ const countActivePasswords = (
 };
 
 const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
+	const checkStrength = await loadPasswordStrength();
 	const results = await Promise.allSettled(
 		vault.passwords.map(async (entry) => {
 			const { encryptedData, iv, ...stored } = entry;
@@ -158,8 +159,7 @@ const decryptVault = async (vault: Awaited<ReturnType<typeof getVault>>) => {
 			return {
 				...stored,
 				...opened,
-				passwordStrength: calculatePasswordStrength(opened.password)
-					.score,
+				passwordStrength: checkStrength(opened.password).score,
 			};
 		}),
 	);

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import { replaceMasterPassword } from "../../service/vaultKeys";
 import { openVault } from "../../vaultSession";
 import { announceVaultEvent } from "../lock/vaultChannel";
@@ -14,6 +15,8 @@ const useChangeMasterPassword = () => {
 			currentPassword: string;
 			nextPassword: string;
 		}) => {
+			await assertStrongMasterPassword(change.nextPassword);
+
 			const { keyring, revokedSessions } =
 				await replaceMasterPassword(change);
 

@@ -1,25 +1,29 @@
-import { secure } from "business-logic-secure";
+import { readMasterPasswordError, secure } from "business-logic-secure";
 import { useEffect, useState } from "react";
 
 import { CombinationDial } from "@/components/shared/CombinationDial";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
+import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { cn } from "@/lib/utils";
 
 import { UnlockFormSkeleton } from "./UnlockFormSkeleton";
 import { UnlockHeading } from "./UnlockHeading";
 
-const MIN_MASTER_PASSWORD_LENGTH = 12;
-
 const readSetupError = ({
 	password,
 	confirmation,
+	strength,
 }: {
 	password: string;
 	confirmation: string;
+	strength: Parameters<typeof readMasterPasswordError>[0]["strength"] | null;
 }) => {
-	if (password.length < MIN_MASTER_PASSWORD_LENGTH) {
-		return `Use at least ${MIN_MASTER_PASSWORD_LENGTH} characters`;
+	const strengthError =
+		strength && readMasterPasswordError({ password, strength });
+
+	if (strengthError) {
+		return strengthError;
 	}
 
 	if (password !== confirmation) {
@@ -43,6 +47,10 @@ const UnlockForm: React.FC<{
 	const [confirmation, setConfirmation] = useState("");
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [isCapsLockOn, setIsCapsLockOn] = useState(false);
+
+	const { strength } = secure.vault.usePasswordStrength(
+		account?.isSetup ? password : "",
+	);
 
 	const isSetup = !!account?.isSetup;
 	const mutation = isSetup ? createMasterPassword : unlockVault;
@@ -81,7 +89,7 @@ const UnlockForm: React.FC<{
 		}
 
 		const setupError = isSetup
-			? readSetupError({ password, confirmation })
+			? readSetupError({ password, confirmation, strength })
 			: null;
 
 		if (setupError) {
@@ -164,6 +172,13 @@ const UnlockForm: React.FC<{
 								}}
 								onChange={handleConfirmationChange}
 								onCapsLockChange={setIsCapsLockOn}
+							/>
+						)}
+
+						{isSetup && (
+							<PasswordStrengthMeter
+								password={password}
+								isAlwaysVisible
 							/>
 						)}
 					</div>

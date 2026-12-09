@@ -1,11 +1,14 @@
 export {
-	MIN_MASTER_PASSWORD_LENGTH,
 	readDeviceLabel,
 	readMasterPasswordChangeError,
 } from "./accountSecurity";
 export { DEMO_SELECTED_ENTRY_ID } from "./demoVault";
 export { toFaviconUrls } from "./faviconUrl";
-export { calculatePasswordStrength, STRENGTH_LABELS } from "./passwordStrength";
+export {
+	MIN_MASTER_PASSWORD_LENGTH,
+	readMasterPasswordError,
+	STRENGTH_LABELS,
+} from "./passwordStrength";
 export { type decryptVault } from "./vaultEntries";
 export { readRecoverySalts, recoverEntries } from "./entryRecovery";
 export {

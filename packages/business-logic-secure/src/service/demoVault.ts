@@ -1,4 +1,3 @@
-import { calculatePasswordStrength } from "./passwordStrength";
 import type { decryptVault } from "./vaultEntries";
 
 const DAY_MILLISECONDS = 86_400_000;
@@ -17,6 +16,7 @@ const DEMO_ENTRIES = [
 		title: "GitHub",
 		username: "octo-dev",
 		password: "tq8#Vf2!mZr6@Lw9pXe4",
+		passwordStrength: 4,
 		url: "https://github.com",
 		totp: "JBSWY3DPEHPK3PXP",
 		categoryId: "demo-work",
@@ -31,6 +31,7 @@ const DEMO_ENTRIES = [
 		title: "Figma",
 		username: "studio@example.com",
 		password: "Granite-Orbit-Lantern-42",
+		passwordStrength: 4,
 		url: "https://figma.com",
 		categoryId: "demo-work",
 		tags: [],
@@ -44,6 +45,7 @@ const DEMO_ENTRIES = [
 		title: "Northbank",
 		username: "j.doe",
 		password: "summer2019",
+		passwordStrength: 1,
 		url: "https://northbank.example",
 		categoryId: "demo-finance",
 		tags: [],
@@ -57,6 +59,7 @@ const DEMO_ENTRIES = [
 		title: "Home router",
 		username: "admin",
 		password: "summer2019",
+		passwordStrength: 1,
 		url: "http://192.168.1.1",
 		categoryId: "demo-personal",
 		tags: ["home"],
@@ -70,6 +73,7 @@ const DEMO_ENTRIES = [
 		title: "Netflix",
 		username: "family@example.com",
 		password: "Couch!Popcorn7",
+		passwordStrength: 4,
 		url: "https://netflix.com",
 		categoryId: "demo-personal",
 		tags: [],
@@ -83,6 +87,7 @@ const DEMO_ENTRIES = [
 		title: "Linear",
 		username: "jordan@studio.example",
 		password: "hW3$kP9^bN6&cR2*",
+		passwordStrength: 4,
 		url: "https://linear.app",
 		categoryId: "demo-work",
 		tags: [],
@@ -96,6 +101,7 @@ const DEMO_ENTRIES = [
 		title: "Mail",
 		username: "jordan@example.com",
 		password: "Velvet-Harbor-Quartz-19",
+		passwordStrength: 4,
 		url: "https://mail.example.com",
 		categoryId: "demo-personal",
 		tags: [],
@@ -109,6 +115,7 @@ const DEMO_ENTRIES = [
 		title: "Dropbox",
 		username: "jordan@example.com",
 		password: "x7Rk!2qLm9#Tw4Zs",
+		passwordStrength: 4,
 		url: "https://dropbox.com",
 		categoryId: null,
 		tags: [],
@@ -156,8 +163,6 @@ const buildDemoVault = (now: number) => {
 				notes: undefined,
 				customFields: undefined,
 				passwordHistory: [],
-				passwordStrength: calculatePasswordStrength(entry.password)
-					.score,
 				isCompromised: false,
 				isReused: (passwordCounts[index] ?? 0) > 1,
 				createdAt: toIsoDaysAgo({ now, days: ageDays }),

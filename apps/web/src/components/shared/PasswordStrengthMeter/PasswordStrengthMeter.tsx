@@ -1,4 +1,4 @@
-import { calculatePasswordStrength, secure } from "business-logic-secure";
+import { secure } from "business-logic-secure";
 import { AnimatePresence, motion } from "motion/react";
 
 import { EASE_OUT } from "@/lib/motion";
@@ -18,14 +18,36 @@ const STRENGTH_TEXT_COLORS = [
 	"text-foreground",
 	"text-foreground",
 ];
-const PasswordStrengthMeter: React.FC<{ password: string }> = ({
-	password,
-}) => {
+const PasswordStrengthMeter: React.FC<{
+	password: string;
+	isAlwaysVisible?: boolean;
+}> = ({ password, isAlwaysVisible = false }) => {
 	const { data: user } = secure.auth.useSession();
+	const { strength, isError, retry } =
+		secure.vault.usePasswordStrength(password);
 
-	const strength = calculatePasswordStrength(password);
+	const isVisible = isAlwaysVisible || !!user?.settings.showPasswordStrength;
 
-	if (!password || !user?.settings.showPasswordStrength) {
+	if (!password || !isVisible) {
+		return null;
+	}
+
+	if (isError) {
+		return (
+			<p className="text-xs text-destructive">
+				Couldn’t load the strength check.{" "}
+				<button
+					type="button"
+					className="font-medium underline underline-offset-4"
+					onClick={() => retry()}
+				>
+					Try again
+				</button>
+			</p>
+		);
+	}
+
+	if (!strength) {
 		return null;
 	}
 

@@ -1,8 +1,14 @@
-import { readMasterPasswordChangeError, secure } from "business-logic-secure";
+import {
+	MIN_MASTER_PASSWORD_LENGTH,
+	readMasterPasswordChangeError,
+	readMasterPasswordError,
+	secure,
+} from "business-logic-secure";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { FormError } from "@/components/shared/FormError";
+import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { Button, Modal, PasswordInput, useToast } from "@/components/ui";
 
 const ChangeMasterPasswordForm: React.FC<{
@@ -17,6 +23,8 @@ const ChangeMasterPasswordForm: React.FC<{
 	const [confirmation, setConfirmation] = useState("");
 	const [validationError, setValidationError] = useState<string | null>(null);
 
+	const { strength } = secure.vault.usePasswordStrength(nextPassword);
+
 	const errorMessage = validationError ?? changeMasterPassword.error?.message;
 	const stopsWorkingFor = isSignInPassword
 		? "for unlocking your vault and for signing in"
@@ -25,11 +33,14 @@ const ChangeMasterPasswordForm: React.FC<{
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		const error = readMasterPasswordChangeError({
-			currentPassword,
-			nextPassword,
-			confirmation,
-		});
+		const error =
+			readMasterPasswordChangeError({
+				currentPassword,
+				nextPassword,
+				confirmation,
+			}) ??
+			(strength &&
+				readMasterPasswordError({ password: nextPassword, strength }));
 
 		setValidationError(error);
 
@@ -85,11 +96,12 @@ const ChangeMasterPasswordForm: React.FC<{
 			<PasswordInput
 				label="New master password"
 				autoComplete="new-password"
-				placeholder="At least 12 characters"
+				placeholder={`At least ${MIN_MASTER_PASSWORD_LENGTH} characters`}
 				disabled={changeMasterPassword.isPending}
 				value={nextPassword}
 				onChange={(event) => setNextPassword(event.target.value)}
 			/>
+			<PasswordStrengthMeter password={nextPassword} isAlwaysVisible />
 			<PasswordInput
 				label="Confirm new master password"
 				autoComplete="new-password"

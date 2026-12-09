@@ -1,5 +1,3 @@
-const MIN_MASTER_PASSWORD_LENGTH = 12;
-
 const BROWSERS = [
 	{ pattern: /Edg\//, name: "Edge" },
 	{ pattern: /OPR\/|Opera/, name: "Opera" },
@@ -47,10 +45,6 @@ const readMasterPasswordChangeError = ({
 		return "Enter your current master password";
 	}
 
-	if (nextPassword.length < MIN_MASTER_PASSWORD_LENGTH) {
-		return `Use at least ${MIN_MASTER_PASSWORD_LENGTH} characters`;
-	}
-
 	if (nextPassword === currentPassword) {
 		return "Choose a password different from the current one";
 	}
@@ -62,8 +56,4 @@ const readMasterPasswordChangeError = ({
 	return null;
 };
 
-export {
-	MIN_MASTER_PASSWORD_LENGTH,
-	readDeviceLabel,
-	readMasterPasswordChangeError,
-};
+export { readDeviceLabel, readMasterPasswordChangeError };

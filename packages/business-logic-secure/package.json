@@ -16,6 +16,9 @@
 	"dependencies": {
 		"@simplewebauthn/browser": "^14.0.0",
 		"@tanstack/react-query": "^5.105.1",
+		"@zxcvbn-ts/core": "^4.3.0",
+		"@zxcvbn-ts/language-common": "^4.2.0",
+		"@zxcvbn-ts/language-en": "^4.1.2",
 		"crypto-service": "workspace:*",
 		"react": "^19.2.3",
 		"secure-service": "workspace:*",
