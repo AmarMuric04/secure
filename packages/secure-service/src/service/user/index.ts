@@ -1,4 +1,5 @@
 export * from "./addPasskey";
+export * from "./confirmMasterPassword";
 export * from "./deleteAccount";
 export * from "./disableMfa";
 export * from "./enableMfa";

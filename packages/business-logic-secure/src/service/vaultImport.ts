@@ -302,7 +302,11 @@ const listMissingCategories = ({
 		}));
 
 const toImportedEntry = <
-	Entry extends { categoryName: string | null; tags: string[] },
+	Entry extends {
+		categoryName: string | null;
+		tags: string[];
+		requiresPasskey?: boolean;
+	},
 >({
 	entry,
 	categories,
@@ -325,6 +329,7 @@ const toImportedEntry = <
 					categoryKey && toCategoryKey(category.name) === categoryKey,
 			)?.id ?? null,
 		isCompromised: false,
+		requiresPasskey: entry.requiresPasskey ?? false,
 	};
 };
 

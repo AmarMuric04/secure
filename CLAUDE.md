@@ -87,14 +87,15 @@ component only calls `mutate`.
 - `secure.vault`: `useVault({ includeDeleted })` → `{ passwords, categories }`
   with every entry decrypted (`id`, `title`, `username`, `password`, `url`,
   `notes`, `customFields`, `categoryId`, `tags`, `favorite`,
-  `passwordStrength` 0–4, `isCompromised`, `isReused` (computed across active
+  `requiresPasskey` (sealed with the entry), `passwordStrength` 0–4, `isCompromised`, `isReused` (computed across active
   entries), `createdAt`, `updatedAt`, `lastUsedAt`, `passwordChangedAt`,
   `deletedAt`; dates are ISO strings). Disabled while locked.
   `useVaultKeys({ enabled })`, `useVaultLock()` (`{ isUnlocked, lock }`),
   `useUnlockVault()` (password), `useCreateMasterPassword()` (password),
   `useCreatePassword()` / `useUpdatePassword()` (the full entry: `title`,
   `username?`, `password`, `url?`, `notes?`, `customFields?`, `categoryId`
-  (string or null), `tags`, `favorite`, `isCompromised`; update also takes
+  (string or null), `tags`, `favorite`, `isCompromised`, `requiresPasskey`;
+  update also takes
   `id`, `revision`, `lastUsedAt` and `passwordChangedAt` — spread the
   existing entry and override what changed; a stale `revision` fails with
   `REVISION_CONFLICT` and the vault refetches),
@@ -113,8 +114,18 @@ component only calls `mutate`.
   `usePasskeys({ enabled })`, `usePreparePasskey()` (master password →
   `{ options }`), `useAddPasskey()` (`{ name, options }` →
   `{ passkey, backupCodes }`; call from a click), `useRemovePasskey()`
-  (`{ id, password }`). The user carries `mfaEnabled` (any second factor) and
+  (`{ id, password }`), `useConfirmMasterPassword()` (password; checks it
+  with the server and counts as a confirmation). The user carries `mfaEnabled` (any second factor) and
   `hasAuthenticatorApp`.
+- Passkey before showing or copying: `secure.vault.usePasskeyGate()` →
+  `{ hasPasskey, isGuarded(entry?), needsConfirmation(entry?), confirm() }`.
+  An entry is guarded when `settings.requirePasskeyToReveal` is on or the
+  entry has `requiresPasskey`; one confirmation lasts
+  `settings.passkeyGraceMinutes` (at least 15 seconds) and every lock resets
+  it. In the app, call `useIdentityGate()` (`@/components/shared/IdentityGate`)
+  and await it from the click before revealing or copying a secret: it runs
+  the passkey prompt and falls back to a master password modal. It only stops
+  someone at an unlocked screen, not code running in the page.
 - Password strength: `secure.vault.usePasswordStrength(password)` →
   `{ strength, isError, retry }`, where `strength` is
   `{ score, label, entropy, crackTime, feedback, isWeak }` (zxcvbn-ts, loaded
@@ -137,7 +148,8 @@ component only calls `mutate`.
 
 The user's settings come from `secure.auth.useSession().data.settings`
 (`theme`, `autoLockMinutes`, `clearClipboardSeconds`, `showPasswordStrength`,
-`defaultView`, `defaultSort`, `showFavicons`, email preferences).
+`defaultView`, `defaultSort`, `showFavicons`, `requirePasskeyToReveal`,
+`passkeyGraceMinutes`, email preferences).
 
 Derivations (filtering, sorting, security reports, chart data, stats) go in
 `business-logic-secure/src/service/<topic>.ts` as pure functions exported from

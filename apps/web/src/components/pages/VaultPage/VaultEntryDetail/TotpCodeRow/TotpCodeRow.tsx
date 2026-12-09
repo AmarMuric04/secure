@@ -1,7 +1,9 @@
 import { generateTotpCode, parseTotpSecret } from "business-logic-secure";
+import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CopyButton } from "@/components/shared/CopyButton";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 const RING_RADIUS = 9;
@@ -11,15 +13,21 @@ const URGENT_SECONDS = 5;
 const formatCode = (code: string) =>
 	code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 
-const TotpCodeRow: React.FC<{ secret: string }> = ({ secret }) => {
+const TotpCodeRow: React.FC<{
+	secret: string;
+	isGuarded: boolean;
+	confirmAccess: () => Promise<boolean>;
+}> = ({ secret, isGuarded, confirmAccess }) => {
 	const [current, setCurrent] = useState<{
 		code: string;
 		secondsRemaining: number;
 	} | null>(null);
+	const [isRevealed, setIsRevealed] = useState(false);
 
 	const parsed = parseTotpSecret(secret);
 	const period = parsed?.period ?? 30;
 	const isUrgent = !!current && current.secondsRemaining <= URGENT_SECONDS;
+	const isMasked = isGuarded && !isRevealed;
 
 	useEffect(() => {
 		const config = parseTotpSecret(secret);
@@ -50,6 +58,18 @@ const TotpCodeRow: React.FC<{ secret: string }> = ({ secret }) => {
 		};
 	}, [secret]);
 
+	const handleRevealToggle = async () => {
+		if (isRevealed) {
+			setIsRevealed(false);
+
+			return;
+		}
+
+		if (await confirmAccess()) {
+			setIsRevealed(true);
+		}
+	};
+
 	if (!parsed) {
 		return (
 			<div className="flex min-h-15.5 items-center px-4 py-3 not-first:border-t">
@@ -72,7 +92,9 @@ const TotpCodeRow: React.FC<{ secret: string }> = ({ secret }) => {
 						isUrgent && "text-warning",
 					)}
 				>
-					{current ? formatCode(current.code) : "••• •••"}
+					{current && !isMasked
+						? formatCode(current.code)
+						: "••• •••"}
 				</p>
 			</div>
 
@@ -108,11 +130,28 @@ const TotpCodeRow: React.FC<{ secret: string }> = ({ secret }) => {
 				/>
 			</svg>
 
-			<CopyButton
-				value={current?.code ?? ""}
-				label="2FA code"
-				className="rounded-lg"
-			/>
+			<div className="flex shrink-0 items-center gap-0.5">
+				{isGuarded && (
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={
+							isRevealed ? "Hide 2FA code" : "Show 2FA code"
+						}
+						className="rounded-lg text-muted-foreground"
+						onClick={() => void handleRevealToggle()}
+					>
+						{isRevealed ? <EyeOff /> : <Eye />}
+					</Button>
+				)}
+
+				<CopyButton
+					value={current?.code ?? ""}
+					label="2FA code"
+					className="rounded-lg"
+					onBeforeCopy={isGuarded ? confirmAccess : undefined}
+				/>
+			</div>
 		</div>
 	);
 };

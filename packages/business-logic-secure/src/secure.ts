@@ -9,6 +9,7 @@ import {
 } from "./query/auth";
 import { useMarkPasswordUsed, useVaultAudit } from "./query/audit";
 import { useCheckBreaches } from "./query/breach";
+import { useConfirmMasterPassword, usePasskeyGate } from "./query/identity";
 import { useVaultGuards } from "./query/lock";
 import { useChangeMasterPassword } from "./query/masterPassword";
 import {
@@ -72,6 +73,7 @@ const secure = {
 		useVaultGuards,
 		useFormatUpgrade,
 		useCheckBreaches,
+		usePasskeyGate,
 		useAddWebsites,
 		usePasswordStrength,
 		useVaultAudit,
@@ -102,6 +104,7 @@ const secure = {
 		usePreparePasskey,
 		useAddPasskey,
 		useRemovePasskey,
+		useConfirmMasterPassword,
 	},
 };
 

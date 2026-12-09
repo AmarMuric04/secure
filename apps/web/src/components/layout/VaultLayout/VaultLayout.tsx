@@ -7,6 +7,7 @@ import {
 import { secure } from "business-logic-secure";
 import { useEffect, useState } from "react";
 
+import { IdentityGateProvider } from "@/components/shared/IdentityGate";
 import { useAutoLock } from "@/lib/useAutoLock";
 import { clearCopiedSecret } from "@/lib/useCopySecret";
 
@@ -29,14 +30,16 @@ const UnlockedVault: React.FC<{ autoLockMinutes: number }> = ({
 	);
 
 	return (
-		<VaultShell
-			lockAtRef={lockAtRef}
-			location={location}
-			isSplitView={isSplitView}
-			contentKey={matches.at(-1)?.pathname}
-		>
-			<Outlet />
-		</VaultShell>
+		<IdentityGateProvider>
+			<VaultShell
+				lockAtRef={lockAtRef}
+				location={location}
+				isSplitView={isSplitView}
+				contentKey={matches.at(-1)?.pathname}
+			>
+				<Outlet />
+			</VaultShell>
+		</IdentityGateProvider>
 	);
 };
 

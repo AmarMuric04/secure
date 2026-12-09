@@ -10,6 +10,7 @@ import { Button } from "@/components/ui";
 
 import { ActiveSessions } from "./ActiveSessions";
 import { ChangeMasterPasswordModal } from "./ChangeMasterPasswordModal";
+import { PasskeyProtectionSection } from "./PasskeyProtectionSection";
 import { TwoFactorSection } from "./TwoFactorSection";
 
 const SecuritySettingsPage: React.FC = () => {
@@ -32,6 +33,8 @@ const SecuritySettingsPage: React.FC = () => {
 				<TwoFactorSection
 					hasAuthenticatorApp={user.hasAuthenticatorApp}
 				/>
+
+				<PasskeyProtectionSection settings={user.settings} />
 
 				<SettingsSection
 					title="Encryption"

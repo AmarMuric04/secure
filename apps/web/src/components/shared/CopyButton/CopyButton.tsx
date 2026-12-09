@@ -17,6 +17,7 @@ const CopyButton: React.FC<{
 	text?: string;
 	disabled?: boolean;
 	className?: string;
+	onBeforeCopy?: () => Promise<boolean>;
 	onCopied?: () => void;
 }> = ({
 	value,
@@ -26,6 +27,7 @@ const CopyButton: React.FC<{
 	text,
 	disabled,
 	className,
+	onBeforeCopy,
 	onCopied,
 }) => {
 	const copySecret = useCopySecret();
@@ -47,6 +49,10 @@ const CopyButton: React.FC<{
 	}, [isCopied]);
 
 	const handleClick = async () => {
+		if (onBeforeCopy && !(await onBeforeCopy())) {
+			return;
+		}
+
 		const isSuccess = await copySecret({ value, label });
 
 		if (!isSuccess) {

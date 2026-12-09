@@ -8,6 +8,7 @@ import {
 import { formatDate, formatRelativeTime } from "formatting-service";
 import { useState } from "react";
 
+import { useIdentityGate } from "@/components/shared/IdentityGate";
 import { VaultStrengthBars } from "@/components/shared/VaultStrengthBars";
 import { ConfirmDialog, useToast } from "@/components/ui";
 
@@ -29,6 +30,8 @@ const VaultEntryDetail: React.FC<{
 	const deletePassword = secure.vault.useDeletePassword();
 	const audit = secure.vault.useVaultAudit();
 	const markPasswordUsed = secure.vault.useMarkPasswordUsed();
+	const passkeyGate = secure.vault.usePasskeyGate();
+	const requestAccess = useIdentityGate();
 
 	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -37,6 +40,8 @@ const VaultEntryDetail: React.FC<{
 	const categoryName =
 		categories.find((category) => category.id === entry.categoryId)?.name ??
 		null;
+
+	const confirmAccess = () => requestAccess(entry);
 
 	const handleDelete = () => {
 		deletePassword.mutate(
@@ -75,6 +80,7 @@ const VaultEntryDetail: React.FC<{
 					label="Password"
 					value={entry.password}
 					isSecret
+					confirmAccess={confirmAccess}
 					onCopied={() => markPasswordUsed.mutate(entry)}
 				>
 					<VaultStrengthBars
@@ -83,18 +89,25 @@ const VaultEntryDetail: React.FC<{
 					/>
 					<ChangePasswordLink url={entry.url} />
 				</FieldRow>
-				{entry.totp && <TotpCodeRow secret={entry.totp} />}
+				{entry.totp && (
+					<TotpCodeRow
+						secret={entry.totp}
+						isGuarded={passkeyGate.isGuarded(entry)}
+						confirmAccess={confirmAccess}
+					/>
+				)}
 				{entry.customFields?.map((field, index) => (
 					<FieldRow
 						key={`${index}-${field.name}`}
 						label={field.name}
 						value={field.value}
 						isSecret={field.type !== "text"}
+						confirmAccess={confirmAccess}
 					/>
 				))}
 			</div>
 
-			<PasswordHistory entry={entry} />
+			<PasswordHistory entry={entry} confirmAccess={confirmAccess} />
 
 			{(websiteLink || categoryName || entry.tags.length > 0) && (
 				<div className={GROUP_CLASS_NAME}>

@@ -17,6 +17,7 @@ const LOADED = {
 	tags: ["work"],
 	favorite: false,
 	isCompromised: false,
+	requiresPasskey: false,
 };
 
 const loadedFields = toPasswordEntryFields(toPasswordFormValues(LOADED));
@@ -65,6 +66,30 @@ describe("saving the edit form", () => {
 
 		expect(updated.tags).toEqual(["work", "mail"]);
 		expect(updated.categoryId).toBe("b".repeat(24));
+	});
+});
+
+describe("asking for a passkey on one entry", () => {
+	test("turning it on in the form is saved", () => {
+		const updated = toUpdatedEntry({
+			entry: LOADED,
+			fields: { ...loadedFields, requiresPasskey: true },
+			loadedFields,
+			now: 0,
+		});
+
+		expect(updated.requiresPasskey).toBe(true);
+	});
+
+	test("an untouched form keeps what another tab set", () => {
+		const updated = toUpdatedEntry({
+			entry: { ...LOADED, revision: 2, requiresPasskey: true },
+			fields: loadedFields,
+			loadedFields,
+			now: 0,
+		});
+
+		expect(updated.requiresPasskey).toBe(true);
 	});
 });
 

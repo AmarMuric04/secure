@@ -46,6 +46,7 @@ const backupPayloadSchema = z.object({
 			categoryName: z.string().nullable(),
 			tags: z.array(z.string()),
 			favorite: z.boolean(),
+			requiresPasskey: z.boolean().optional(),
 		}),
 	),
 });
@@ -68,6 +69,7 @@ const buildBackupPayload = ({
 		categoryId: string | null;
 		tags: string[];
 		favorite: boolean;
+		requiresPasskey: boolean;
 		deletedAt: string | null;
 	}[];
 	categories: { id: string; name: string; icon: string; color: string }[];
@@ -95,6 +97,7 @@ const buildBackupPayload = ({
 					)?.name ?? null,
 				tags: entry.tags,
 				favorite: entry.favorite,
+				requiresPasskey: entry.requiresPasskey,
 			})),
 	});
 

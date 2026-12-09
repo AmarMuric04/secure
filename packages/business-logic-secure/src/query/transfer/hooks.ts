@@ -29,8 +29,8 @@ const useImportEntries = () => {
 		}: {
 			entries: (Omit<
 				Parameters<typeof sealEntry>[0]["entry"],
-				"categoryId" | "isCompromised"
-			> & { categoryName: string | null })[];
+				"categoryId" | "isCompromised" | "requiresPasskey"
+			> & { categoryName: string | null; requiresPasskey?: boolean })[];
 			categories: { id: string; name: string }[];
 			categoryStyles: { name: string; icon: string; color: string }[];
 		}) => {

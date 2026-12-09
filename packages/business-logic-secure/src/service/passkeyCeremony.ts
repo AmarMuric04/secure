@@ -2,6 +2,9 @@ import {
 	startAuthentication,
 	startRegistration,
 } from "@simplewebauthn/browser";
+import type { getPasskeys } from "secure-service";
+
+import { isUserVerified, toBase64Url } from "./passkeyGate";
 
 const PASSKEY_ERRORS = {
 	NotAllowedError: {
@@ -44,4 +47,29 @@ const signWithPasskey = (
 		throw toPasskeyError(error);
 	});
 
-export { createPasskey, signWithPasskey };
+const confirmWithPasskey = async (
+	passkeys: Awaited<ReturnType<typeof getPasskeys>>["passkeys"],
+) => {
+	const response = await signWithPasskey({
+		challenge: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+		allowCredentials: passkeys.map(({ credentialId, transports }) => ({
+			id: credentialId,
+			type: "public-key",
+			transports,
+		})),
+		userVerification: "required",
+		timeout: 60_000,
+	});
+	const isOwnPasskey = passkeys.some(
+		({ credentialId }) => credentialId === response.id,
+	);
+
+	if (!isOwnPasskey || !isUserVerified(response.response.authenticatorData)) {
+		throw new Error(
+			"That passkey couldn't confirm it's you. Use your device's lock when asked.",
+			{ cause: { status: 0, code: "PASSKEY_NOT_VERIFIED" } },
+		);
+	}
+};
+
+export { confirmWithPasskey, createPasskey, signWithPasskey };

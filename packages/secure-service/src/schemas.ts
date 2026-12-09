@@ -12,6 +12,8 @@ const settingsSchema = z.object({
 	defaultSort: z.enum(["name", "updated", "created"]).catch("name"),
 	showFavicons: z.boolean().catch(false),
 	passwordMaxAgeDays: z.number().catch(90),
+	requirePasskeyToReveal: z.boolean().catch(false),
+	passkeyGraceMinutes: z.number().catch(5),
 });
 
 const userSchema = z.object({
@@ -35,24 +37,16 @@ const passkeyHintsSchema = z
 	.array(z.enum(["hybrid", "security-key", "client-device"]))
 	.optional();
 
+const passkeyTransportsSchema = z.array(
+	z.enum(["ble", "cable", "hybrid", "internal", "nfc", "smart-card", "usb"]),
+);
+
 const passkeyDescriptorsSchema = z
 	.array(
 		z.object({
 			id: z.string(),
 			type: z.literal("public-key"),
-			transports: z
-				.array(
-					z.enum([
-						"ble",
-						"cable",
-						"hybrid",
-						"internal",
-						"nfc",
-						"smart-card",
-						"usb",
-					]),
-				)
-				.optional(),
+			transports: passkeyTransportsSchema.optional(),
 		}),
 	)
 	.optional();
@@ -138,6 +132,7 @@ const noContentSchema = z.null();
 export {
 	passkeyCreationOptionsSchema,
 	passkeyRequestOptionsSchema,
+	passkeyTransportsSchema,
 	categorySchema,
 	encryptedEntrySchema,
 	noContentSchema,

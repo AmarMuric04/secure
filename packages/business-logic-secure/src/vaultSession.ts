@@ -7,6 +7,7 @@ let keyring: {
 } | null = null;
 let generation = 0;
 let pendingUnlock: (() => Promise<NonNullable<typeof keyring>>) | null = null;
+let identityConfirmedAt: number | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -64,9 +65,16 @@ const forgetPreviousKeys = () => {
 
 const getVaultGeneration = () => generation;
 
+const markIdentityConfirmed = () => {
+	identityConfirmedAt = Date.now();
+};
+
+const readIdentityConfirmedAt = () => identityConfirmedAt;
+
 const openVault = (next: NonNullable<typeof keyring>) => {
 	keyring = next;
 	pendingUnlock = null;
+	identityConfirmedAt = null;
 	generation += 1;
 	notify();
 };
@@ -74,6 +82,7 @@ const openVault = (next: NonNullable<typeof keyring>) => {
 const closeVault = () => {
 	keyring = null;
 	pendingUnlock = null;
+	identityConfirmedAt = null;
 	generation += 1;
 	notify();
 };
@@ -111,7 +120,9 @@ export {
 	getVaultGeneration,
 	getVaultKey,
 	hasPreviousKeys,
+	markIdentityConfirmed,
 	openVault,
+	readIdentityConfirmedAt,
 	runDeferredUnlock,
 	useIsVaultUnlocked,
 	useVaultGeneration,
