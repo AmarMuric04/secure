@@ -49,6 +49,7 @@ const NewPasswordPage: React.FC = () => {
 			submitLabel="Save"
 			isSaving={createPassword.isPending}
 			error={createPassword.error?.message}
+			onEdit={createPassword.reset}
 			onSubmit={handleSubmit}
 			onCancel={handleCancel}
 		/>

@@ -4,10 +4,12 @@ import { cn } from "@/lib/utils";
 
 const FormError: React.FC<{
 	message: string | null | undefined;
+	hint?: string | null;
 	className?: string;
-}> = ({ message, className }) => {
+}> = ({ message, hint, className }) => {
 	return (
 		<div role="alert" className={cn("min-h-10 text-sm", className)}>
+			{!message && hint && <p className="text-subtle">{hint}</p>}
 			{message && (
 				<p
 					key={message}

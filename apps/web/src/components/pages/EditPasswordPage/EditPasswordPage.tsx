@@ -84,6 +84,7 @@ const EditPasswordPage: React.FC = () => {
 			submitLabel="Save changes"
 			isSaving={updatePassword.isPending}
 			error={updatePassword.error?.message}
+			onEdit={updatePassword.reset}
 			onSubmit={handleSubmit}
 			onCancel={handleCancel}
 		/>
