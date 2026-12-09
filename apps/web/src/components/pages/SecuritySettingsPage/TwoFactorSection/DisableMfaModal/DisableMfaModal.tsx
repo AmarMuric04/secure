@@ -11,24 +11,32 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
 
+	const isReady = !!password && code.length === 6;
+
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		disableMfa.reset();
+	};
+
+	const handleCodeChange = (value: string) => {
+		setCode(value);
+		disableMfa.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
-		disableMfa.mutate(
-			{ password, code },
-			{
-				onSettled: () => {
-					setPassword("");
-					setCode("");
-				},
-				onSuccess: onDone,
-			},
-		);
+
+		if (!isReady) {
+			return;
+		}
+
+		disableMfa.mutate({ password, code }, { onSuccess: onDone });
 	};
 
 	return (
 		<form className="space-y-5" onSubmit={handleSubmit}>
-			<FormError message={disableMfa.error?.message} />
-
 			<PasswordInput
 				label="Master password"
 				autoComplete="current-password"
@@ -36,7 +44,7 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 				required
 				disabled={disableMfa.isPending}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
 			<div className="space-y-2">
@@ -46,11 +54,13 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 				<CodeInput
 					value={code}
 					isDisabled={disableMfa.isPending}
-					onChange={setCode}
+					onChange={handleCodeChange}
 				/>
 			</div>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={disableMfa.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"
@@ -62,7 +72,7 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 				<Button
 					type="submit"
 					variant="destructive"
-					disabled={!password || code.length !== 6}
+					disabled={!isReady}
 					isLoading={disableMfa.isPending}
 				>
 					Turn off

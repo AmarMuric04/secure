@@ -18,22 +18,30 @@ const MfaSetupForm: React.FC<{
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
 
+	const isReady = !!mfaSetup.data && !!password && code.length === 6;
+
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		enableMfa.reset();
+	};
+
+	const handleCodeChange = (value: string) => {
+		setCode(value);
+		enableMfa.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		if (!mfaSetup.data) {
+		if (!isReady || !mfaSetup.data) {
 			return;
 		}
 
 		enableMfa.mutate(
 			{ secret: mfaSetup.data.secret, code, password },
-			{
-				onSettled: () => {
-					setPassword("");
-					setCode("");
-				},
-				onSuccess: ({ backupCodes }) => onEnabled(backupCodes),
-			},
+			{ onSuccess: ({ backupCodes }) => onEnabled(backupCodes) },
 		);
 	};
 
@@ -99,8 +107,6 @@ const MfaSetupForm: React.FC<{
 				</div>
 			</div>
 
-			<FormError message={enableMfa.error?.message} />
-
 			<PasswordInput
 				label="Master password"
 				autoComplete="current-password"
@@ -108,7 +114,7 @@ const MfaSetupForm: React.FC<{
 				required
 				disabled={enableMfa.isPending}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
 			<div className="space-y-2">
@@ -118,11 +124,13 @@ const MfaSetupForm: React.FC<{
 				<CodeInput
 					value={code}
 					isDisabled={enableMfa.isPending}
-					onChange={setCode}
+					onChange={handleCodeChange}
 				/>
 			</div>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={enableMfa.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"
@@ -133,7 +141,7 @@ const MfaSetupForm: React.FC<{
 				</Button>
 				<Button
 					type="submit"
-					disabled={!mfaSetup.data || !password || code.length !== 6}
+					disabled={!isReady}
 					isLoading={enableMfa.isPending}
 				>
 					Verify and turn on

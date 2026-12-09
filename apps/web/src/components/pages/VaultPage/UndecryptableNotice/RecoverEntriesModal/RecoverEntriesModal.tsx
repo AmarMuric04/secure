@@ -15,8 +15,10 @@ const RecoverEntriesForm: React.FC<{
 	const [password, setPassword] = useState("");
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-	const handlePasswordChange = (value: string) => {
-		setPassword(value);
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
 		setErrorMessage(null);
 	};
 
@@ -64,10 +66,10 @@ const RecoverEntriesForm: React.FC<{
 				autoFocus
 				disabled={recoverEntries.isPending}
 				value={password}
-				onChange={(event) => handlePasswordChange(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
-			{errorMessage && <FormError message={errorMessage} />}
+			<FormError message={errorMessage} />
 
 			<div className="flex justify-end gap-2">
 				<Button

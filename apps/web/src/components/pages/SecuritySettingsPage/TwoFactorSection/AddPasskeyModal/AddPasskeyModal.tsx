@@ -19,10 +19,29 @@ const AddPasskeyForm: React.FC<{
 	const options = preparePasskey.data?.options;
 	const isBusy = preparePasskey.isPending || addPasskey.isPending;
 
+	const isReady = !!name.trim() && !!password;
+
+	const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		setName(event.target.value);
+		preparePasskey.reset();
+	};
+
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		preparePasskey.reset();
+	};
+
 	const handleConfirm = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		if (!isReady) {
+			return;
+		}
+
 		addPasskey.reset();
-		preparePasskey.mutate(password, { onSettled: () => setPassword("") });
+		preparePasskey.mutate(password, { onSuccess: () => setPassword("") });
 	};
 
 	const handleAddError = (error: Error) => {
@@ -51,14 +70,14 @@ const AddPasskeyForm: React.FC<{
 	if (options) {
 		return (
 			<div className="space-y-5">
-				<FormError message={errorMessage} />
-
 				<p className="text-sm text-muted-foreground">
 					Your browser will ask where to save the passkey. Pick this
 					device, your phone or a security key.
 				</p>
 
-				<div className="flex justify-end gap-2 pt-1">
+				<FormError message={errorMessage} />
+
+				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
 						variant="ghost"
@@ -80,8 +99,6 @@ const AddPasskeyForm: React.FC<{
 
 	return (
 		<form className="space-y-5" onSubmit={handleConfirm}>
-			<FormError message={errorMessage} />
-
 			<Input
 				label="Name"
 				placeholder="Work laptop"
@@ -89,7 +106,7 @@ const AddPasskeyForm: React.FC<{
 				required
 				disabled={isBusy}
 				value={name}
-				onChange={(event) => setName(event.target.value)}
+				onChange={handleNameChange}
 			/>
 
 			<PasswordInput
@@ -99,10 +116,12 @@ const AddPasskeyForm: React.FC<{
 				required
 				disabled={isBusy}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={errorMessage} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"
@@ -113,7 +132,7 @@ const AddPasskeyForm: React.FC<{
 				</Button>
 				<Button
 					type="submit"
-					disabled={!name.trim() || !password}
+					disabled={!isReady}
 					isLoading={preparePasskey.isPending}
 				>
 					Continue

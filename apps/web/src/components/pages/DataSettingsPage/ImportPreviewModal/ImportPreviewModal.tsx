@@ -59,8 +59,6 @@ const ImportPreviewForm: React.FC<{
 
 	return (
 		<div className="space-y-5">
-			<FormError message={importEntries.error?.message} />
-
 			<ImportSummary
 				freshCount={preview.fresh.length}
 				duplicateCount={preview.duplicates.length}
@@ -89,7 +87,9 @@ const ImportPreviewForm: React.FC<{
 				</p>
 			)}
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={importEntries.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					variant="ghost"
 					disabled={importEntries.isPending}
