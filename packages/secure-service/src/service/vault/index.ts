@@ -9,6 +9,7 @@ export * from "./deletePasswordEntry";
 export * from "./getVault";
 export * from "./getVaultKeys";
 export * from "./migrateVault";
+export * from "./moveEntries";
 export * from "./restorePasswordEntry";
 export * from "./retirePreviousKeys";
 export * from "./saveHomeLayout";
