@@ -11,6 +11,7 @@ import { useState } from "react";
 import { VaultStrengthBars } from "@/components/shared/VaultStrengthBars";
 import { ConfirmDialog, useToast } from "@/components/ui";
 
+import { ChangePasswordLink } from "./ChangePasswordLink";
 import { EntryHeader } from "./EntryHeader";
 import { EntryIssueCallout } from "./EntryIssueCallout";
 import { FieldRow } from "./FieldRow";
@@ -80,6 +81,7 @@ const VaultEntryDetail: React.FC<{
 						strength={entry.passwordStrength}
 						className="mt-1.5"
 					/>
+					<ChangePasswordLink url={entry.url} />
 				</FieldRow>
 				{entry.totp && <TotpCodeRow secret={entry.totp} />}
 				{entry.customFields?.map((field, index) => (

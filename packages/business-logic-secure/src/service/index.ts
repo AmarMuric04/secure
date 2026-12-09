@@ -45,6 +45,7 @@ export {
 	toPasswordEntryFields,
 	toPasswordFormValues,
 	toUpdatedEntry,
+	toChangePasswordLink,
 	toWebsiteLink,
 } from "./passwordForm";
 export {
