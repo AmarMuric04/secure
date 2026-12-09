@@ -4,6 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const PLACEHOLDER_ICON_WIDTH = 16;
+const FILL_ICON_WIDTH = 48;
 
 const toLetter = (title: string) =>
 	(title.trim().charAt(0) || "?").toUpperCase();
@@ -12,11 +13,15 @@ const SiteIcon: React.FC<{
 	title: string;
 	url?: string;
 	imageClassName: string;
-}> = ({ title, url, imageClassName }) => {
+	fillImageClassName?: string;
+}> = ({ title, url, imageClassName, fillImageClassName }) => {
 	const { data: user } = secure.auth.useSession();
 
 	const [failedUrls, setFailedUrls] = useState<string[]>([]);
-	const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+	const [loaded, setLoaded] = useState<{
+		url: string;
+		isLarge: boolean;
+	} | null>(null);
 	const [previousTitle, setPreviousTitle] = useState(title);
 	const [hasLetterChanged, setHasLetterChanged] = useState(false);
 
@@ -24,7 +29,8 @@ const SiteIcon: React.FC<{
 	const currentUrl = candidates.find(
 		(candidate) => !failedUrls.includes(candidate),
 	);
-	const isLoaded = !!currentUrl && loadedUrl === currentUrl;
+	const isLoaded = !!currentUrl && loaded?.url === currentUrl;
+	const isFilled = isLoaded && !!loaded?.isLarge && !!fillImageClassName;
 	const letter = toLetter(title);
 
 	if (title !== previousTitle) {
@@ -43,13 +49,18 @@ const SiteIcon: React.FC<{
 			return;
 		}
 
-		if (event.currentTarget.naturalWidth <= PLACEHOLDER_ICON_WIDTH) {
+		const { naturalWidth } = event.currentTarget;
+
+		if (naturalWidth <= PLACEHOLDER_ICON_WIDTH) {
 			handleFailure(currentUrl);
 
 			return;
 		}
 
-		setLoadedUrl(currentUrl);
+		setLoaded({
+			url: currentUrl,
+			isLarge: naturalWidth >= FILL_ICON_WIDTH,
+		});
 	};
 
 	return (
@@ -61,7 +72,7 @@ const SiteIcon: React.FC<{
 					alt=""
 					referrerPolicy="no-referrer"
 					className={cn(
-						imageClassName,
+						isFilled ? fillImageClassName : imageClassName,
 						isLoaded
 							? "motion-safe:animate-[fade-in_0.2s_ease-out]"
 							: "hidden",
