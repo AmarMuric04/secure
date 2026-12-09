@@ -29,6 +29,7 @@ const sealStoredEntry = async (title: string) => {
 			tags: [],
 			favorite: false,
 			isCompromised: false,
+			requiresPasskey: false,
 		},
 		lastUsedAt: null,
 		passwordChangedAt: NOW,

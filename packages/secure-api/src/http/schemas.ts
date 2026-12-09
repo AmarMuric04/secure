@@ -152,6 +152,14 @@ const settingsSchema = z
 			z.literal(180),
 			z.literal(365),
 		]),
+		requirePasskeyToReveal: z.boolean(),
+		passkeyGraceMinutes: z.union([
+			z.literal(0),
+			z.literal(1),
+			z.literal(5),
+			z.literal(15),
+			z.literal(60),
+		]),
 	})
 	.partial();
 

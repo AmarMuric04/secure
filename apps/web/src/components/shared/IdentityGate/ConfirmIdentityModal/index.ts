@@ -1,0 +1,1 @@
+export { ConfirmIdentityModal } from "./ConfirmIdentityModal";

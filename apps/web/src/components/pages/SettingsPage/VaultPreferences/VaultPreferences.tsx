@@ -4,11 +4,10 @@ import {
 	secure,
 } from "business-logic-secure";
 
+import { PreferenceSelect } from "@/components/shared/PreferenceSelect";
+import { PreferenceSwitch } from "@/components/shared/PreferenceSwitch";
 import { SettingsSection } from "@/components/shared/SettingsSection";
 import { useToast } from "@/components/ui";
-
-import { PreferenceSelect } from "./PreferenceSelect";
-import { PreferenceSwitch } from "./PreferenceSwitch";
 
 const AUTO_LOCK_OPTIONS = [
 	{ value: "1", label: "1 minute" },

@@ -5,11 +5,15 @@ import {
 	type toPasswordEntryFields,
 } from "business-logic-secure";
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 
+import { useIdentityGate } from "@/components/shared/IdentityGate";
 import { PasswordEntryFallback } from "@/components/shared/PasswordEntryFallback";
 import { PasswordForm } from "@/components/shared/PasswordForm";
 import { useToast } from "@/components/ui";
 import { Route } from "@/routes/vault/$id/edit";
+
+import { ConfirmToEdit } from "./ConfirmToEdit";
 
 const EditPasswordPage: React.FC = () => {
 	const { id } = Route.useParams();
@@ -17,10 +21,21 @@ const EditPasswordPage: React.FC = () => {
 	const { addToast } = useToast();
 	const vault = secure.vault.useVault({ includeDeleted: false });
 	const updatePassword = secure.vault.useUpdatePassword();
+	const passkeyGate = secure.vault.usePasskeyGate();
+	const requestAccess = useIdentityGate();
+
+	const [grantedEntryId, setGrantedEntryId] = useState<string | null>(null);
 
 	const entry = vault.data?.passwords.find(
 		(password) => password.id === id && !password.deletedAt,
 	);
+	const isGranted =
+		!!entry &&
+		(grantedEntryId === entry.id || !passkeyGate.needsConfirmation(entry));
+
+	if (entry && isGranted && grantedEntryId !== entry.id) {
+		setGrantedEntryId(entry.id);
+	}
 
 	const handleSubmit = ({
 		fields,
@@ -56,6 +71,16 @@ const EditPasswordPage: React.FC = () => {
 		void vault.refetch();
 	};
 
+	const handleConfirm = async () => {
+		const isConfirmed = await requestAccess(entry);
+
+		if (isConfirmed && entry) {
+			setGrantedEntryId(entry.id);
+		}
+
+		return isConfirmed;
+	};
+
 	if (!entry) {
 		return (
 			<PasswordEntryFallback
@@ -64,6 +89,10 @@ const EditPasswordPage: React.FC = () => {
 				onRetry={handleRetry}
 			/>
 		);
+	}
+
+	if (!isGranted) {
+		return <ConfirmToEdit entryId={entry.id} onConfirm={handleConfirm} />;
 	}
 
 	return (

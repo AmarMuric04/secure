@@ -15,6 +15,7 @@ const FieldRow: React.FC<{
 	isCopyable?: boolean;
 	href?: string;
 	children?: React.ReactNode;
+	confirmAccess?: () => Promise<boolean>;
 	onCopied?: () => void;
 }> = ({
 	label,
@@ -24,11 +25,26 @@ const FieldRow: React.FC<{
 	isCopyable = true,
 	href,
 	children,
+	confirmAccess,
 	onCopied,
 }) => {
 	const [isRevealed, setIsRevealed] = useState(false);
 
 	const isMasked = isSecret && !isRevealed;
+
+	const handleRevealToggle = async () => {
+		if (isRevealed) {
+			setIsRevealed(false);
+
+			return;
+		}
+
+		if (confirmAccess && !(await confirmAccess())) {
+			return;
+		}
+
+		setIsRevealed(true);
+	};
 
 	return (
 		<div className="group/field flex min-h-15.5 items-center gap-3 py-3 pr-2.5 pl-4 not-first:border-t">
@@ -59,7 +75,7 @@ const FieldRow: React.FC<{
 							isRevealed ? `Hide ${label}` : `Show ${label}`
 						}
 						className="rounded-lg text-muted-foreground"
-						onClick={() => setIsRevealed(!isRevealed)}
+						onClick={() => void handleRevealToggle()}
 					>
 						{isRevealed ? <EyeOff /> : <Eye />}
 					</Button>
@@ -70,6 +86,7 @@ const FieldRow: React.FC<{
 						value={value}
 						label={label}
 						className="rounded-lg"
+						onBeforeCopy={isSecret ? confirmAccess : undefined}
 						onCopied={onCopied}
 					/>
 				)}

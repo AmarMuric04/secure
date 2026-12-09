@@ -178,6 +178,7 @@ const useRecoverEntries = () => {
 							tags: entry.tags,
 							favorite: entry.favorite,
 							isCompromised: entry.isCompromised,
+							requiresPasskey: false,
 						},
 						lastUsedAt: entry.lastUsedAt,
 						passwordChangedAt: entry.passwordChangedAt,

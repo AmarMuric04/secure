@@ -89,6 +89,20 @@ const userRoutes = factory
 
 		return context.json({ user: toPublicUser(user) });
 	})
+	.post("/reauth", async (context) => {
+		const { authHash } = await readBody({
+			context,
+			schema: z.object({ authHash: authHashSchema }),
+		});
+
+		await reauthenticate({
+			context,
+			userId: context.var.auth.userId,
+			authHash,
+		});
+
+		return context.body(null, 204);
+	})
 	.delete("/profile", async (context) => {
 		const { authHash } = await readBody({
 			context,

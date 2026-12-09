@@ -19,6 +19,7 @@ const FIELDS = {
 	tags: ["work"],
 	favorite: true,
 	isCompromised: false,
+	requiresPasskey: false,
 };
 
 const toStoredEntry = ({

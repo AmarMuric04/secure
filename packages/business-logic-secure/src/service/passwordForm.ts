@@ -39,6 +39,7 @@ const toPasswordFormValues = (
 	categoryId: entry?.categoryId ?? null,
 	tags: entry?.tags ?? [],
 	favorite: entry?.favorite ?? false,
+	requiresPasskey: entry?.requiresPasskey ?? false,
 	customFields: (entry?.customFields ?? []).map((field) => ({
 		...field,
 		key: crypto.randomUUID(),
@@ -86,6 +87,7 @@ const toPasswordEntryFields = (
 	categoryId: values.categoryId,
 	tags: values.tags,
 	favorite: values.favorite,
+	requiresPasskey: values.requiresPasskey,
 });
 
 const keepLatestUnlessEdited = <Value>({
@@ -133,6 +135,11 @@ const toUpdatedEntry = <
 			edited: fields.tags,
 			loaded: loadedFields.tags,
 			latest: entry.tags,
+		}),
+		requiresPasskey: keepLatestUnlessEdited({
+			edited: fields.requiresPasskey,
+			loaded: loadedFields.requiresPasskey,
+			latest: entry.requiresPasskey,
 		}),
 		isCompromised: entry.isCompromised && !isPasswordChanged,
 		passwordHistory: isPasswordChanged

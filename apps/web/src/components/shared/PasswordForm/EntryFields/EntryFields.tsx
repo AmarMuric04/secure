@@ -2,6 +2,7 @@ import type { toPasswordFormValues } from "business-logic-secure";
 
 import { CategoryField } from "../CategoryField";
 import { FieldRow } from "../FieldRow";
+import { PasskeyField } from "../PasskeyField";
 import { PasswordField } from "../PasswordField";
 import { TagsField } from "../TagsField";
 import { TotpField } from "../TotpField";
@@ -10,6 +11,7 @@ const EntryFields: React.FC<{
 	values: ReturnType<typeof toPasswordFormValues>;
 	isPasswordVisible: boolean;
 	isGeneratorOpen: boolean;
+	hasPasskey: boolean;
 	inlineGenerator: React.ReactNode;
 	onChange: (
 		changes: Partial<ReturnType<typeof toPasswordFormValues>>,
@@ -20,6 +22,7 @@ const EntryFields: React.FC<{
 	values,
 	isPasswordVisible,
 	isGeneratorOpen,
+	hasPasskey,
 	inlineGenerator,
 	onChange,
 	onPasswordVisibleChange,
@@ -84,6 +87,16 @@ const EntryFields: React.FC<{
 				<TagsField
 					tags={values.tags}
 					onChange={(tags) => onChange({ tags })}
+				/>
+			</FieldRow>
+
+			<FieldRow label="Protection" htmlFor="entry-passkey" isTop>
+				<PasskeyField
+					isChecked={values.requiresPasskey}
+					hasPasskey={hasPasskey}
+					onChange={(requiresPasskey) =>
+						onChange({ requiresPasskey })
+					}
 				/>
 			</FieldRow>
 		</div>

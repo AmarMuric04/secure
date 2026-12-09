@@ -57,6 +57,21 @@ describe("limits and logging", () => {
 		expect(body.error.code).toBe("QUOTA_EXCEEDED");
 	});
 
+	test("confirming the master password answers without changing anything", async () => {
+		const { cookie } = await signIn();
+		const confirm = (password: string) =>
+			readStatus(
+				callApi({
+					path: "/user/reauth",
+					cookie,
+					body: { authHash: toAuthHash(password) },
+				}),
+			);
+
+		expect(await confirm(OWNER.password)).toBe(204);
+		expect(await confirm("wrong")).toBe(401);
+	});
+
 	test("a wrong password on a dangerous action is logged", async () => {
 		const { userId, cookie } = await signIn();
 
@@ -98,7 +113,10 @@ describe("limits and logging", () => {
 		await RateLimitBucketModel.init();
 		await Promise.all(
 			Array.from({ length: 25 }, () =>
-				consumeRateLimit({ limit: "loginByIp", subject: "198.51.100.1" }),
+				consumeRateLimit({
+					limit: "loginByIp",
+					subject: "198.51.100.1",
+				}),
 			),
 		);
 

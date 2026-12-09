@@ -1,5 +1,6 @@
 import {
 	readPasswordFormError,
+	secure,
 	toPasswordEntryFields,
 	toPasswordFormValues,
 } from "business-logic-secure";
@@ -57,6 +58,7 @@ const PasswordForm: React.FC<{
 	onCancel,
 }) => {
 	const isWideLayout = useMediaQuery(WIDE_LAYOUT_QUERY);
+	const passkeyGate = secure.vault.usePasskeyGate();
 
 	const [loadedValues] = useState(() => toPasswordFormValues(entry));
 	const [values, setValues] = useState(loadedValues);
@@ -144,6 +146,7 @@ const PasswordForm: React.FC<{
 							values={values}
 							isPasswordVisible={isPasswordVisible}
 							isGeneratorOpen={isGeneratorOpen}
+							hasPasskey={passkeyGate.hasPasskey}
 							inlineGenerator={
 								isWideLayout ? null : generatorPanel
 							}

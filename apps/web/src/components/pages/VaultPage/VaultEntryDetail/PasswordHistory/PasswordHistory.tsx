@@ -16,7 +16,8 @@ import { FieldRow } from "../FieldRow";
 
 const PasswordHistory: React.FC<{
 	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
-}> = ({ entry }) => {
+	confirmAccess: () => Promise<boolean>;
+}> = ({ entry, confirmAccess }) => {
 	const updatePassword = secure.vault.useUpdatePassword();
 	const { addToast } = useToast();
 
@@ -86,6 +87,7 @@ const PasswordHistory: React.FC<{
 								label={`Replaced ${formatRelativeTime(item.changedAt)}`}
 								value={item.password}
 								isSecret
+								confirmAccess={confirmAccess}
 							>
 								<button
 									type="button"

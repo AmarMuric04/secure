@@ -164,6 +164,7 @@ const buildDemoVault = (now: number) => {
 				customFields: undefined,
 				passwordHistory: [],
 				isCompromised: false,
+				requiresPasskey: false,
 				isReused: (passwordCounts[index] ?? 0) > 1,
 				createdAt: toIsoDaysAgo({ now, days: ageDays }),
 				updatedAt: toIsoDaysAgo({ now, days: changedDays }),
@@ -196,6 +197,8 @@ const buildDemoUser = (now: number) => ({
 		defaultSort: "name" as const,
 		showFavicons: false,
 		passwordMaxAgeDays: 90,
+		requirePasskeyToReveal: false,
+		passkeyGraceMinutes: 5,
 	},
 	createdAt: toIsoDaysAgo({ now, days: 1_200 }),
 });
@@ -204,6 +207,8 @@ const buildDemoPasskeys = (now: number) => ({
 	passkeys: [
 		{
 			id: "demo-passkey",
+			credentialId: "demo-credential",
+			transports: ["internal" as const],
 			name: "MacBook",
 			createdAt: toIsoDaysAgo({ now, days: 400 }),
 			lastUsedAt: toIsoDaysAgo({ now, days: 2 }),

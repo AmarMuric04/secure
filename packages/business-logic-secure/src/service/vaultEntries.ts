@@ -41,6 +41,7 @@ const sealedEntrySchema = secretFieldsSchema.extend({
 	isCompromised: z.boolean(),
 	lastUsedAt: z.string().nullable(),
 	passwordChangedAt: z.string().nullable(),
+	requiresPasskey: z.boolean().catch(false),
 });
 
 const categoryDetailsSchema = z.object({
@@ -97,6 +98,7 @@ const openEntry = async ({
 		isCompromised,
 		lastUsedAt,
 		passwordChangedAt,
+		requiresPasskey: false,
 	};
 };
 
@@ -221,6 +223,7 @@ const sealEntry = async ({
 		tags: string[];
 		favorite: boolean;
 		isCompromised: boolean;
+		requiresPasskey: boolean;
 	};
 	lastUsedAt: string | null;
 	passwordChangedAt: string | null;
