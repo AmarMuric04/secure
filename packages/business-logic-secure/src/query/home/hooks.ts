@@ -7,16 +7,14 @@ import { createRecordId } from "crypto-service";
 import {
 	createCategory,
 	deleteCategory,
+	moveEntries as moveEntriesRequest,
 	saveHomeLayout,
 	updateCategory,
-	updatePasswordEntry,
 } from "secure-service";
 
-import {
-	type decryptVault,
-	sealCategory,
-	sealEntry,
-} from "../../service/vaultEntries";
+import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
+import { type decryptVault, sealCategory } from "../../service/vaultEntries";
+import { resealEntry } from "../../service/vaultFormat";
 import {
 	NEW_FOLDER_NAME,
 	placeEntries,
@@ -112,42 +110,53 @@ const findCached = <Item extends { id: string }>({
 	return item;
 };
 
-const fileEntry = async ({
+const fileEntries = async ({
 	queryClient,
-	id,
-	categoryId,
+	moves,
 }: {
 	queryClient: QueryClient;
-	id: string;
-	categoryId: string | null;
+	moves: { id: string; categoryId: string | null }[];
 }) => {
-	const entry = findCached({
-		items: readCachedVault(queryClient).passwords,
-		id,
-	});
-	const { password } = await updatePasswordEntry({
-		...(await sealEntry({
-			id: entry.id,
-			entry: { ...entry, categoryId },
-			lastUsedAt: entry.lastUsedAt,
-			passwordChangedAt: entry.passwordChangedAt,
+	const { passwords } = readCachedVault(queryClient);
+	const changes = await Promise.all(
+		moves.map(async ({ id, categoryId }) => ({
+			...(await resealEntry({
+				...findCached({ items: passwords, id }),
+				categoryId,
+			})),
+			categoryId,
 		})),
-		expectedRevision: entry.revision,
-	});
+	);
+	const stored = new Map<string, { revision: number; updatedAt: string }>();
+	let skippedCount = 0;
+
+	for (const batch of toSizedBatches({
+		items: changes,
+		...REQUEST_BATCH_LIMITS,
+	})) {
+		const result = await moveEntriesRequest(batch);
+
+		skippedCount += result.skippedCount;
+
+		for (const { id, ...saved } of result.entries) {
+			stored.set(id, saved);
+		}
+	}
+
+	if (skippedCount > 0) {
+		throw new Error(
+			`${skippedCount} ${skippedCount === 1 ? "entry" : "entries"} changed while moving. Try again.`,
+		);
+	}
 
 	patchCachedVault({
 		queryClient,
 		patch: (vault) => ({
 			...vault,
-			passwords: vault.passwords.map((candidate) =>
-				candidate.id === id
-					? {
-							...candidate,
-							revision: password.revision,
-							updatedAt: password.updatedAt,
-						}
-					: candidate,
-			),
+			passwords: vault.passwords.map((candidate) => ({
+				...candidate,
+				...stored.get(candidate.id),
+			})),
 		}),
 	});
 };
@@ -239,9 +248,7 @@ const moveEntries = async ({
 	queryClient: QueryClient;
 	moves: { id: string; categoryId: string | null; from: string | null }[];
 }) => {
-	for (const { id, categoryId } of moves) {
-		await fileEntry({ queryClient, id, categoryId });
-	}
+	await fileEntries({ queryClient, moves });
 
 	const affectedIds = new Set(
 		moves.flatMap(({ categoryId, from }) =>
