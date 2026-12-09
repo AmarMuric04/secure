@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 
 import { LockPrivateButton } from "@/components/shared/LockPrivateButton";
 import { PrivateCategoryLocked } from "@/components/shared/PrivateCategoryLocked";
+import { useRestartPrivateTimer } from "@/lib/useRestartPrivateTimer";
 import { cn } from "@/lib/utils";
 
 import { HomeTile } from "../HomeTile";
@@ -48,6 +49,8 @@ const FolderView: React.FC<{
 		category,
 		entries,
 	});
+
+	useRestartPrivateTimer(category);
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {

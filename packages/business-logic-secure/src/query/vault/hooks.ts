@@ -15,7 +15,10 @@ import {
 
 import { readRecoverySalts, recoverEntries } from "../../service/entryRecovery";
 import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
-import { hidePrivateEntries } from "../../service/privateCategories";
+import {
+	hidePrivateEntries,
+	PRIVATE_OPEN_MS,
+} from "../../service/privateCategories";
 import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import {
 	type decryptVault,
@@ -32,8 +35,9 @@ import {
 	getKeyEpoch,
 	hasPreviousKeys,
 	openVault,
-	setPrivateCategoriesOpen,
-	useArePrivateCategoriesOpen,
+	closePrivateCategories,
+	openPrivateCategories,
+	usePrivateClosesAt,
 	useIsVaultUnlocked,
 	useVaultGeneration,
 } from "../../vaultSession";
@@ -51,7 +55,7 @@ const useVault = ({
 }) => {
 	const generation = useVaultGeneration();
 	const isUnlocked = useIsVaultUnlocked();
-	const arePrivateOpen = useArePrivateCategoriesOpen();
+	const arePrivateOpen = usePrivateClosesAt() !== null;
 
 	return useQuery({
 		...vaultQueryOptions({ includeDeleted, generation }),
@@ -61,13 +65,18 @@ const useVault = ({
 	});
 };
 
+const openPrivateForAWhile = () => openPrivateCategories(PRIVATE_OPEN_MS);
+
 const usePrivateCategories = () => {
-	const isOpen = useArePrivateCategoriesOpen();
+	const closesAt = usePrivateClosesAt();
 
-	const open = () => setPrivateCategoriesOpen(true);
-	const close = () => setPrivateCategoriesOpen(false);
-
-	return { isOpen, open, close };
+	return {
+		isOpen: closesAt !== null,
+		closesAt,
+		openDurationMs: PRIVATE_OPEN_MS,
+		open: openPrivateForAWhile,
+		close: closePrivateCategories,
+	};
 };
 
 const useVaultKeys = ({ enabled }: { enabled: boolean }) =>

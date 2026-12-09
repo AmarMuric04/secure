@@ -25,6 +25,7 @@ import {
 import { NavUser } from "../NavUser";
 import { AutoLockCard } from "./AutoLockCard";
 import { CategoryNavGroup } from "./CategoryNavGroup";
+import { PrivateTimerCard } from "./PrivateTimerCard";
 import { SidebarNavItem } from "./SidebarNavItem";
 
 const AppSidebar: React.FC<{
@@ -160,6 +161,7 @@ const AppSidebar: React.FC<{
 			</SidebarContent>
 
 			<SidebarFooter className="gap-1.5">
+				<PrivateTimerCard />
 				<AutoLockCard lockAtRef={lockAtRef} />
 				<NavUser />
 			</SidebarFooter>

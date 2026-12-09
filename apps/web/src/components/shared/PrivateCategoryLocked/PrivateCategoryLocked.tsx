@@ -9,7 +9,7 @@ const PrivateCategoryLocked: React.FC<{ name: string }> = ({ name }) => {
 			className="animate-reveal"
 			icon={<Lock />}
 			title={`${name} is private`}
-			description="Confirm it’s you to show its entries. They stay visible until the vault locks."
+			description="Confirm it’s you to show its entries. They stay visible for 5 minutes, or until the vault locks."
 			action={<UnlockPrivateButton />}
 		/>
 	);

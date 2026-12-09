@@ -15,6 +15,7 @@ import { LockPrivateButton } from "@/components/shared/LockPrivateButton";
 import { PrivateCategoryLocked } from "@/components/shared/PrivateCategoryLocked";
 import { VaultSearchInput } from "@/components/shared/VaultSearchInput";
 import { Button } from "@/components/ui";
+import { useRestartPrivateTimer } from "@/lib/useRestartPrivateTimer";
 
 import { OrganiseBanner } from "../OrganiseBanner";
 import { UndecryptableNotice } from "../UndecryptableNotice";
@@ -75,6 +76,8 @@ const VaultListPanel: React.FC<{
 		!!checkedIds &&
 		entries.length > 0 &&
 		entries.every((entry) => checkedIds.includes(entry.id));
+
+	useRestartPrivateTimer(category);
 
 	useListShortcuts({
 		entries,

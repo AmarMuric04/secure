@@ -8,7 +8,8 @@ let keyring: {
 let generation = 0;
 let pendingUnlock: (() => Promise<NonNullable<typeof keyring>>) | null = null;
 let identityConfirmedAt: number | null = null;
-let arePrivateCategoriesOpen = false;
+let privateClosesAt: number | null = null;
+let privateTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -24,6 +25,15 @@ const subscribe = (listener: () => void) => {
 	return () => {
 		listeners.delete(listener);
 	};
+};
+
+const stopPrivateTimer = () => {
+	if (privateTimeoutId !== null) {
+		clearTimeout(privateTimeoutId);
+	}
+
+	privateTimeoutId = null;
+	privateClosesAt = null;
 };
 
 const getKeyring = () => {
@@ -76,7 +86,7 @@ const openVault = (next: NonNullable<typeof keyring>) => {
 	keyring = next;
 	pendingUnlock = null;
 	identityConfirmedAt = null;
-	arePrivateCategoriesOpen = false;
+	stopPrivateTimer();
 	generation += 1;
 	notify();
 };
@@ -85,7 +95,7 @@ const closeVault = () => {
 	keyring = null;
 	pendingUnlock = null;
 	identityConfirmedAt = null;
-	arePrivateCategoriesOpen = false;
+	stopPrivateTimer();
 	generation += 1;
 	notify();
 };
@@ -104,20 +114,27 @@ const runDeferredUnlock = async () => {
 	}
 };
 
-const setPrivateCategoriesOpen = (isOpen: boolean) => {
-	if (isOpen && !keyring) {
-		throw new Error("The vault is locked");
-	}
-
-	arePrivateCategoriesOpen = isOpen;
+const closePrivateCategories = () => {
+	stopPrivateTimer();
 	notify();
 };
 
-const useArePrivateCategoriesOpen = () =>
+const openPrivateCategories = (durationMs: number) => {
+	if (!keyring) {
+		throw new Error("The vault is locked");
+	}
+
+	stopPrivateTimer();
+	privateClosesAt = Date.now() + durationMs;
+	privateTimeoutId = setTimeout(closePrivateCategories, durationMs);
+	notify();
+};
+
+const usePrivateClosesAt = () =>
 	useSyncExternalStore(
 		subscribe,
-		() => arePrivateCategoriesOpen,
-		() => false,
+		() => privateClosesAt,
+		() => null,
 	);
 
 const useIsVaultUnlocked = () =>
@@ -143,8 +160,9 @@ export {
 	openVault,
 	readIdentityConfirmedAt,
 	runDeferredUnlock,
-	setPrivateCategoriesOpen,
-	useArePrivateCategoriesOpen,
+	closePrivateCategories,
+	openPrivateCategories,
+	usePrivateClosesAt,
 	useIsVaultUnlocked,
 	useVaultGeneration,
 };
