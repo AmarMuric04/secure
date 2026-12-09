@@ -20,6 +20,19 @@ const HomeGrid: React.FC<{
 	onOpenEntry: (id: string) => void;
 	onOpenFolder: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
+	onTrash: (
+		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
+	) => void;
+	onRenameFolder: (
+		category: Awaited<
+			ReturnType<typeof decryptVault>
+		>["categories"][number],
+	) => void;
+	onDeleteFolder: (
+		category: Awaited<
+			ReturnType<typeof decryptVault>
+		>["categories"][number],
+	) => void;
 }> = ({
 	grid,
 	flatEntries,
@@ -29,6 +42,9 @@ const HomeGrid: React.FC<{
 	onOpenEntry,
 	onOpenFolder,
 	onMove,
+	onTrash,
+	onRenameFolder,
+	onDeleteFolder,
 }) => {
 	if (flatEntries) {
 		return (
@@ -42,6 +58,7 @@ const HomeGrid: React.FC<{
 						isDragDisabled
 						onOpen={onOpenEntry}
 						onMove={onMove}
+						onTrash={onTrash}
 					/>
 				))}
 			</div>
@@ -57,6 +74,8 @@ const HomeGrid: React.FC<{
 					entries={folder.entries}
 					isDropDisabled={isDragDisabled}
 					onOpen={onOpenFolder}
+					onRename={onRenameFolder}
+					onDelete={onDeleteFolder}
 				/>
 			))}
 			{grid.looseEntries.map((entry) => (
@@ -68,6 +87,7 @@ const HomeGrid: React.FC<{
 					isDragDisabled={isDragDisabled}
 					onOpen={onOpenEntry}
 					onMove={onMove}
+					onTrash={onTrash}
 				/>
 			))}
 		</div>

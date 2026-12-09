@@ -15,6 +15,9 @@ const FolderView: React.FC<{
 	onOpenEntry: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
 	onRename: (rename: { name: string; isAutoNamed: boolean }) => void;
+	onTrash: (
+		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
+	) => void;
 	onClose: () => void;
 }> = ({
 	category,
@@ -24,6 +27,7 @@ const FolderView: React.FC<{
 	onOpenEntry,
 	onMove,
 	onRename,
+	onTrash,
 	onClose,
 }) => {
 	const outside = useDroppable({ id: "outside" });
@@ -38,7 +42,11 @@ const FolderView: React.FC<{
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
+			const isInMenu =
+				event.target instanceof Element &&
+				!!event.target.closest('[role="menu"]');
+
+			if (event.key === "Escape" && !isInMenu) {
 				onClose();
 			}
 		};
@@ -127,6 +135,7 @@ const FolderView: React.FC<{
 							isDragDisabled={false}
 							onOpen={onOpenEntry}
 							onMove={onMove}
+							onTrash={onTrash}
 						/>
 					))}
 				</div>

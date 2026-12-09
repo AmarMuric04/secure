@@ -2,6 +2,7 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	buildHomeGrid,
+	type decryptVault,
 	filterVaultEntries,
 	secure,
 	sortVaultEntries,
@@ -14,6 +15,7 @@ import { useToast } from "@/components/ui";
 
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { FolderView } from "./FolderView";
+import { HomeDialogs } from "./HomeDialogs";
 import { HomeEntrySheet } from "./HomeEntrySheet";
 import { HomeGrid } from "./HomeGrid";
 import { HomeHeader } from "./HomeHeader";
@@ -36,6 +38,8 @@ const VaultHome: React.FC<{
 	const renameFolder = secure.vault.useRenameFolder();
 
 	const [query, setQuery] = useState("");
+	const [dialog, setDialog] =
+		useState<React.ComponentProps<typeof HomeDialogs>["dialog"]>(null);
 
 	const passwords = vault.data?.passwords ?? [];
 	const categories = vault.data?.categories ?? [];
@@ -238,6 +242,28 @@ const VaultHome: React.FC<{
 		);
 	};
 
+	const handleTrash = (
+		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
+	) => {
+		setDialog({ kind: "trash", entry });
+	};
+
+	const handleRenameFolder = (
+		category: Awaited<
+			ReturnType<typeof decryptVault>
+		>["categories"][number],
+	) => {
+		setDialog({ kind: "rename", category });
+	};
+
+	const handleDeleteFolder = (
+		category: Awaited<
+			ReturnType<typeof decryptVault>
+		>["categories"][number],
+	) => {
+		setDialog({ kind: "delete", category });
+	};
+
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 			<HomeHeader
@@ -281,6 +307,9 @@ const VaultHome: React.FC<{
 						onOpenEntry={handleOpenEntry}
 						onOpenFolder={handleOpenFolder}
 						onMove={handleMove}
+						onTrash={handleTrash}
+						onRenameFolder={handleRenameFolder}
+						onDeleteFolder={handleDeleteFolder}
 					/>
 
 					{openFolder && (
@@ -293,6 +322,7 @@ const VaultHome: React.FC<{
 							onOpenEntry={handleOpenEntry}
 							onMove={handleMove}
 							onRename={handleRename}
+							onTrash={handleTrash}
 							onClose={handleCloseFolder}
 						/>
 					)}
@@ -308,6 +338,8 @@ const VaultHome: React.FC<{
 					</DragOverlay>
 				</DndContext>
 			)}
+
+			<HomeDialogs dialog={dialog} onClose={() => setDialog(null)} />
 
 			<HomeEntrySheet
 				entry={selectedEntry}

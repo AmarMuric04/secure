@@ -4,7 +4,7 @@ import type { decryptVault } from "business-logic-secure";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { cn } from "@/lib/utils";
 
-import { HomeTileMenu } from "../HomeTileMenu";
+import { EntryContextMenu } from "../EntryContextMenu";
 
 const HomeTile: React.FC<{
 	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
@@ -13,7 +13,18 @@ const HomeTile: React.FC<{
 	isDragDisabled: boolean;
 	onOpen: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
-}> = ({ entry, categories, isArmed, isDragDisabled, onOpen, onMove }) => {
+	onTrash: (
+		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
+	) => void;
+}> = ({
+	entry,
+	categories,
+	isArmed,
+	isDragDisabled,
+	onOpen,
+	onMove,
+	onTrash,
+}) => {
 	const dragId = `entry:${entry.id}`;
 	const draggable = useDraggable({
 		id: dragId,
@@ -27,43 +38,41 @@ const HomeTile: React.FC<{
 	};
 
 	return (
-		<div className="group/tile relative flex flex-col items-center gap-1.5">
-			<button
-				ref={handleRef}
-				type="button"
-				{...draggable.attributes}
-				{...draggable.listeners}
-				aria-label={entry.title}
-				onClick={() => onOpen(entry.id)}
-				className={cn(
-					"rounded-[17px] transition-[transform,opacity] duration-200 ease-out-quint outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-opacity",
-					draggable.isDragging && "opacity-30",
-					isArmed && "scale-115",
-				)}
-			>
-				<VaultEntryAvatar
-					entry={entry}
-					size="lg"
+		<EntryContextMenu
+			entry={entry}
+			categories={categories}
+			onOpen={onOpen}
+			onMove={onMove}
+			onTrash={onTrash}
+		>
+			<div className="flex flex-col items-center gap-1.5">
+				<button
+					ref={handleRef}
+					type="button"
+					{...draggable.attributes}
+					{...draggable.listeners}
+					aria-label={entry.title}
+					onClick={() => onOpen(entry.id)}
 					className={cn(
-						"shadow-[0_1px_2px_rgb(0_0_0/0.08)]",
-						isArmed && "ring-2 ring-primary",
+						"rounded-[17px] transition-[transform,opacity] duration-200 ease-out-quint outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-opacity",
+						draggable.isDragging && "opacity-30",
+						isArmed && "scale-115",
 					)}
-				/>
-			</button>
-			<span className="w-full truncate px-0.5 text-center text-xs text-foreground/85">
-				{entry.title}
-			</span>
-			{!isDragDisabled && (
-				<HomeTileMenu
-					title={entry.title}
-					categoryId={entry.categoryId}
-					categories={categories}
-					onMove={(categoryId) =>
-						onMove({ id: entry.id, categoryId })
-					}
-				/>
-			)}
-		</div>
+				>
+					<VaultEntryAvatar
+						entry={entry}
+						size="lg"
+						className={cn(
+							"shadow-[0_1px_2px_rgb(0_0_0/0.08)]",
+							isArmed && "ring-2 ring-primary",
+						)}
+					/>
+				</button>
+				<span className="w-full truncate px-0.5 text-center text-xs text-foreground/85">
+					{entry.title}
+				</span>
+			</div>
+		</EntryContextMenu>
 	);
 };
 
