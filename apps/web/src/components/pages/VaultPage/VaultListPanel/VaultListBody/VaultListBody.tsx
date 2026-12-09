@@ -35,7 +35,9 @@ const VaultListBody: React.FC<{
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
 	isGrouped: boolean;
 	selectedId: string | null;
+	checkedIds: string[] | null;
 	hasQuery: boolean;
+	onToggleChecked: (id: string) => void;
 	onClearSearch: () => void;
 }> = ({
 	vault,
@@ -43,7 +45,9 @@ const VaultListBody: React.FC<{
 	entries,
 	isGrouped,
 	selectedId,
+	checkedIds,
 	hasQuery,
+	onToggleChecked,
 	onClearSearch,
 }) => {
 	const [skeletonListKey, setSkeletonListKey] = useState(
@@ -125,6 +129,14 @@ const VaultListBody: React.FC<{
 							<VaultListRow
 								entry={entry}
 								isSelected={entry.id === selectedId}
+								selection={
+									checkedIds && {
+										isChecked: checkedIds.includes(
+											entry.id,
+										),
+										onToggle: onToggleChecked,
+									}
+								}
 							/>
 						</motion.div>
 					))}
