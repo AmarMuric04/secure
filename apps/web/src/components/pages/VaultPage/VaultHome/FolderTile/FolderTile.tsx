@@ -1,6 +1,5 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import type { decryptVault } from "business-logic-secure";
-
+import { type decryptVault, secure } from "business-logic-secure";
 import { memo, useCallback } from "react";
 
 import { FolderTileFace } from "./FolderTileFace";
@@ -34,13 +33,16 @@ const FolderTile: React.FC<{
 	onRename,
 	onDelete,
 }) => {
+	const privateCategories = secure.vault.usePrivateCategories();
+
+	const isLocked = category.isPrivate && !privateCategories.isOpen;
 	const dragId = `folder:${category.id}`;
 	const {
 		setNodeRef: setDragNode,
 		attributes,
 		listeners,
 		isDragging,
-	} = useDraggable({ id: dragId, disabled: isDragDisabled });
+	} = useDraggable({ id: dragId, disabled: isDragDisabled || isLocked });
 	const { setNodeRef: setDropNode } = useDroppable({
 		id: dragId,
 		disabled: isDragDisabled,
@@ -58,6 +60,7 @@ const FolderTile: React.FC<{
 		<MemoFolderTileFace
 			category={category}
 			entries={entries}
+			isLocked={isLocked}
 			isDimmed={isDimmed}
 			isTargeted={isTargeted}
 			isDragging={isDragging}

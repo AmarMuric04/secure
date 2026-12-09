@@ -147,6 +147,7 @@ const buildDemoVault = (now: number) => {
 			icon: "folder",
 			color: "gray",
 			isAutoNamed: false,
+			isPrivate: false,
 			isDefault: false,
 			isLocked: false,
 			createdAt,

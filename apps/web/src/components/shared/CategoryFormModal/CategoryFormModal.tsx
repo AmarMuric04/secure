@@ -5,14 +5,26 @@ import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { FormError } from "@/components/shared/FormError";
 import { Button, Modal } from "@/components/ui";
 
+import { PrivateField } from "./PrivateField";
+
 const CategoryFormModal: React.FC<{
 	title: string;
 	submitLabel: string;
-	initialValues: { name: string; icon: string; color: string };
+	initialValues: {
+		name: string;
+		icon: string;
+		color: string;
+		isPrivate: boolean;
+	};
 	isSubmitting: boolean;
 	errorMessage: string | undefined;
 	onEdit: () => void;
-	onSubmit: (values: { name: string; icon: string; color: string }) => void;
+	onSubmit: (values: {
+		name: string;
+		icon: string;
+		color: string;
+		isPrivate: boolean;
+	}) => void;
 	onClose: () => void;
 }> = ({
 	title,
@@ -27,6 +39,7 @@ const CategoryFormModal: React.FC<{
 	const [name, setName] = useState(initialValues.name);
 	const [icon, setIcon] = useState(initialValues.icon);
 	const [color, setColor] = useState(initialValues.color);
+	const [isPrivate, setIsPrivate] = useState(initialValues.isPrivate);
 
 	const isReady = name.trim().length > 0;
 
@@ -45,6 +58,11 @@ const CategoryFormModal: React.FC<{
 		onEdit();
 	};
 
+	const handlePrivateChange = (isChecked: boolean) => {
+		setIsPrivate(isChecked);
+		onEdit();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
@@ -52,7 +70,7 @@ const CategoryFormModal: React.FC<{
 			return;
 		}
 
-		onSubmit({ name: name.trim(), icon, color });
+		onSubmit({ name: name.trim(), icon, color, isPrivate });
 	};
 
 	return (
@@ -75,6 +93,11 @@ const CategoryFormModal: React.FC<{
 					color={color}
 					onIconChange={handleIconChange}
 					onColorChange={handleColorChange}
+				/>
+
+				<PrivateField
+					isChecked={isPrivate}
+					onChange={handlePrivateChange}
 				/>
 
 				<FormError message={errorMessage} />

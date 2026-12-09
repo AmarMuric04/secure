@@ -2,6 +2,7 @@ import { type decryptVault, secure } from "business-logic-secure";
 
 import { CategoryFormModal } from "@/components/shared/CategoryFormModal";
 import { useToast } from "@/components/ui";
+import { usePrivateAccess } from "@/lib/usePrivateAccess";
 
 const EditCategoryModal: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
@@ -9,12 +10,18 @@ const EditCategoryModal: React.FC<{
 }> = ({ category, onClose }) => {
 	const updateCategory = secure.vault.useUpdateCategory();
 	const { addToast } = useToast();
+	const requestPrivateAccess = usePrivateAccess();
 
-	const handleSubmit = (values: {
+	const handleSubmit = async (values: {
 		name: string;
 		icon: string;
 		color: string;
+		isPrivate: boolean;
 	}) => {
+		if (!values.isPrivate && !(await requestPrivateAccess(category))) {
+			return;
+		}
+
 		updateCategory.mutate(
 			{
 				...category,
@@ -43,7 +50,7 @@ const EditCategoryModal: React.FC<{
 			isSubmitting={updateCategory.isPending}
 			errorMessage={updateCategory.error?.message}
 			onEdit={updateCategory.reset}
-			onSubmit={handleSubmit}
+			onSubmit={(values) => void handleSubmit(values)}
 			onClose={onClose}
 		/>
 	);

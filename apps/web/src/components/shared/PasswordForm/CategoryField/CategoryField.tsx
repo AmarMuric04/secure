@@ -51,7 +51,12 @@ const CategoryField: React.FC<{
 		}
 
 		createCategory.mutate(
-			{ name: trimmed, ...NEW_CATEGORY_STYLE, isAutoNamed: false },
+			{
+				name: trimmed,
+				...NEW_CATEGORY_STYLE,
+				isAutoNamed: false,
+				isPrivate: false,
+			},
 			{
 				onSuccess: ({ category }) => {
 					onChange(category.id);

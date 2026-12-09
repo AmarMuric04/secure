@@ -108,7 +108,12 @@ const arrangeByLayout = <Item extends { id: string }>({
 };
 
 const buildHomeGrid = <
-	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Category extends {
+		id: string;
+		name: string;
+		isAutoNamed: boolean;
+		isPrivate: boolean;
+	},
 	Entry extends {
 		id: string;
 		title: string;
@@ -140,7 +145,9 @@ const buildHomeGrid = <
 		}))
 		.filter(
 			(folder) =>
-				folder.entries.length > 0 || !folder.category.isAutoNamed,
+				folder.entries.length > 0 ||
+				!folder.category.isAutoNamed ||
+				folder.category.isPrivate,
 		)
 		.toSorted(($first, $second) =>
 			$first.category.name.localeCompare($second.category.name),
@@ -176,7 +183,12 @@ const buildHomeGrid = <
 };
 
 const narrowHomeGrid = <
-	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Category extends {
+		id: string;
+		name: string;
+		isAutoNamed: boolean;
+		isPrivate: boolean;
+	},
 	Entry extends {
 		id: string;
 		title: string;
@@ -259,7 +271,12 @@ const placeTile = ({
 };
 
 const previewHomeGrid = <
-	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Category extends {
+		id: string;
+		name: string;
+		isAutoNamed: boolean;
+		isPrivate: boolean;
+	},
 	Entry extends {
 		id: string;
 		title: string;

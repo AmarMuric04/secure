@@ -1,0 +1,1 @@
+export { LockPrivateButton } from "./LockPrivateButton";

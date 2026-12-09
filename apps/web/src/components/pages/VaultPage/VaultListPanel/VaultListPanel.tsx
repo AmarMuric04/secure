@@ -11,6 +11,8 @@ import { ListChecks, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { AnimatedCount } from "@/components/shared/AnimatedCount";
+import { LockPrivateButton } from "@/components/shared/LockPrivateButton";
+import { PrivateCategoryLocked } from "@/components/shared/PrivateCategoryLocked";
 import { VaultSearchInput } from "@/components/shared/VaultSearchInput";
 import { Button } from "@/components/ui";
 
@@ -37,6 +39,7 @@ const VaultListPanel: React.FC<{
 	headerActions,
 }) => {
 	const { data: user } = secure.auth.useSession();
+	const privateCategories = secure.vault.usePrivateCategories();
 
 	const [query, setQuery] = useState("");
 	const [checkedIds, setCheckedIds] = useState<string[] | null>(null);
@@ -56,10 +59,14 @@ const VaultListPanel: React.FC<{
 		field: sort.field,
 		order: sort.order,
 	});
-	const categoryName = vault.data?.categories.find(
-		(category) => category.id === categoryId,
-	)?.name;
-	const title = isFavoritesOnly ? "Favorites" : (categoryName ?? "All items");
+	const category = vault.data?.categories.find(
+		(candidate) => candidate.id === categoryId,
+	);
+	const isPrivate = category?.isPrivate ?? false;
+	const isLocked = isPrivate && !privateCategories.isOpen;
+	const title = isFavoritesOnly
+		? "Favorites"
+		: (category?.name ?? "All items");
 	const undecryptable = vault.data?.undecryptable ?? [];
 	const listKey = [categoryId, isFavoritesOnly, sort.field, sort.order].join(
 		"|",
@@ -106,13 +113,16 @@ const VaultListPanel: React.FC<{
 					<h1 className="truncate text-[1.375rem] leading-tight font-medium tracking-[-0.03em]">
 						{title}
 					</h1>
-					{!vault.isPending && (
+					{!vault.isPending && !isLocked && (
 						<AnimatedCount
 							value={entries.length}
 							className="animate-reveal text-subtle"
 						/>
 					)}
 					<span className="ml-auto flex items-center gap-1">
+						{isPrivate && privateCategories.isOpen && (
+							<LockPrivateButton />
+						)}
 						{headerActions}
 						<Button
 							variant="ghost"
@@ -121,7 +131,7 @@ const VaultListPanel: React.FC<{
 								checkedIds ? "Stop selecting" : "Select entries"
 							}
 							aria-pressed={!!checkedIds}
-							disabled={!vault.data}
+							disabled={!vault.data || isLocked}
 							onClick={() =>
 								setCheckedIds(checkedIds ? null : [])
 							}
@@ -154,17 +164,21 @@ const VaultListPanel: React.FC<{
 
 			{vault.data && <OrganiseBanner vault={vault.data} />}
 
-			<VaultListBody
-				vault={vault}
-				listKey={listKey}
-				entries={entries}
-				isGrouped={sort.field === "title" && !query}
-				selectedId={selectedId}
-				checkedIds={checkedIds}
-				hasQuery={!!query}
-				onToggleChecked={handleToggleChecked}
-				onClearSearch={() => setQuery("")}
-			/>
+			{category && isLocked ? (
+				<PrivateCategoryLocked name={category.name} />
+			) : (
+				<VaultListBody
+					vault={vault}
+					listKey={listKey}
+					entries={entries}
+					isGrouped={sort.field === "title" && !query}
+					selectedId={selectedId}
+					checkedIds={checkedIds}
+					hasQuery={!!query}
+					onToggleChecked={handleToggleChecked}
+					onClearSearch={() => setQuery("")}
+				/>
+			)}
 
 			{checkedIds && vault.data && (
 				<VaultSelectionBar

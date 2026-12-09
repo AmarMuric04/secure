@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
 	countPasswordsByCategory,
 	type decryptVault,
+	secure,
 } from "business-logic-secure";
 import { Settings2 } from "lucide-react";
 
@@ -24,6 +25,8 @@ const CategoryNavGroup: React.FC<{
 	vault: Awaited<ReturnType<typeof decryptVault>> | undefined;
 	activeCategoryId: string | null;
 }> = ({ vault, activeCategoryId }) => {
+	const privateCategories = secure.vault.usePrivateCategories();
+
 	const counts = countPasswordsByCategory(vault?.passwords ?? []);
 
 	return (
@@ -67,6 +70,10 @@ const CategoryNavGroup: React.FC<{
 								label={category.name}
 								isActive={activeCategoryId === category.id}
 								count={counts[category.id] ?? 0}
+								isLocked={
+									category.isPrivate &&
+									!privateCategories.isOpen
+								}
 							>
 								<Link
 									to="/vault"

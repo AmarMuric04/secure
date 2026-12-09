@@ -84,7 +84,12 @@ component only calls `mutate`.
   prompt opens inside `mutate`, so call it straight from a click),
   `useRegister()` (`{ email, name?, password }` → `{ token, email }`),
   `useConfirmRegistration()` (`{ token, code }`), `useLogout()`.
-- `secure.vault`: `useVault({ includeDeleted })` → `{ passwords, categories }`
+- `secure.vault`: `useVault({ includeDeleted, includePrivate? })` →
+  `{ passwords, categories }`; unless `includePrivate` (Analytics, export,
+  the audit) or private categories are open, entries filed in a category
+  with `isPrivate` are left out of `passwords`. `usePrivateCategories()`
+  (`{ isOpen, open, close }`; open only after `usePrivateAccess` in the app
+  confirms identity; the vault locking closes them). Not extra encryption.
   with every entry decrypted (`id`, `title`, `username`, `password`, `url`,
   `notes`, `customFields`, `categoryId`, `tags`, `favorite`,
   `requiresPasskey` (sealed with the entry), `passwordStrength` 0–4, `isCompromised`, `isReused` (computed across active
@@ -102,8 +107,9 @@ component only calls `mutate`.
   `useDeletePassword()` (`{ id, isPermanent }`), `useDeleteUndecryptable()`
   (the vault's `undecryptable` list; deletes them permanently),
   `useRestorePassword()` (id),
-  `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
-  (the full category: `{ id, revision, name, icon, color }`),
+  `useCreateCategory()` (`{ name, icon, color, isAutoNamed, isPrivate }`),
+  `useUpdateCategory()` (the full category: `{ id, revision, name, icon,
+  color, isAutoNamed, isPrivate }`),
   `useDeleteCategory()` (`{ id, moveTo? }`), `useMoveEntries()`
   (`[{ id, categoryId, from }]` → `{ previous, deletedIds }`; renames folders
   whose name was never chosen by hand and deletes them once empty),

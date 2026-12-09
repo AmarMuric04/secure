@@ -266,7 +266,11 @@ const buildImportPreview = <
 
 const TAG_LIMIT = 20;
 const TEXT_LIMIT = 50;
-const DEFAULT_CATEGORY_STYLE = { icon: "📁", color: "#6B7280" };
+const DEFAULT_CATEGORY_STYLE = {
+	icon: "📁",
+	color: "#6B7280",
+	isPrivate: false,
+};
 
 const toCategoryKey = (name: string) =>
 	name.trim().slice(0, TEXT_LIMIT).toLowerCase();
@@ -278,7 +282,7 @@ const listMissingCategories = ({
 }: {
 	entries: { categoryName: string | null }[];
 	categories: { name: string }[];
-	styles: { name: string; icon: string; color: string }[];
+	styles: { name: string; icon: string; color: string; isPrivate: boolean }[];
 }) =>
 	entries
 		.map((entry) => entry.categoryName?.trim().slice(0, TEXT_LIMIT) ?? "")

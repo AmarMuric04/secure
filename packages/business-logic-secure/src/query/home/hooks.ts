@@ -211,7 +211,11 @@ const tidyFolder = async ({
 		encryptionVersion: 2,
 		payload: await sealCategory({
 			id,
-			details: { ...suggestion, isAutoNamed: true },
+			details: {
+				...suggestion,
+				isAutoNamed: true,
+				isPrivate: category.isPrivate,
+			},
 		}),
 		expectedRevision: category.revision,
 	});
@@ -334,6 +338,7 @@ const toNewCategory = ({
 		updatedAt: now,
 		...details,
 		isAutoNamed,
+		isPrivate: false,
 	};
 };
 
@@ -354,6 +359,7 @@ const saveNewCategory = async ({
 				icon: folder.icon,
 				color: folder.color,
 				isAutoNamed: folder.isAutoNamed,
+				isPrivate: folder.isPrivate,
 			},
 		})),
 	});
@@ -495,6 +501,7 @@ const useRenameFolder = () => {
 						icon: category.icon,
 						color: category.color,
 						isAutoNamed,
+						isPrivate: category.isPrivate,
 					},
 				}),
 				expectedRevision: category.revision,

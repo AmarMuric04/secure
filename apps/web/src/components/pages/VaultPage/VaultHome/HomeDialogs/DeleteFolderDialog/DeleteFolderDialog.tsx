@@ -1,6 +1,7 @@
 import { type decryptVault, secure } from "business-logic-secure";
 
 import { ConfirmDialog, useToast } from "@/components/ui";
+import { usePrivateAccess } from "@/lib/usePrivateAccess";
 
 const DeleteFolderDialog: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
@@ -8,8 +9,13 @@ const DeleteFolderDialog: React.FC<{
 }> = ({ category, onClose }) => {
 	const { addToast } = useToast();
 	const deleteCategory = secure.vault.useDeleteCategory();
+	const requestPrivateAccess = usePrivateAccess();
 
-	const handleConfirm = () => {
+	const handleConfirm = async () => {
+		if (!(await requestPrivateAccess(category))) {
+			return;
+		}
+
 		deleteCategory.mutate(
 			{ id: category.id },
 			{
@@ -35,7 +41,7 @@ const DeleteFolderDialog: React.FC<{
 		<ConfirmDialog
 			isOpen
 			onClose={onClose}
-			onConfirm={handleConfirm}
+			onConfirm={() => void handleConfirm()}
 			title="Delete folder"
 			message={`Delete "${category.name}"? The entries in it stay in your vault, outside any folder.`}
 			confirmText="Delete folder"

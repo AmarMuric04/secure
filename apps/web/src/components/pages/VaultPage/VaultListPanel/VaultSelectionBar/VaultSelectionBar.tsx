@@ -10,7 +10,12 @@ import { useMoveToast } from "@/lib/useMoveToast";
 
 import { MoveToMenu } from "./MoveToMenu";
 
-const NEW_CATEGORY_VALUES = { name: "", icon: "folder", color: "#6b7280" };
+const NEW_CATEGORY_VALUES = {
+	name: "",
+	icon: "folder",
+	color: "#6b7280",
+	isPrivate: false,
+};
 
 const toEntryCount = (count: number) =>
 	`${count} ${count === 1 ? "entry" : "entries"}`;
@@ -84,6 +89,7 @@ const VaultSelectionBar: React.FC<{
 		name: string;
 		icon: string;
 		color: string;
+		isPrivate: boolean;
 	}) => {
 		createCategory.mutate(
 			{ ...values, isAutoNamed: false },

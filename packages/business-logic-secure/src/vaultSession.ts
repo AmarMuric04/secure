@@ -8,6 +8,7 @@ let keyring: {
 let generation = 0;
 let pendingUnlock: (() => Promise<NonNullable<typeof keyring>>) | null = null;
 let identityConfirmedAt: number | null = null;
+let arePrivateCategoriesOpen = false;
 
 const listeners = new Set<() => void>();
 
@@ -75,6 +76,7 @@ const openVault = (next: NonNullable<typeof keyring>) => {
 	keyring = next;
 	pendingUnlock = null;
 	identityConfirmedAt = null;
+	arePrivateCategoriesOpen = false;
 	generation += 1;
 	notify();
 };
@@ -83,6 +85,7 @@ const closeVault = () => {
 	keyring = null;
 	pendingUnlock = null;
 	identityConfirmedAt = null;
+	arePrivateCategoriesOpen = false;
 	generation += 1;
 	notify();
 };
@@ -100,6 +103,22 @@ const runDeferredUnlock = async () => {
 		openVault(await unlock());
 	}
 };
+
+const setPrivateCategoriesOpen = (isOpen: boolean) => {
+	if (isOpen && !keyring) {
+		throw new Error("The vault is locked");
+	}
+
+	arePrivateCategoriesOpen = isOpen;
+	notify();
+};
+
+const useArePrivateCategoriesOpen = () =>
+	useSyncExternalStore(
+		subscribe,
+		() => arePrivateCategoriesOpen,
+		() => false,
+	);
 
 const useIsVaultUnlocked = () =>
 	useSyncExternalStore(
@@ -124,6 +143,8 @@ export {
 	openVault,
 	readIdentityConfirmedAt,
 	runDeferredUnlock,
+	setPrivateCategoriesOpen,
+	useArePrivateCategoriesOpen,
 	useIsVaultUnlocked,
 	useVaultGeneration,
 };

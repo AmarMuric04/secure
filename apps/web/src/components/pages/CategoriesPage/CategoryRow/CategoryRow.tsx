@@ -1,5 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import type { buildCategoryFolders, decryptVault } from "business-logic-secure";
+import {
+	type buildCategoryFolders,
+	type decryptVault,
+	secure,
+} from "business-logic-secure";
 import { Lock } from "lucide-react";
 
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
@@ -36,12 +40,17 @@ const CategoryRow: React.FC<{
 	onEdit: () => void;
 	onDelete: () => void;
 }> = ({ folder, isDeleting, onEdit, onDelete }) => {
+	const privateCategories = secure.vault.usePrivateCategories();
+
 	const { category, count, previewEntries } = folder;
+	const isHidden = category.isPrivate && !privateCategories.isOpen;
 	const isEditable = !category.isLocked && !category.isDefault;
-	const previewLine = toPreviewLine({
-		count,
-		titles: previewEntries.map((entry) => entry.title),
-	});
+	const previewLine = isHidden
+		? "Private, unlock to see its entries"
+		: toPreviewLine({
+				count,
+				titles: previewEntries.map((entry) => entry.title),
+			});
 
 	return (
 		<div
@@ -65,13 +74,21 @@ const CategoryRow: React.FC<{
 				</p>
 			</div>
 
-			<span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-				{count}
-			</span>
+			{isHidden ? (
+				<Lock
+					aria-hidden
+					className="size-3.5 shrink-0 text-muted-foreground"
+				/>
+			) : (
+				<span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+					{count}
+				</span>
+			)}
 
 			{isEditable ? (
 				<CategoryActions
 					count={count}
+					isHidden={isHidden}
 					isDeleting={isDeleting}
 					triggerClassName="relative z-10 -mr-1.5 text-muted-foreground"
 					onEdit={onEdit}

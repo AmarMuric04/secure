@@ -32,14 +32,19 @@ const useImportEntries = () => {
 				"categoryId" | "isCompromised" | "requiresPasskey"
 			> & { categoryName: string | null; requiresPasskey?: boolean })[];
 			categories: { id: string; name: string }[];
-			categoryStyles: { name: string; icon: string; color: string }[];
+			categoryStyles: {
+				name: string;
+				icon: string;
+				color: string;
+				isPrivate: boolean;
+			}[];
 		}) => {
 			const createdCategories = await Promise.all(
 				listMissingCategories({
 					entries,
 					categories,
 					styles: categoryStyles,
-				}).map(async ({ name, icon, color }) => {
+				}).map(async ({ name, icon, color, isPrivate }) => {
 					const id = createRecordId();
 
 					await createCategory({
@@ -47,7 +52,13 @@ const useImportEntries = () => {
 						encryptionVersion: 2,
 						...(await sealCategory({
 							id,
-							details: { name, icon, color, isAutoNamed: false },
+							details: {
+								name,
+								icon,
+								color,
+								isAutoNamed: false,
+								isPrivate,
+							},
 						})),
 					});
 

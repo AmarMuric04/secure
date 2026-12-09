@@ -19,7 +19,10 @@ import { ImportPreviewModal } from "./ImportPreviewModal";
 import { RestoreBackupModal } from "./RestoreBackupModal";
 
 const DataSettingsPage: React.FC = () => {
-	const vault = secure.vault.useVault({ includeDeleted: false });
+	const vault = secure.vault.useVault({
+		includeDeleted: false,
+		includePrivate: true,
+	});
 	const { addToast } = useToast();
 
 	const [importSource, setImportSource] =

@@ -18,7 +18,10 @@ import { StrengthBreakdown } from "./StrengthBreakdown";
 import { TopCategories } from "./TopCategories";
 
 const AnalyticsContent: React.FC = () => {
-	const vault = secure.vault.useVault({ includeDeleted: false });
+	const vault = secure.vault.useVault({
+		includeDeleted: false,
+		includePrivate: true,
+	});
 	const { data: user } = secure.auth.useSession();
 	const audit = secure.vault.useVaultAudit();
 
