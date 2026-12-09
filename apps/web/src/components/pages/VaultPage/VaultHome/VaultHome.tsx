@@ -15,6 +15,7 @@ import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { useStableCallback } from "@/lib/useStableCallback";
 
+import { OrganiseBanner } from "../OrganiseBanner";
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { FolderView } from "./FolderView";
 import { HomeDialogs } from "./HomeDialogs";
@@ -254,6 +255,8 @@ const VaultHome: React.FC<{
 					entries={vault.data?.undecryptable ?? []}
 				/>
 			)}
+
+			{vault.data && <OrganiseBanner vault={vault.data} />}
 
 			{vault.isSuccess && (
 				<DndContext
