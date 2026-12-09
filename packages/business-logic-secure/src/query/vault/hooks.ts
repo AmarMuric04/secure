@@ -9,6 +9,7 @@ import {
 	restorePasswordEntry,
 	retirePreviousKeys,
 	updateCategory,
+	updateEntryPayloads,
 	updatePasswordEntry,
 } from "secure-service";
 
@@ -20,7 +21,7 @@ import {
 	sealCategory,
 	sealEntry,
 } from "../../service/vaultEntries";
-import { buildFormatMigration } from "../../service/vaultFormat";
+import { buildFormatMigration, resealEntry } from "../../service/vaultFormat";
 import {
 	createMasterPassword,
 	openWithPassword,
@@ -316,7 +317,42 @@ const useFormatUpgrade = () => {
 
 const useDeleteCategory = () => useInvalidatingMutation(deleteCategory);
 
+const useAddWebsites = () =>
+	useInvalidatingMutation(
+		async (
+			changes: {
+				entry: Awaited<
+					ReturnType<typeof decryptVault>
+				>["passwords"][number];
+				url: string;
+			}[],
+		) => {
+			const resealed = await Promise.all(
+				changes.map(({ entry, url }) => resealEntry({ ...entry, url })),
+			);
+			let skippedCount = 0;
+
+			for (const batch of toSizedBatches({
+				items: resealed,
+				...REQUEST_BATCH_LIMITS,
+			})) {
+				const result = await updateEntryPayloads(batch);
+
+				skippedCount += result.skippedCount;
+			}
+
+			if (skippedCount > 0) {
+				throw new Error(
+					`${skippedCount} ${skippedCount === 1 ? "entry" : "entries"} changed while saving. Review them and save again.`,
+				);
+			}
+
+			return { savedCount: resealed.length };
+		},
+	);
+
 export {
+	useAddWebsites,
 	useCreateCategory,
 	useCreateMasterPassword,
 	useCreatePassword,
