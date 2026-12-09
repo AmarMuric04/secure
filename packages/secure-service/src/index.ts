@@ -1,4 +1,4 @@
-export { readErrorCause } from "./client";
+export { assertOnline, isOfflineError, readErrorCause } from "./client";
 export {
 	categorySchema,
 	encryptedEntrySchema,
