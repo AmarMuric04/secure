@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
 	showFavicons: false,
 	passwordMaxAgeDays: 90,
 	requirePasskeyToReveal: false,
+	vaultLayout: "list",
 	passkeyGraceMinutes: 5,
 } as const;
 

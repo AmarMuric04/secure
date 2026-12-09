@@ -26,6 +26,7 @@ const settingsSchema = new Schema(
 		showFavicons: { type: Boolean, default: false },
 		passwordMaxAgeDays: { type: Number, default: 90 },
 		requirePasskeyToReveal: { type: Boolean, default: false },
+		vaultLayout: { type: String, enum: ["list", "home"], default: "list" },
 		passkeyGraceMinutes: { type: Number, default: 5 },
 	},
 	{ _id: false },
