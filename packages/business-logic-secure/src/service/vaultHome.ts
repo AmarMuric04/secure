@@ -352,6 +352,17 @@ const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
 	});
 };
 
+const FOLDER_PAGE_SIZE = 9;
+
+const toFolderPages = <Item>(items: Item[]) =>
+	[
+		...Array.from({
+			length: Math.max(1, Math.ceil(items.length / FOLDER_PAGE_SIZE)),
+		}).keys(),
+	].map((index) =>
+		items.slice(index * FOLDER_PAGE_SIZE, (index + 1) * FOLDER_PAGE_SIZE),
+	);
+
 export {
 	buildHomeGrid,
 	narrowHomeGrid,
@@ -363,4 +374,5 @@ export {
 	readEntryKind,
 	readFolderNaming,
 	suggestFolder,
+	toFolderPages,
 };

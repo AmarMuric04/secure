@@ -1,0 +1,1 @@
+export { FolderPages } from "./FolderPages";

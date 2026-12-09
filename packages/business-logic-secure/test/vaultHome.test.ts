@@ -8,6 +8,7 @@ import {
 	previewHomeGrid,
 	readFolderNaming,
 	suggestFolder,
+	toFolderPages,
 } from "../src/service/vaultHome";
 
 describe("naming a folder", () => {
@@ -314,5 +315,19 @@ describe("previewing a drag", () => {
 			"epic",
 		]);
 		expect(preview.tiles).toBe(grid.tiles);
+	});
+});
+
+describe("folder pages", () => {
+	test("splits a folder into pages of nine", () => {
+		const items = [...Array.from({ length: 20 }).keys()];
+
+		expect(toFolderPages(items).map((page) => page.length)).toEqual([
+			9, 9, 2,
+		]);
+	});
+
+	test("an empty folder still has one page", () => {
+		expect(toFolderPages([])).toEqual([[]]);
 	});
 });
