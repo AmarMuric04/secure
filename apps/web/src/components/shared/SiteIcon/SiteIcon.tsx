@@ -4,7 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const PLACEHOLDER_ICON_WIDTH = 16;
-const FILL_ICON_WIDTH = 48;
+const FILL_ICON_WIDTH = 32;
 
 const toLetter = (title: string) =>
 	(title.trim().charAt(0) || "?").toUpperCase();
