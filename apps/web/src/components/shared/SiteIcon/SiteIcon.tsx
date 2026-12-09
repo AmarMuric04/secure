@@ -4,7 +4,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const PLACEHOLDER_ICON_WIDTH = 16;
-const FILL_ICON_WIDTH = 32;
 
 const toLetter = (title: string) =>
 	(title.trim().charAt(0) || "?").toUpperCase();
@@ -13,22 +12,12 @@ const SiteIcon: React.FC<{
 	title: string;
 	url?: string;
 	imageClassName: string;
-	fillImageClassName?: string;
 	backdropClassName?: string;
-}> = ({
-	title,
-	url,
-	imageClassName,
-	fillImageClassName,
-	backdropClassName,
-}) => {
+}> = ({ title, url, imageClassName, backdropClassName }) => {
 	const { data: user } = secure.auth.useSession();
 
 	const [failedUrls, setFailedUrls] = useState<string[]>([]);
-	const [loaded, setLoaded] = useState<{
-		url: string;
-		isLarge: boolean;
-	} | null>(null);
+	const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 	const [previousTitle, setPreviousTitle] = useState(title);
 	const [hasLetterChanged, setHasLetterChanged] = useState(false);
 
@@ -36,8 +25,7 @@ const SiteIcon: React.FC<{
 	const currentUrl = candidates.find(
 		(candidate) => !failedUrls.includes(candidate),
 	);
-	const isLoaded = !!currentUrl && loaded?.url === currentUrl;
-	const isFilled = isLoaded && !!loaded?.isLarge && !!fillImageClassName;
+	const isLoaded = !!currentUrl && loadedUrl === currentUrl;
 	const letter = toLetter(title);
 
 	if (title !== previousTitle) {
@@ -56,18 +44,13 @@ const SiteIcon: React.FC<{
 			return;
 		}
 
-		const { naturalWidth } = event.currentTarget;
-
-		if (naturalWidth <= PLACEHOLDER_ICON_WIDTH) {
+		if (event.currentTarget.naturalWidth <= PLACEHOLDER_ICON_WIDTH) {
 			handleFailure(currentUrl);
 
 			return;
 		}
 
-		setLoaded({
-			url: currentUrl,
-			isLarge: naturalWidth >= FILL_ICON_WIDTH,
-		});
+		setLoadedUrl(currentUrl);
 	};
 
 	return (
@@ -88,7 +71,7 @@ const SiteIcon: React.FC<{
 					alt=""
 					referrerPolicy="no-referrer"
 					className={cn(
-						isFilled ? fillImageClassName : imageClassName,
+						imageClassName,
 						isLoaded
 							? "motion-safe:animate-[fade-in_0.2s_ease-out]"
 							: "hidden",
