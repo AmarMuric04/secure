@@ -27,11 +27,15 @@ const REGISTRATION_TTL_MS = 5 * 60_000;
 
 const toPasskey = (passkey: {
 	_id: { toString: () => string };
+	credentialId: string;
+	transports?: string[];
 	name: string;
 	createdAt: Date;
 	lastUsedAt?: Date | null;
 }) => ({
 	id: passkey._id.toString(),
+	credentialId: passkey.credentialId,
+	transports: passkey.transports ?? [],
 	name: passkey.name,
 	createdAt: passkey.createdAt.toISOString(),
 	lastUsedAt: passkey.lastUsedAt?.toISOString() ?? null,
@@ -53,7 +57,7 @@ const passkeyRoutes = factory
 		const passkeys = await PasskeyModel.find({
 			userId: context.var.auth.userId,
 		})
-			.select("name createdAt lastUsedAt")
+			.select("credentialId transports name createdAt lastUsedAt")
 			.sort({ createdAt: 1 })
 			.lean();
 

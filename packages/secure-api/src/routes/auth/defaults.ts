@@ -21,6 +21,8 @@ const DEFAULT_SETTINGS = {
 	defaultSort: "name",
 	showFavicons: false,
 	passwordMaxAgeDays: 90,
+	requirePasskeyToReveal: false,
+	passkeyGraceMinutes: 5,
 } as const;
 
 export { DEFAULT_CATEGORIES, DEFAULT_SETTINGS };

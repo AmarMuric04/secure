@@ -25,6 +25,8 @@ const settingsSchema = new Schema(
 		},
 		showFavicons: { type: Boolean, default: false },
 		passwordMaxAgeDays: { type: Number, default: 90 },
+		requirePasskeyToReveal: { type: Boolean, default: false },
+		passkeyGraceMinutes: { type: Number, default: 5 },
 	},
 	{ _id: false },
 );
