@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	buildHomeGrid,
+	narrowHomeGrid,
 	placeEntries,
 	placeTile,
 	readFolderNaming,
@@ -173,5 +174,47 @@ describe("arranging the home grid", () => {
 		expect(
 			placeTile({ ids: ["a"], id: "z", targetId: "a", side: "after" }),
 		).toEqual(["a", "z"]);
+	});
+});
+
+describe("searching the home grid", () => {
+	const grid = buildHomeGrid({
+		categories: [
+			{ id: "games", name: "Games", isAutoNamed: false },
+			{ id: "work", name: "Work", isAutoNamed: false },
+		],
+		entries: [
+			{ id: "steam", title: "Steam", categoryId: "games" },
+			{ id: "epic", title: "Epic", categoryId: "games" },
+			{ id: "slack", title: "Slack", categoryId: "work" },
+			{ id: "bank", title: "Bank", categoryId: null },
+		],
+		layout: {},
+	});
+
+	test("keeps folders holding a match, showing only the matches", () => {
+		const narrowed = narrowHomeGrid({
+			grid,
+			query: "st",
+			matchingIds: new Set(["steam"]),
+		});
+
+		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["games"]);
+		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
+			"steam",
+		]);
+	});
+
+	test("a folder whose name matches keeps everything in it", () => {
+		const narrowed = narrowHomeGrid({
+			grid,
+			query: "wor",
+			matchingIds: new Set(["bank"]),
+		});
+
+		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["work", "bank"]);
+		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
+			"slack",
+		]);
 	});
 });

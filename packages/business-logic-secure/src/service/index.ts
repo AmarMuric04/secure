@@ -102,6 +102,7 @@ export {
 } from "./websiteSuggestions";
 export {
 	buildHomeGrid,
+	narrowHomeGrid,
 	NEW_FOLDER_NAME,
 	placeTile,
 	readFolderNaming,
