@@ -110,8 +110,12 @@ component only calls `mutate`.
   `useCreateFolder()` (`{ moves: [{ id, from }], rootIds, replaceId }` →
   `{ name, previous, deletedIds }`; the folder takes `replaceId`'s place),
   `useRenameFolder()` (`{ id, name, isAutoNamed }`), `useArrangeHome()`
-  (`{ containerId: "root" | folder id, ids }`); these four update the
-  cache before the server answers and refetch only on an error, `useFormatUpgrade()` (called
+  (`{ containerId: "root" | folder id, ids }`), `useFileSuggestions()`
+  (`[{ existingId, name, icon, color, entryIds }]` from
+  `suggestCategories({ entries, categories })` → `{ filedCount,
+  createdCount }`; creates the missing categories, then one bulk move);
+  these five update the cache before the server answers and refetch only
+  on an error, `useFormatUpgrade()` (called
   once in the unlocked vault layout). Every vault mutation invalidates the
   vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
