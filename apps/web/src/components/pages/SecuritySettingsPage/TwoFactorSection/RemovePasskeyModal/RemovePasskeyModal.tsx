@@ -12,18 +12,25 @@ const RemovePasskeyForm: React.FC<{ id: string; onDone: () => void }> = ({
 
 	const [password, setPassword] = useState("");
 
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		removePasskey.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
-		removePasskey.mutate(
-			{ id, password },
-			{ onSettled: () => setPassword(""), onSuccess: onDone },
-		);
+
+		if (!password) {
+			return;
+		}
+
+		removePasskey.mutate({ id, password }, { onSuccess: onDone });
 	};
 
 	return (
 		<form className="space-y-5" onSubmit={handleSubmit}>
-			<FormError message={removePasskey.error?.message} />
-
 			<PasswordInput
 				label="Master password"
 				autoComplete="current-password"
@@ -31,10 +38,12 @@ const RemovePasskeyForm: React.FC<{ id: string; onDone: () => void }> = ({
 				required
 				disabled={removePasskey.isPending}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={removePasskey.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"

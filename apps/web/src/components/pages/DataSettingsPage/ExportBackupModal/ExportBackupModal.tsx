@@ -19,8 +19,20 @@ const ExportBackupForm: React.FC<{
 
 	const [masterPassword, setMasterPassword] = useState("");
 
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setMasterPassword(event.target.value);
+		exportBackup.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		if (!masterPassword) {
+			return;
+		}
+
 		exportBackup.mutate(
 			{
 				masterPassword,
@@ -28,7 +40,6 @@ const ExportBackupForm: React.FC<{
 				categories: vault.categories,
 			},
 			{
-				onSettled: () => setMasterPassword(""),
 				onSuccess: (fileText) => {
 					downloadTextFile({
 						fileName: toBackupFileName(Date.now()),
@@ -48,8 +59,6 @@ const ExportBackupForm: React.FC<{
 
 	return (
 		<form className="space-y-5" onSubmit={handleSubmit}>
-			<FormError message={exportBackup.error?.message} />
-
 			<p className="text-sm text-muted-foreground">
 				The file is locked with your current master password. Keep that
 				password, because you will need it to restore this backup even
@@ -64,10 +73,12 @@ const ExportBackupForm: React.FC<{
 				autoFocus
 				disabled={exportBackup.isPending}
 				value={masterPassword}
-				onChange={(event) => setMasterPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={exportBackup.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"

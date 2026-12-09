@@ -1,9 +1,11 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import { buildDemoVault } from "../src/service/demoVault";
+import { areChecksMet, isEmailAddress } from "../src/service/accountSecurity";
 import {
 	assertStrongMasterPassword,
 	loadPasswordStrength,
+	readMasterPasswordChecks,
 	readMasterPasswordError,
 } from "../src/service/passwordStrength";
 
@@ -90,5 +92,63 @@ describe("new master passwords", () => {
 		await expect(
 			assertStrongMasterPassword("glacier-velvet-oxford-mantis"),
 		).resolves.toBeUndefined();
+	});
+});
+
+describe("master password checklist", () => {
+	const passphrase = "glacier-velvet-oxford-mantis";
+
+	test("is met only when long, Strong and confirmed", () => {
+		const checks = readMasterPasswordChecks({
+			password: passphrase,
+			confirmation: passphrase,
+			strength: checkStrength(passphrase),
+		});
+
+		expect(areChecksMet(checks)).toBe(true);
+		expect(
+			areChecksMet(
+				readMasterPasswordChecks({
+					password: passphrase,
+					confirmation: "glacier-velvet",
+					strength: checkStrength(passphrase),
+				}),
+			),
+		).toBe(false);
+	});
+
+	test("waits for the strength check to load", () => {
+		const checks = readMasterPasswordChecks({
+			password: passphrase,
+			confirmation: passphrase,
+			strength: null,
+		});
+
+		expect(
+			checks.find((check) => check.label === "Strong or better")?.isMet,
+		).toBe(false);
+	});
+
+	test("refuses reusing the current password when changing it", () => {
+		const checks = readMasterPasswordChecks({
+			password: passphrase,
+			confirmation: passphrase,
+			strength: checkStrength(passphrase),
+			currentPassword: passphrase,
+		});
+
+		expect(
+			checks.find((check) => check.label === "Not your current one")
+				?.isMet,
+		).toBe(false);
+	});
+});
+
+describe("email addresses", () => {
+	test("need a name, an at sign and a domain", () => {
+		expect(isEmailAddress("me@example.com")).toBe(true);
+		expect(isEmailAddress(" me@example.com ")).toBe(true);
+		expect(isEmailAddress("me@example")).toBe(false);
+		expect(isEmailAddress("me example.com")).toBe(false);
 	});
 });

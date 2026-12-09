@@ -17,18 +17,28 @@ const RestoreBackupForm: React.FC<{
 
 	const [password, setPassword] = useState("");
 
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		openBackup.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		if (!password) {
+			return;
+		}
+
 		openBackup.mutate(
 			{ fileText: file.text, password },
-			{ onSettled: () => setPassword(""), onSuccess: onOpened },
+			{ onSuccess: onOpened },
 		);
 	};
 
 	return (
 		<form className="space-y-5" onSubmit={handleSubmit}>
-			<FormError message={openBackup.error?.message} />
-
 			<p className="truncate rounded-lg bg-muted px-3 py-2 font-mono text-[13px] text-muted-foreground ring-1 ring-border">
 				{file.name}
 			</p>
@@ -41,10 +51,12 @@ const RestoreBackupForm: React.FC<{
 				autoFocus
 				disabled={openBackup.isPending}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={openBackup.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"

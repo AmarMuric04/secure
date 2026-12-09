@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { FormError } from "@/components/shared/FormError";
 import { Button, Modal } from "@/components/ui";
 
 import { CategoryFields } from "../CategoryFields";
@@ -10,6 +11,8 @@ const CategoryFormModal: React.FC<{
 	submitLabel: string;
 	initialValues: { name: string; icon: string; color: string };
 	isSubmitting: boolean;
+	errorMessage: string | undefined;
+	onEdit: () => void;
 	onSubmit: (values: { name: string; icon: string; color: string }) => void;
 	onClose: () => void;
 }> = ({
@@ -17,6 +20,8 @@ const CategoryFormModal: React.FC<{
 	submitLabel,
 	initialValues,
 	isSubmitting,
+	errorMessage,
+	onEdit,
 	onSubmit,
 	onClose,
 }) => {
@@ -24,9 +29,31 @@ const CategoryFormModal: React.FC<{
 	const [icon, setIcon] = useState(initialValues.icon);
 	const [color, setColor] = useState(initialValues.color);
 
+	const isReady = name.trim().length > 0;
+
+	const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		setName(event.target.value);
+		onEdit();
+	};
+
+	const handleIconChange = (value: string) => {
+		setIcon(value);
+		onEdit();
+	};
+
+	const handleColorChange = (value: string) => {
+		setColor(value);
+		onEdit();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
-		onSubmit({ name, icon, color });
+
+		if (!isReady) {
+			return;
+		}
+
+		onSubmit({ name: name.trim(), icon, color });
 	};
 
 	return (
@@ -39,7 +66,7 @@ const CategoryFormModal: React.FC<{
 						placeholder="Category name"
 						autoFocus
 						value={name}
-						onChange={(event) => setName(event.target.value)}
+						onChange={handleNameChange}
 						className="h-10 min-w-0 flex-1 border-b border-input bg-transparent text-lg font-medium tracking-tight outline-none placeholder:text-subtle focus:border-foreground"
 					/>
 				</div>
@@ -47,15 +74,21 @@ const CategoryFormModal: React.FC<{
 				<CategoryFields
 					icon={icon}
 					color={color}
-					onIconChange={setIcon}
-					onColorChange={setColor}
+					onIconChange={handleIconChange}
+					onColorChange={handleColorChange}
 				/>
+
+				<FormError message={errorMessage} />
 
 				<div className="flex justify-end gap-2">
 					<Button type="button" variant="ghost" onClick={onClose}>
 						Cancel
 					</Button>
-					<Button type="submit" isLoading={isSubmitting}>
+					<Button
+						type="submit"
+						disabled={!isReady}
+						isLoading={isSubmitting}
+					>
 						{submitLabel}
 					</Button>
 				</div>

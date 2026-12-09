@@ -18,6 +18,11 @@ const VerifyEmailStep: React.FC<{
 
 	const [code, setCode] = useState("");
 
+	const handleCodeChange = (value: string) => {
+		setCode(value);
+		confirmRegistration.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 		confirmRegistration.mutate(
@@ -38,21 +43,20 @@ const VerifyEmailStep: React.FC<{
 				</>
 			}
 		>
-			<FormError message={confirmRegistration.error?.message} />
-
 			<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 				<p className="sr-only">Enter verification code</p>
 				<CodeInput
 					value={code}
 					isDisabled={confirmRegistration.isPending}
-					onChange={setCode}
+					onChange={handleCodeChange}
 				/>
 
+				<FormError message={confirmRegistration.error?.message} />
 				<Button
 					type="submit"
 					variant="ink"
 					size="lg"
-					className="mt-2 h-11 w-full"
+					className="h-11 w-full"
 					disabled={code.length !== 6}
 					isLoading={confirmRegistration.isPending}
 				>

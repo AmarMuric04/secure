@@ -84,6 +84,39 @@ const readMasterPasswordError = ({
 	return null;
 };
 
+const readMasterPasswordChecks = ({
+	password,
+	confirmation,
+	strength,
+	currentPassword,
+}: {
+	password: string;
+	confirmation: string;
+	strength: { score: number } | null;
+	currentPassword?: string;
+}) => [
+	{
+		label: `${MIN_MASTER_PASSWORD_LENGTH}+ characters`,
+		isMet: password.length >= MIN_MASTER_PASSWORD_LENGTH,
+	},
+	{
+		label: "Strong or better",
+		isMet: !!strength && strength.score >= STRONG_SCORE,
+	},
+	...(currentPassword === undefined
+		? []
+		: [
+				{
+					label: "Not your current one",
+					isMet: !!password && password !== currentPassword,
+				},
+			]),
+	{
+		label: "Both match",
+		isMet: !!confirmation && password === confirmation,
+	},
+];
+
 const assertStrongMasterPassword = async (password: string) => {
 	const checkStrength = await loadPasswordStrength();
 	const error = readMasterPasswordError({
@@ -111,6 +144,7 @@ export {
 	assertStrongMasterPassword,
 	loadPasswordStrength,
 	MIN_MASTER_PASSWORD_LENGTH,
+	readMasterPasswordChecks,
 	readMasterPasswordError,
 	STRENGTH_LABELS,
 };

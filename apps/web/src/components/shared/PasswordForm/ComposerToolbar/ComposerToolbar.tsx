@@ -7,9 +7,10 @@ const SHORTCUT_LABEL = navigator.userAgent.includes("Mac") ? "⌘S" : "Ctrl S";
 const ComposerToolbar: React.FC<{
 	leading: React.ReactNode;
 	submitLabel: string;
+	isReady: boolean;
 	isSaving: boolean;
 	onCancel: () => void;
-}> = ({ leading, submitLabel, isSaving, onCancel }) => {
+}> = ({ leading, submitLabel, isReady, isSaving, onCancel }) => {
 	const submitRef = useRef<HTMLButtonElement>(null);
 
 	useEffect(() => {
@@ -37,6 +38,7 @@ const ComposerToolbar: React.FC<{
 				<Button
 					ref={submitRef}
 					type="submit"
+					disabled={!isReady}
 					isLoading={isSaving}
 					className="pr-2.5"
 				>

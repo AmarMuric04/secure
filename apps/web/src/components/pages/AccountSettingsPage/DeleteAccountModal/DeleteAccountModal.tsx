@@ -19,10 +19,28 @@ const DeleteAccountForm: React.FC<{ onCancel: () => void }> = ({
 
 	const isConfirmed = confirmation === CONFIRMATION_WORD && password !== "";
 
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		deleteAccount.reset();
+	};
+
+	const handleConfirmationChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setConfirmation(event.target.value);
+		deleteAccount.reset();
+	};
+
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		if (!isConfirmed) {
+			return;
+		}
+
 		deleteAccount.mutate(password, {
-			onSettled: () => setPassword(""),
 			onSuccess: () => navigate({ to: "/" }),
 		});
 	};
@@ -35,8 +53,6 @@ const DeleteAccountForm: React.FC<{ onCancel: () => void }> = ({
 				is no backup and no undo.
 			</p>
 
-			<FormError message={deleteAccount.error?.message} />
-
 			<PasswordInput
 				label="Master password"
 				autoComplete="current-password"
@@ -44,7 +60,7 @@ const DeleteAccountForm: React.FC<{ onCancel: () => void }> = ({
 				required
 				disabled={deleteAccount.isPending}
 				value={password}
-				onChange={(event) => setPassword(event.target.value)}
+				onChange={handlePasswordChange}
 			/>
 
 			<div className="space-y-1.5">
@@ -65,11 +81,13 @@ const DeleteAccountForm: React.FC<{ onCancel: () => void }> = ({
 					className="font-mono"
 					disabled={deleteAccount.isPending}
 					value={confirmation}
-					onChange={(event) => setConfirmation(event.target.value)}
+					onChange={handleConfirmationChange}
 				/>
 			</div>
 
-			<div className="flex justify-end gap-2 pt-1">
+			<FormError message={deleteAccount.error?.message} />
+
+			<div className="flex justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"

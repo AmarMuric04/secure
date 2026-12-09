@@ -39,6 +39,7 @@ const PasswordForm: React.FC<{
 	submitLabel: string;
 	isSaving: boolean;
 	error: string | undefined;
+	onEdit: () => void;
 	onSubmit: (submission: {
 		fields: ReturnType<typeof toPasswordEntryFields>;
 		loadedFields: ReturnType<typeof toPasswordEntryFields>;
@@ -51,6 +52,7 @@ const PasswordForm: React.FC<{
 	submitLabel,
 	isSaving,
 	error,
+	onEdit,
 	onSubmit,
 	onCancel,
 }) => {
@@ -58,12 +60,14 @@ const PasswordForm: React.FC<{
 
 	const [loadedValues] = useState(() => toPasswordFormValues(entry));
 	const [values, setValues] = useState(loadedValues);
-	const [validationError, setValidationError] = useState<string | null>(null);
 	const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 	const [isGeneratorOpen, setIsGeneratorOpen] = useState(!entry);
 
+	const missingRequirement = readPasswordFormError(values);
+
 	const handleValuesChange = (changes: Partial<typeof values>) => {
 		setValues((previous) => ({ ...previous, ...changes }));
+		onEdit();
 	};
 
 	const handleGenerate = (password: string) => {
@@ -74,10 +78,7 @@ const PasswordForm: React.FC<{
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		const formError = readPasswordFormError(values);
-		setValidationError(formError);
-
-		if (formError) {
+		if (missingRequirement) {
 			return;
 		}
 
@@ -100,6 +101,7 @@ const PasswordForm: React.FC<{
 			<ComposerToolbar
 				leading={leading}
 				submitLabel={submitLabel}
+				isReady={!missingRequirement}
 				isSaving={isSaving}
 				onCancel={onCancel}
 			/>
@@ -134,7 +136,7 @@ const PasswordForm: React.FC<{
 					</motion.div>
 
 					<motion.div variants={RISE} className="mt-4">
-						<FormError message={validationError ?? error} />
+						<FormError message={error} hint={missingRequirement} />
 					</motion.div>
 
 					<motion.div variants={RISE} className="mt-4">

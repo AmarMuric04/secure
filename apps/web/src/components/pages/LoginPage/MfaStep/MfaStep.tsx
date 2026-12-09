@@ -82,26 +82,30 @@ const MfaStep: React.FC<{ mfaToken?: string }> = ({ mfaToken }) => {
 					: DESCRIPTIONS[method]
 			}
 		>
-			<FormError message={verifyMfa.error?.message} />
-
 			{mfaOptions.isPending && (
 				<PendingState label="Loading sign-in options">
-					<Skeleton className="mt-2 h-11 w-full rounded-lg" />
+					<div className="flex flex-col gap-4">
+						<div className="h-10" />
+						<Skeleton className="h-11 w-full rounded-lg" />
+					</div>
 				</PendingState>
 			)}
 
 			{!mfaOptions.isPending && method === "passkey" && (
-				<Button
-					variant="ink"
-					size="lg"
-					className="mt-2 h-11 w-full animate-reveal"
-					disabled={!passkeyOptions}
-					isLoading={verifyMfa.isPending}
-					onClick={handlePasskey}
-				>
-					<KeyRound />
-					Use your passkey
-				</Button>
+				<div className="flex animate-reveal flex-col gap-4">
+					<FormError message={verifyMfa.error?.message} />
+					<Button
+						variant="ink"
+						size="lg"
+						className="h-11 w-full"
+						disabled={!passkeyOptions}
+						isLoading={verifyMfa.isPending}
+						onClick={handlePasskey}
+					>
+						<KeyRound />
+						Use your passkey
+					</Button>
+				</div>
 			)}
 
 			{!mfaOptions.isPending && method !== "passkey" && (
@@ -110,6 +114,8 @@ const MfaStep: React.FC<{ mfaToken?: string }> = ({ mfaToken }) => {
 						key={method}
 						method={method}
 						isPending={verifyMfa.isPending}
+						errorMessage={verifyMfa.error?.message}
+						onCodeChange={verifyMfa.reset}
 						onSubmit={handleCode}
 					/>
 				</div>

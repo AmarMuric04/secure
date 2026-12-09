@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import {
+	areChecksMet,
+	isEmailAddress,
 	MIN_MASTER_PASSWORD_LENGTH,
-	readMasterPasswordError,
+	readMasterPasswordChecks,
 	secure,
 } from "business-logic-secure";
 import { AnimatePresence } from "motion/react";
@@ -10,6 +12,7 @@ import { useState } from "react";
 import { AuthDivider } from "@/components/shared/AuthDivider";
 import { AuthStep } from "@/components/shared/AuthStep";
 import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
+import { FieldChecklist } from "@/components/shared/FieldChecklist";
 import { FormError } from "@/components/shared/FormError";
 import { GoogleButton } from "@/components/shared/GoogleButton";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
@@ -24,29 +27,42 @@ const RegisterPage: React.FC = () => {
 	const [password, setPassword] = useState("");
 	const [confirmation, setConfirmation] = useState("");
 	const [hasAgreed, setHasAgreed] = useState(false);
-	const [validationError, setValidationError] = useState<string | null>(null);
 
 	const { strength } = secure.vault.usePasswordStrength(password);
+
+	const checks = readMasterPasswordChecks({
+		password,
+		confirmation,
+		strength,
+	});
+	const isReady = isEmailAddress(email) && areChecksMet(checks) && hasAgreed;
+
+	const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		setEmail(event.target.value);
+		register.reset();
+	};
+
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		register.reset();
+	};
+
+	const handleConfirmationChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setConfirmation(event.target.value);
+		register.reset();
+	};
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		const strengthError =
-			strength && readMasterPasswordError({ password, strength });
-
-		if (strengthError) {
-			setValidationError(strengthError);
-
+		if (!isReady) {
 			return;
 		}
 
-		if (password !== confirmation) {
-			setValidationError("Master passwords do not match");
-
-			return;
-		}
-
-		setValidationError(null);
 		register.mutate(
 			{ email, password },
 			{
@@ -77,10 +93,6 @@ const RegisterPage: React.FC = () => {
 
 					<AuthDivider label="or sign up with email" />
 
-					<FormError
-						message={validationError ?? register.error?.message}
-					/>
-
 					<form
 						className="flex flex-col gap-4"
 						onSubmit={handleSubmit}
@@ -92,7 +104,7 @@ const RegisterPage: React.FC = () => {
 							placeholder="you@example.com"
 							required
 							value={email}
-							onChange={(event) => setEmail(event.target.value)}
+							onChange={handleEmailChange}
 						/>
 						<PasswordInput
 							label="Master password"
@@ -101,9 +113,7 @@ const RegisterPage: React.FC = () => {
 							required
 							minLength={MIN_MASTER_PASSWORD_LENGTH}
 							value={password}
-							onChange={(event) =>
-								setPassword(event.target.value)
-							}
+							onChange={handlePasswordChange}
 						/>
 						<PasswordStrengthMeter
 							password={password}
@@ -116,10 +126,9 @@ const RegisterPage: React.FC = () => {
 							required
 							minLength={MIN_MASTER_PASSWORD_LENGTH}
 							value={confirmation}
-							onChange={(event) =>
-								setConfirmation(event.target.value)
-							}
+							onChange={handleConfirmationChange}
 						/>
+						<FieldChecklist checks={checks} />
 						<label className="mt-1 flex cursor-pointer items-start gap-3 border-t border-foreground/15 pt-5 text-sm">
 							<Checkbox
 								checked={hasAgreed}
@@ -134,12 +143,13 @@ const RegisterPage: React.FC = () => {
 								reset it if I forget it.
 							</span>
 						</label>
+						<FormError message={register.error?.message} />
 						<Button
 							type="submit"
 							variant="ink"
 							size="lg"
-							className="mt-2 h-11 w-full"
-							disabled={!hasAgreed}
+							className="h-11 w-full"
+							disabled={!isReady}
 							isLoading={register.isPending}
 						>
 							Check & create account

@@ -17,37 +17,16 @@ const CreateCategoryModal: React.FC<{ onClose: () => void }> = ({
 		icon: string;
 		color: string;
 	}) => {
-		const name = values.name.trim();
-
-		if (!name) {
-			addToast({
-				type: "error",
-				title: "Name required",
-				message: "Please enter a category name",
-			});
-
-			return;
-		}
-
-		createCategory.mutate(
-			{ ...values, name },
-			{
-				onSuccess: () => {
-					onClose();
-					addToast({
-						type: "success",
-						title: "Category created",
-						message: `${name} is ready to use`,
-					});
-				},
-				onError: (error) =>
-					addToast({
-						type: "error",
-						title: "Failed to create category",
-						message: error.message,
-					}),
+		createCategory.mutate(values, {
+			onSuccess: () => {
+				onClose();
+				addToast({
+					type: "success",
+					title: "Category created",
+					message: `${values.name} is ready to use`,
+				});
 			},
-		);
+		});
 	};
 
 	return (
@@ -56,6 +35,8 @@ const CreateCategoryModal: React.FC<{ onClose: () => void }> = ({
 			submitLabel="Create"
 			initialValues={NEW_CATEGORY_VALUES}
 			isSubmitting={createCategory.isPending}
+			errorMessage={createCategory.error?.message}
+			onEdit={createCategory.reset}
 			onSubmit={handleSubmit}
 			onClose={onClose}
 		/>

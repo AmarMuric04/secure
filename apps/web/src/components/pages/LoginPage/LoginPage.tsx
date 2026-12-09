@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { secure } from "business-logic-secure";
+import { isEmailAddress, secure } from "business-logic-secure";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 
@@ -30,9 +30,27 @@ const LoginPage: React.FC = () => {
 	const [mfaToken, setMfaToken] = useState<string | null>(null);
 
 	const oauthError = error ? (OAUTH_ERRORS[error] ?? null) : null;
+	const isReady = isEmailAddress(email) && password.length > 0;
+
+	const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		setEmail(event.target.value);
+		login.reset();
+	};
+
+	const handlePasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setPassword(event.target.value);
+		login.reset();
+	};
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+
+		if (!isReady) {
+			return;
+		}
+
 		login.mutate(
 			{ email, password },
 			{
@@ -67,8 +85,6 @@ const LoginPage: React.FC = () => {
 
 					<AuthDivider label="or continue with email" />
 
-					<FormError message={login.error?.message ?? oauthError} />
-
 					<form
 						className="flex flex-col gap-4"
 						onSubmit={handleSubmit}
@@ -80,7 +96,7 @@ const LoginPage: React.FC = () => {
 							placeholder="you@example.com"
 							required
 							value={email}
-							onChange={(event) => setEmail(event.target.value)}
+							onChange={handleEmailChange}
 						/>
 						<PasswordInput
 							label="Master password"
@@ -88,15 +104,17 @@ const LoginPage: React.FC = () => {
 							placeholder="Your master password"
 							required
 							value={password}
-							onChange={(event) =>
-								setPassword(event.target.value)
-							}
+							onChange={handlePasswordChange}
+						/>
+						<FormError
+							message={login.error?.message ?? oauthError}
 						/>
 						<Button
 							type="submit"
 							variant="ink"
 							size="lg"
-							className="mt-2 h-11 w-full"
+							className="h-11 w-full"
+							disabled={!isReady}
 							isLoading={login.isPending}
 						>
 							Sign in

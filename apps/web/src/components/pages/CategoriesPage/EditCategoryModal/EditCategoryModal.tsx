@@ -16,35 +16,17 @@ const EditCategoryModal: React.FC<{
 		icon: string;
 		color: string;
 	}) => {
-		const name = values.name.trim();
-
-		if (!name) {
-			addToast({
-				type: "error",
-				title: "Name required",
-				message: "Please enter a category name",
-			});
-
-			return;
-		}
-
 		updateCategory.mutate(
-			{ ...category, ...values, name },
+			{ ...category, ...values },
 			{
 				onSuccess: () => {
 					onClose();
 					addToast({
 						type: "success",
 						title: "Category updated",
-						message: `${name} was updated`,
+						message: `${values.name} was updated`,
 					});
 				},
-				onError: (error) =>
-					addToast({
-						type: "error",
-						title: "Failed to update",
-						message: error.message,
-					}),
 			},
 		);
 	};
@@ -55,6 +37,8 @@ const EditCategoryModal: React.FC<{
 			submitLabel="Save changes"
 			initialValues={category}
 			isSubmitting={updateCategory.isPending}
+			errorMessage={updateCategory.error?.message}
+			onEdit={updateCategory.reset}
 			onSubmit={handleSubmit}
 			onClose={onClose}
 		/>

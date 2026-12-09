@@ -1,16 +1,17 @@
 import {
+	areChecksMet,
 	MIN_MASTER_PASSWORD_LENGTH,
-	readMasterPasswordChangeError,
-	readMasterPasswordError,
+	readMasterPasswordChecks,
 	secure,
 } from "business-logic-secure";
-import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
-import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
+import { FieldChecklist } from "@/components/shared/FieldChecklist";
 import { FormError } from "@/components/shared/FormError";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { Button, Modal, PasswordInput, useToast } from "@/components/ui";
+
+import { ChangeMasterPasswordNotes } from "./ChangeMasterPasswordNotes";
 
 const ChangeMasterPasswordForm: React.FC<{
 	isSignInPassword: boolean;
@@ -22,41 +23,48 @@ const ChangeMasterPasswordForm: React.FC<{
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [nextPassword, setNextPassword] = useState("");
 	const [confirmation, setConfirmation] = useState("");
-	const [validationError, setValidationError] = useState<string | null>(null);
 
 	const { strength } = secure.vault.usePasswordStrength(nextPassword);
 
-	const errorMessage = validationError ?? changeMasterPassword.error?.message;
-	const stopsWorkingFor = isSignInPassword
-		? "for unlocking your vault and for signing in"
-		: "for unlocking your vault";
+	const checks = readMasterPasswordChecks({
+		password: nextPassword,
+		confirmation,
+		strength,
+		currentPassword,
+	});
+	const isReady = !!currentPassword && areChecksMet(checks);
+
+	const handleCurrentPasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setCurrentPassword(event.target.value);
+		changeMasterPassword.reset();
+	};
+
+	const handleNextPasswordChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setNextPassword(event.target.value);
+		changeMasterPassword.reset();
+	};
+
+	const handleConfirmationChange = (
+		event: React.ChangeEvent<HTMLInputElement>,
+	) => {
+		setConfirmation(event.target.value);
+		changeMasterPassword.reset();
+	};
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
 
-		const error =
-			readMasterPasswordChangeError({
-				currentPassword,
-				nextPassword,
-				confirmation,
-			}) ??
-			(strength &&
-				readMasterPasswordError({ password: nextPassword, strength }));
-
-		setValidationError(error);
-
-		if (error) {
+		if (!isReady) {
 			return;
 		}
 
 		changeMasterPassword.mutate(
 			{ currentPassword, nextPassword },
 			{
-				onSettled: () => {
-					setCurrentPassword("");
-					setNextPassword("");
-					setConfirmation("");
-				},
 				onSuccess: ({ revokedSessions }) => {
 					addToast({
 						type: "success",
@@ -73,63 +81,59 @@ const ChangeMasterPasswordForm: React.FC<{
 	};
 
 	return (
-		<form className="space-y-5" onSubmit={handleSubmit}>
-			<div className="flex gap-3 rounded-lg bg-warning-soft px-3.5 py-3 text-[13px] leading-relaxed text-warning">
-				<TriangleAlert className="mt-0.5 size-4 shrink-0" />
-				<p>
-					The old password stops working immediately {stopsWorkingFor}
-					, and your other devices are signed out. Backups you
-					exported earlier still open with the password they were made
-					with. Nobody can recover the new one if you forget it, not
-					even us.
-				</p>
-			</div>
+		<div className="grid gap-6 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+			<ChangeMasterPasswordNotes isSignInPassword={isSignInPassword} />
 
-			<FormError message={errorMessage} />
-
-			<PasswordInput
-				label="Current master password"
-				autoComplete="current-password"
-				disabled={changeMasterPassword.isPending}
-				value={currentPassword}
-				onChange={(event) => setCurrentPassword(event.target.value)}
-			/>
-			<PasswordInput
-				label="New master password"
-				autoComplete="new-password"
-				placeholder={`At least ${MIN_MASTER_PASSWORD_LENGTH} characters`}
-				disabled={changeMasterPassword.isPending}
-				value={nextPassword}
-				onChange={(event) => setNextPassword(event.target.value)}
-			/>
-			<PasswordStrengthMeter password={nextPassword} isAlwaysVisible />
-			<PasswordInput
-				label="Confirm new master password"
-				autoComplete="new-password"
-				disabled={changeMasterPassword.isPending}
-				value={confirmation}
-				onChange={(event) => setConfirmation(event.target.value)}
-			/>
-
-			<BreachCheckNote />
-
-			<div className="flex justify-end gap-2 pt-1">
-				<Button
-					type="button"
-					variant="ghost"
+			<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+				<PasswordInput
+					label="Current master password"
+					autoComplete="current-password"
 					disabled={changeMasterPassword.isPending}
-					onClick={onDone}
-				>
-					Cancel
-				</Button>
-				<Button
-					type="submit"
-					isLoading={changeMasterPassword.isPending}
-				>
-					Check & change password
-				</Button>
-			</div>
-		</form>
+					value={currentPassword}
+					onChange={handleCurrentPasswordChange}
+				/>
+				<PasswordInput
+					label="New master password"
+					autoComplete="new-password"
+					placeholder={`At least ${MIN_MASTER_PASSWORD_LENGTH} characters`}
+					disabled={changeMasterPassword.isPending}
+					value={nextPassword}
+					onChange={handleNextPasswordChange}
+				/>
+				<PasswordStrengthMeter
+					password={nextPassword}
+					isAlwaysVisible
+				/>
+				<PasswordInput
+					label="Confirm new master password"
+					autoComplete="new-password"
+					disabled={changeMasterPassword.isPending}
+					value={confirmation}
+					onChange={handleConfirmationChange}
+				/>
+				<FieldChecklist checks={checks} />
+
+				<FormError message={changeMasterPassword.error?.message} />
+
+				<div className="flex justify-end gap-2">
+					<Button
+						type="button"
+						variant="ghost"
+						disabled={changeMasterPassword.isPending}
+						onClick={onDone}
+					>
+						Cancel
+					</Button>
+					<Button
+						type="submit"
+						disabled={!isReady}
+						isLoading={changeMasterPassword.isPending}
+					>
+						Check & change password
+					</Button>
+				</div>
+			</form>
+		</div>
 	);
 };
 
@@ -141,8 +145,9 @@ const ChangeMasterPasswordModal: React.FC<{
 	return (
 		<Modal
 			isOpen={isOpen}
+			size="2xl"
 			title="Change master password"
-			description="Your vault gets a brand-new key, and every entry is re-encrypted with it in the background. Your entries stay encrypted the whole time."
+			description="Your entries stay encrypted the whole time."
 			onClose={onClose}
 		>
 			<ChangeMasterPasswordForm
