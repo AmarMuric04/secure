@@ -8,6 +8,7 @@ import { PAGE_SCROLL_ID } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "../AppSidebar";
+import { OfflineBanner } from "../OfflineBanner";
 
 const VaultShell: React.FC<{
 	lockAtRef: React.RefObject<number>;
@@ -35,6 +36,8 @@ const VaultShell: React.FC<{
 						Sealed
 					</span>
 				</header>
+
+				<OfflineBanner />
 
 				<motion.div
 					key={contentKey}
