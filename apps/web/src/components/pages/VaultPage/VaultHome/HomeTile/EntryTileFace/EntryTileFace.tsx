@@ -1,0 +1,73 @@
+import type { useDraggable } from "@dnd-kit/core";
+import type { decryptVault } from "business-logic-secure";
+
+import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
+import { cn } from "@/lib/utils";
+
+import { EntryContextMenu } from "../../EntryContextMenu";
+
+const EntryTileFace: React.FC<{
+	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
+	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
+	isArmed: boolean;
+	isDragging: boolean;
+	dragRef: (node: HTMLElement | null) => void;
+	attributes: ReturnType<typeof useDraggable>["attributes"];
+	listeners: ReturnType<typeof useDraggable>["listeners"];
+	onOpen: (id: string) => void;
+	onMove: (move: { id: string; categoryId: string | null }) => void;
+	onTrash: (
+		entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number],
+	) => void;
+}> = ({
+	entry,
+	categories,
+	isArmed,
+	isDragging,
+	dragRef,
+	attributes,
+	listeners,
+	onOpen,
+	onMove,
+	onTrash,
+}) => {
+	return (
+		<EntryContextMenu
+			entry={entry}
+			categories={categories}
+			onOpen={onOpen}
+			onMove={onMove}
+			onTrash={onTrash}
+		>
+			<div className="relative flex flex-col items-center gap-1.5">
+				<button
+					ref={dragRef}
+					type="button"
+					{...attributes}
+					{...listeners}
+					aria-label={entry.title}
+					onClick={() => onOpen(entry.id)}
+					className={cn(
+						"rounded-[17px] transition-[transform,opacity] duration-200 ease-out-quint outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-opacity",
+						isDragging && "opacity-30",
+						isArmed && "scale-115",
+					)}
+				>
+					<VaultEntryAvatar
+						entry={entry}
+						size="lg"
+						className={cn(
+							"shadow-[0_1px_2px_rgb(0_0_0/0.08)]",
+							isArmed && "ring-2 ring-primary",
+						)}
+					/>
+				</button>
+				<span className="w-full truncate px-0.5 text-center text-xs text-foreground/85">
+					{entry.title}
+				</span>
+			</div>
+		</EntryContextMenu>
+	);
+};
+
+export { EntryTileFace };

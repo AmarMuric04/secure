@@ -1,12 +1,11 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { decryptVault } from "business-logic-secure";
 
-import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
-import { cn } from "@/lib/utils";
+import { memo, useCallback } from "react";
 
-import { FolderContextMenu } from "../FolderContextMenu";
+import { FolderTileFace } from "./FolderTileFace";
 
-const PREVIEW_SIZE = 9;
+const MemoFolderTileFace = memo(FolderTileFace);
 
 const FolderTile: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
@@ -36,54 +35,39 @@ const FolderTile: React.FC<{
 	onDelete,
 }) => {
 	const dragId = `folder:${category.id}`;
-	const draggable = useDraggable({ id: dragId, disabled: isDragDisabled });
-	const droppable = useDroppable({ id: dragId, disabled: isDragDisabled });
+	const {
+		setNodeRef: setDragNode,
+		attributes,
+		listeners,
+		isDragging,
+	} = useDraggable({ id: dragId, disabled: isDragDisabled });
+	const { setNodeRef: setDropNode } = useDroppable({
+		id: dragId,
+		disabled: isDragDisabled,
+	});
 
-	const handleRef = (node: HTMLElement | null) => {
-		draggable.setNodeRef(node);
-		droppable.setNodeRef(node);
-	};
+	const handleRef = useCallback(
+		(node: HTMLElement | null) => {
+			setDragNode(node);
+			setDropNode(node);
+		},
+		[setDragNode, setDropNode],
+	);
 
 	return (
-		<FolderContextMenu
+		<MemoFolderTileFace
 			category={category}
 			entries={entries}
+			isDimmed={isDimmed}
+			isTargeted={isTargeted}
+			isDragging={isDragging}
+			dragRef={handleRef}
+			attributes={attributes}
+			listeners={listeners}
 			onOpen={onOpen}
 			onRename={onRename}
 			onDelete={onDelete}
-		>
-			<div
-				className={cn(
-					"relative flex flex-col items-center gap-1.5 transition-opacity duration-200",
-					isDimmed && !isTargeted && "opacity-45",
-				)}
-			>
-				<button
-					ref={handleRef}
-					type="button"
-					{...draggable.attributes}
-					{...draggable.listeners}
-					aria-label={`${category.name} folder, ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}
-					onClick={() => onOpen(category.id)}
-					className={cn(
-						"grid size-15 grid-cols-3 content-start gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
-						draggable.isDragging && "opacity-30",
-						isTargeted && "scale-115 bg-accent ring-2 ring-primary",
-					)}
-				>
-					{entries.slice(0, PREVIEW_SIZE).map((entry) => (
-						<VaultEntryAvatar
-							key={entry.id}
-							entry={entry}
-							size="xs"
-						/>
-					))}
-				</button>
-				<span className="w-full truncate px-0.5 text-center text-xs text-foreground/85">
-					{category.name}
-				</span>
-			</div>
-		</FolderContextMenu>
+		/>
 	);
 };
 

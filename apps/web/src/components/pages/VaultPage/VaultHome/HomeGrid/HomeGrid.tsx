@@ -1,9 +1,13 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { buildHomeGrid, decryptVault } from "business-logic-secure";
+import { memo } from "react";
 
 import { FolderTile } from "../FolderTile";
 import { HomeTile } from "../HomeTile";
 import { TileSlot } from "../TileSlot";
+
+const MemoFolderTile = memo(FolderTile);
+const MemoHomeTile = memo(HomeTile);
 
 const GRID_CLASS_NAME =
 	"grid animate-reveal grid-cols-4 gap-x-3 gap-y-6 px-4 pb-10 sm:grid-cols-6 sm:px-6 lg:grid-cols-8";
@@ -61,7 +65,7 @@ const HomeGrid: React.FC<{
 		return (
 			<div className={GRID_CLASS_NAME}>
 				{flatEntries.map((entry) => (
-					<HomeTile
+					<MemoHomeTile
 						key={entry.id}
 						entry={entry}
 						categories={categories}
@@ -81,7 +85,7 @@ const HomeGrid: React.FC<{
 			{grid.tiles.map((tile) => (
 				<TileSlot key={tile.id}>
 					{tile.kind === "folder" ? (
-						<FolderTile
+						<MemoFolderTile
 							category={tile.folder.category}
 							entries={tile.folder.entries}
 							isDragDisabled={isDragDisabled}
@@ -95,7 +99,7 @@ const HomeGrid: React.FC<{
 							onDelete={onDeleteFolder}
 						/>
 					) : (
-						<HomeTile
+						<MemoHomeTile
 							entry={tile.entry}
 							categories={categories}
 							isArmed={armedId === `entry:${tile.id}`}

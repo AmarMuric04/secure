@@ -1,0 +1,1 @@
+export { EntryTileFace } from "./EntryTileFace";

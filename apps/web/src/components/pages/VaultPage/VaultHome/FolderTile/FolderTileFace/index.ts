@@ -1,0 +1,1 @@
+export { FolderTileFace } from "./FolderTileFace";
