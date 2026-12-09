@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { AuthDivider } from "@/components/shared/AuthDivider";
 import { AuthStep } from "@/components/shared/AuthStep";
+import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
 import { FormError } from "@/components/shared/FormError";
 import { GoogleButton } from "@/components/shared/GoogleButton";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
@@ -141,8 +142,9 @@ const RegisterPage: React.FC = () => {
 							disabled={!hasAgreed}
 							isLoading={register.isPending}
 						>
-							Create account
+							Check & create account
 						</Button>
+						<BreachCheckNote />
 					</form>
 
 					<p className="text-sm text-muted-foreground">

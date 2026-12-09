@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import { buildDemoVault } from "../src/service/demoVault";
 import {
@@ -8,6 +8,27 @@ import {
 } from "../src/service/passwordStrength";
 
 const checkStrength = await loadPasswordStrength();
+const KOLOSSEUM_SUFFIX = "29F5962E1C9338AE264DBFDD534C298B7B5";
+
+const fetchSpy = spyOn(globalThis, "fetch");
+const fakeFetch = Object.assign(
+	async (input: RequestInfo | URL) =>
+		new Response(
+			String(input).endsWith("/8A1BF")
+				? `${KOLOSSEUM_SUFFIX}:2777\r\n`
+				: "0000000000000000000000000000000000A:1\r\n",
+		),
+	{ preconnect: globalThis.fetch.preconnect },
+);
+
+beforeEach(() => {
+	fetchSpy.mockClear();
+	fetchSpy.mockImplementation(fakeFetch);
+});
+
+afterAll(() => {
+	fetchSpy.mockRestore();
+});
 
 describe("password strength", () => {
 	test("rates random-word passphrases above common passwords", () => {
@@ -52,7 +73,20 @@ describe("new master passwords", () => {
 		).rejects.toThrow("Choose a Strong or Very strong master password.");
 	});
 
-	test("accept a Strong passphrase", async () => {
+	test("refuse a leaked password the estimator rates Very strong", async () => {
+		expect(checkStrength("Kolosseum123").label).toBe("Very strong");
+		await expect(
+			assertStrongMasterPassword("Kolosseum123"),
+		).rejects.toThrow("This password has appeared in 2,777 data breaches.");
+	});
+
+	test("send only the first five characters of the hash", async () => {
+		await assertStrongMasterPassword("Kolosseum123").catch(() => null);
+
+		expect(String(fetchSpy.mock.calls[0]?.[0])).toEndWith("/range/8A1BF");
+	});
+
+	test("accept a Strong passphrase that never leaked", async () => {
 		await expect(
 			assertStrongMasterPassword("glacier-velvet-oxford-mantis"),
 		).resolves.toBeUndefined();

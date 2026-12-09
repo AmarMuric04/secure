@@ -12,7 +12,7 @@ const MasterPasswordField: React.FC<{
 	isInvalid: boolean;
 	isDisabled: boolean;
 	autoFocus?: boolean;
-	submit?: { isBusy: boolean; isDone: boolean };
+	submit?: { label: string; isBusy: boolean; isDone: boolean };
 	onChange: (value: string) => void;
 	onCapsLockChange: (isOn: boolean) => void;
 }> = ({
@@ -92,7 +92,7 @@ const MasterPasswordField: React.FC<{
 			{submit && (
 				<button
 					type="submit"
-					aria-label="Unlock"
+					aria-label={submit.label}
 					aria-busy={submit.isBusy}
 					disabled={isSubmitLocked}
 					className={cn(
