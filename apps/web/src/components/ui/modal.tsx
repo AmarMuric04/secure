@@ -48,7 +48,10 @@ export function Modal({
 	if (!isOpen) return null;
 
 	return createPortal(
-		<div className="fixed inset-0 z-50 flex items-center justify-center text-foreground">
+		<div
+			data-slot="modal"
+			className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center text-foreground"
+		>
 			<div
 				className="absolute inset-0 animate-in bg-foreground/25 duration-200 fade-in dark:bg-black/60"
 				onClick={onClose}
