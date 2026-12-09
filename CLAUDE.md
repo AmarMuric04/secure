@@ -119,10 +119,15 @@ component only calls `mutate`.
   `{ strength, isError, retry }`, where `strength` is
   `{ score, label, entropy, crackTime, feedback, isWeak }` (zxcvbn-ts, loaded
   on first use, so `null` until then or for an empty password). New master
-  passwords must be Strong (score 3+) and 12+ characters:
+  passwords must be 12+ characters, Strong (score 3+) and in no data breach:
   `useRegister`, `useCreateMasterPassword` and `useChangeMasterPassword`
-  reject anything weaker, and forms show the same message early with
-  `readMasterPasswordError({ password, strength })`.
+  reject anything else. Forms show the strength message early with
+  `readMasterPasswordError({ password, strength })`. The breach check runs
+  only on submit, against Have I Been Pwned with k-anonymity (only the first 5
+  hex characters of the SHA-1 leave the browser); the submit button says
+  "Check & …" and `BreachCheckNote` explains it. zxcvbn rates words missing
+  from its lists as random letters, so the breach check is what catches
+  leaked passwords like `Kolosseum123`.
 - Plain exports: `STRENGTH_LABELS`, `MIN_MASTER_PASSWORD_LENGTH`,
   `generatePassword(options)`, `generatePassphrase(options)`,
   `toFaviconUrls(url)`, `readErrorCause(error)`, and `type decryptVault` for

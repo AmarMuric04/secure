@@ -7,6 +7,7 @@ import {
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
+import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
 import { FormError } from "@/components/shared/FormError";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { Button, Modal, PasswordInput, useToast } from "@/components/ui";
@@ -110,6 +111,8 @@ const ChangeMasterPasswordForm: React.FC<{
 				onChange={(event) => setConfirmation(event.target.value)}
 			/>
 
+			<BreachCheckNote />
+
 			<div className="flex justify-end gap-2 pt-1">
 				<Button
 					type="button"
@@ -123,7 +126,7 @@ const ChangeMasterPasswordForm: React.FC<{
 					type="submit"
 					isLoading={changeMasterPassword.isPending}
 				>
-					Change master password
+					Check & change password
 				</Button>
 			</div>
 		</form>

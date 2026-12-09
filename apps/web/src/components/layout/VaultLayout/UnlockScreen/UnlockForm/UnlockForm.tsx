@@ -1,6 +1,7 @@
 import { readMasterPasswordError, secure } from "business-logic-secure";
 import { useEffect, useState } from "react";
 
+import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
 import { CombinationDial } from "@/components/shared/CombinationDial";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
@@ -151,6 +152,7 @@ const UnlockForm: React.FC<{
 								isSetup
 									? undefined
 									: {
+											label: "Unlock",
 											isBusy: mutation.isPending,
 											isDone: isUnlocked,
 										}
@@ -167,6 +169,7 @@ const UnlockForm: React.FC<{
 								isInvalid={!!errorMessage}
 								isDisabled={mutation.isPending || isUnlocked}
 								submit={{
+									label: "Check & create master password",
 									isBusy: mutation.isPending,
 									isDone: isUnlocked,
 								}}
@@ -195,10 +198,13 @@ const UnlockForm: React.FC<{
 					</p>
 
 					{isSetup && (
-						<p className="mt-2 text-xs text-subtle">
-							We never see your master password. If you forget it,
-							your stored passwords cannot be recovered.
-						</p>
+						<div className="mt-2 flex flex-col gap-2">
+							<BreachCheckNote />
+							<p className="text-xs text-subtle">
+								We never see your master password. If you forget
+								it, your stored passwords cannot be recovered.
+							</p>
+						</div>
 					)}
 				</div>
 			)}

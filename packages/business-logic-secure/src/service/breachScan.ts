@@ -2,6 +2,24 @@ import { hashSha1 } from "crypto-service";
 
 const PREFIX_LENGTH = 5;
 
+const splitPwnedHash = (hash: string) => ({
+	prefix: hash.slice(0, PREFIX_LENGTH),
+	suffix: hash.slice(PREFIX_LENGTH),
+});
+
+const countPasswordBreaches = async ({
+	password,
+	fetchRange,
+}: {
+	password: string;
+	fetchRange: (prefix: string) => Promise<Record<string, number>>;
+}) => {
+	const { prefix, suffix } = splitPwnedHash(await hashSha1(password));
+	const range = await fetchRange(prefix);
+
+	return range[suffix] ?? 0;
+};
+
 const scanForBreaches = async ({
 	passwords,
 	fetchRange,
@@ -59,4 +77,4 @@ const readBreachFlagChanges = <
 			: [{ ...entry, isCompromised }];
 	});
 
-export { readBreachFlagChanges, scanForBreaches };
+export { countPasswordBreaches, readBreachFlagChanges, scanForBreaches };

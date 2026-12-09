@@ -1,4 +1,7 @@
 import { translations } from "@zxcvbn-ts/language-en";
+import { getPwnedRange } from "secure-service";
+
+import { countPasswordBreaches } from "./breachScan";
 
 const GUESSES_PER_SECOND = 10_000;
 const CRACK_TIME_THRESHOLDS = [
@@ -90,6 +93,17 @@ const assertStrongMasterPassword = async (password: string) => {
 
 	if (error) {
 		throw new Error(error);
+	}
+
+	const breachCount = await countPasswordBreaches({
+		password,
+		fetchRange: getPwnedRange,
+	});
+
+	if (breachCount > 0) {
+		throw new Error(
+			`This password has appeared in ${breachCount.toLocaleString("en")} data breaches. Attackers try those first, so choose another.`,
+		);
 	}
 };
 
