@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	toChangePasswordLink,
 	toPasswordEntryFields,
 	toPasswordFormValues,
 	toUpdatedEntry,
@@ -64,5 +65,24 @@ describe("saving the edit form", () => {
 
 		expect(updated.tags).toEqual(["work", "mail"]);
 		expect(updated.categoryId).toBe("b".repeat(24));
+	});
+});
+
+describe("change password links", () => {
+	test("point at the site's well-known change-password address", () => {
+		expect(
+			toChangePasswordLink("https://github.com/login?return_to=x"),
+		).toEqual({
+			href: "https://github.com/.well-known/change-password",
+			hostname: "github.com",
+		});
+		expect(toChangePasswordLink("netflix.com")?.href).toBe(
+			"https://netflix.com/.well-known/change-password",
+		);
+	});
+
+	test("are missing without a usable website", () => {
+		expect(toChangePasswordLink("")).toBeNull();
+		expect(toChangePasswordLink("javascript:alert(1)")).toBeNull();
 	});
 });

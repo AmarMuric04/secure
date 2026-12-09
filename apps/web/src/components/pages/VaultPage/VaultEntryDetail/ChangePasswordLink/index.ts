@@ -1,0 +1,1 @@
+export { ChangePasswordLink } from "./ChangePasswordLink";

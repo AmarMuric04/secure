@@ -178,6 +178,19 @@ const toWebsiteLink = (url: string | undefined) => {
 	}
 };
 
+const toChangePasswordLink = (url: string | undefined) => {
+	const website = toWebsiteLink(url);
+
+	if (!website) {
+		return null;
+	}
+
+	return {
+		href: `${new URL(website.href).origin}/.well-known/change-password`,
+		hostname: website.hostname,
+	};
+};
+
 export {
 	addTag,
 	createCustomField,
@@ -189,5 +202,6 @@ export {
 	toPasswordEntryFields,
 	toPasswordFormValues,
 	toUpdatedEntry,
+	toChangePasswordLink,
 	toWebsiteLink,
 };
