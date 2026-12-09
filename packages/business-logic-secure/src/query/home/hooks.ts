@@ -32,7 +32,7 @@ const readCachedVault = (queryClient: QueryClient) => {
 		.getQueriesData<Awaited<ReturnType<typeof decryptVault>>>({
 			queryKey: VAULT_QUERY_KEY,
 		})
-		.flatMap(([, data]) => (data ? [data] : []));
+		.flatMap(([, data]) => (data && "passwords" in data ? [data] : []));
 
 	return {
 		passwords: vaults.flatMap((vault) => vault.passwords),
@@ -51,7 +51,7 @@ const patchCachedVault = ({
 }) => {
 	queryClient.setQueriesData<Awaited<ReturnType<typeof decryptVault>>>(
 		{ queryKey: VAULT_QUERY_KEY },
-		(vault) => (vault ? patch(vault) : vault),
+		(vault) => (vault && "passwords" in vault ? patch(vault) : vault),
 	);
 };
 
