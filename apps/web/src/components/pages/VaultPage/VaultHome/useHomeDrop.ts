@@ -233,13 +233,13 @@ const useHomeDrop = ({
 		const target = placement ? readTileId(placement.id) : null;
 
 		if (!active) {
-			return;
+			return false;
 		}
 
 		if (over?.id === "outside") {
 			handleTakeOut(active.id);
 
-			return;
+			return false;
 		}
 
 		if (
@@ -247,18 +247,20 @@ const useHomeDrop = ({
 			over?.zone === "center" &&
 			handleDropOnTile({ active, over: overTile, isArmed })
 		) {
-			return;
+			return false;
 		}
 
 		if (target && placement) {
 			handlePlace({ active, targetId: target.id, side: placement.side });
 
-			return;
+			return true;
 		}
 
 		if (over?.id === "grid") {
 			handleTakeOut(active.id);
 		}
+
+		return false;
 	};
 
 	return { handleMove, handleDrop, showFailed };

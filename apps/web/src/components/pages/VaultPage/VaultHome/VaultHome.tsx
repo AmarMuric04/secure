@@ -41,6 +41,11 @@ const VaultHome: React.FC<{
 	const [query, setQuery] = useState("");
 	const [dialog, setDialog] =
 		useState<React.ComponentProps<typeof HomeDialogs>["dialog"]>(null);
+	const [held, setHeld] = useState<{
+		activeId: string;
+		placement: { id: string; side: "before" | "after" };
+		data: typeof vault.data;
+	} | null>(null);
 
 	const passwords = vault.data?.passwords ?? [];
 	const categories = vault.data?.categories ?? [];
@@ -82,20 +87,35 @@ const VaultHome: React.FC<{
 		openFolder: findOpenFolder(grid.folders),
 	});
 
+	const handleDrop = (dropped: Parameters<typeof drop.handleDrop>[0]) => {
+		const isPlaced = drop.handleDrop(dropped);
+
+		if (isPlaced && dropped.placement) {
+			setHeld({
+				activeId: dropped.activeId,
+				placement: dropped.placement,
+				data: vault.data,
+			});
+		}
+	};
+
 	const drag = useHomeDrag({
-		onDrop: drop.handleDrop,
+		onDrop: handleDrop,
 		onLeaveFolder: () => handleCloseFolder(),
 		isPlacementOff: !!query,
 	});
 
+	const settling = held?.data === vault.data ? held : null;
+	const previewActiveId = drag.activeId ?? settling?.activeId ?? null;
+	const previewPlacement = drag.placement ?? settling?.placement ?? null;
 	const previewGrid = previewHomeGrid({
 		grid: shownGrid,
 		entries: passwords,
-		activeId: drag.activeId ? toTileId(drag.activeId) : null,
-		placement: drag.placement
+		activeId: previewActiveId ? toTileId(previewActiveId) : null,
+		placement: previewPlacement
 			? {
-					targetId: toTileId(drag.placement.id),
-					side: drag.placement.side,
+					targetId: toTileId(previewPlacement.id),
+					side: previewPlacement.side,
 				}
 			: null,
 	});
