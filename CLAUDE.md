@@ -253,7 +253,7 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   (`FormError`, `CodeInput`, `GoogleButton`, `AuthDivider`, …).
 - `src/components/ui/` — the shadcn-style kit (Button with `isLoading`,
   `Input`/`PasswordInput` with `label`, Card family, `Modal`,
-  `ConfirmDialog`, `EmptyState`, `Spinner` (buttons and inline actions only), `Select`, `DropdownMenu`,
+  `ConfirmDialog`, `EmptyState`, `Spinner` (buttons and inline actions only), `Select`, `DropdownMenu`, `ContextMenu`,
   `Checkbox`, `Tooltip`, `Sheet`, `Sidebar`, `DashboardPageHeader`,
   `DashboardContent`, `useToast` with `addToast({ type, title, message })`).
   Import from `@/components/ui`. Not linted; keep edits minimal.
