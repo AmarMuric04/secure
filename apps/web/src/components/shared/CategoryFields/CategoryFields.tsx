@@ -1,9 +1,8 @@
 import { motion } from "motion/react";
 import { useId } from "react";
 
+import { CATEGORY_ICONS } from "@/components/shared/CategoryIcon";
 import { cn } from "@/lib/utils";
-
-import { CATEGORY_ICONS } from "../CategoryIcon";
 
 const COLOR_OPTIONS = [
 	{ name: "Gray", value: "#6b7280" },

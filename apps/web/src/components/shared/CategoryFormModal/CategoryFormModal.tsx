@@ -1,10 +1,9 @@
 import { useState } from "react";
 
+import { CategoryFields } from "@/components/shared/CategoryFields";
+import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { FormError } from "@/components/shared/FormError";
 import { Button, Modal } from "@/components/ui";
-
-import { CategoryFields } from "../CategoryFields";
-import { CategoryIcon } from "../CategoryIcon";
 
 const CategoryFormModal: React.FC<{
 	title: string;

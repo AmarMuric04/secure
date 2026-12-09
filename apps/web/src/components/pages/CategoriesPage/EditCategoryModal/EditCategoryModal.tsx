@@ -1,8 +1,7 @@
 import { type decryptVault, secure } from "business-logic-secure";
 
+import { CategoryFormModal } from "@/components/shared/CategoryFormModal";
 import { useToast } from "@/components/ui";
-
-import { CategoryFormModal } from "../CategoryFormModal";
 
 const EditCategoryModal: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
