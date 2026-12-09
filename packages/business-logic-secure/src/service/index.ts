@@ -103,7 +103,9 @@ export {
 export {
 	buildHomeGrid,
 	NEW_FOLDER_NAME,
+	placeTile,
 	readFolderNaming,
+	ROOT_CONTAINER,
 	suggestFolder,
 } from "./vaultHome";
 export {

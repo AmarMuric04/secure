@@ -4,12 +4,14 @@ import type { decryptVault } from "business-logic-secure";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { cn } from "@/lib/utils";
 
+import { DropMarker } from "../DropMarker";
 import { EntryContextMenu } from "../EntryContextMenu";
 
 const HomeTile: React.FC<{
 	entry: Awaited<ReturnType<typeof decryptVault>>["passwords"][number];
 	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
 	isArmed: boolean;
+	dropSide: "before" | "after" | null;
 	isDragDisabled: boolean;
 	onOpen: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
@@ -20,6 +22,7 @@ const HomeTile: React.FC<{
 	entry,
 	categories,
 	isArmed,
+	dropSide,
 	isDragDisabled,
 	onOpen,
 	onMove,
@@ -45,7 +48,8 @@ const HomeTile: React.FC<{
 			onMove={onMove}
 			onTrash={onTrash}
 		>
-			<div className="flex flex-col items-center gap-1.5">
+			<div className="relative flex flex-col items-center gap-1.5">
+				{dropSide && <DropMarker side={dropSide} />}
 				<button
 					ref={handleRef}
 					type="button"

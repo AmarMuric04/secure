@@ -2,7 +2,7 @@ import {
 	closestCenter,
 	type CollisionDetection,
 	type DragEndEvent,
-	type DragOverEvent,
+	type DragMoveEvent,
 	type DragStartEvent,
 	KeyboardSensor,
 	MouseSensor,
@@ -14,7 +14,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 const ARM_DELAY_MS = 400;
+const LEAVE_FOLDER_DELAY_MS = 350;
 const CLICK_GUARD_MS = 250;
+const EDGE_RATIO = 0.3;
 const KEYBOARD_CODES = {
 	start: ["Space"],
 	cancel: ["Escape"],
@@ -24,14 +26,72 @@ const KEYBOARD_CODES = {
 const detectCollisions: CollisionDetection = (args) =>
 	args.pointerCoordinates ? pointerWithin(args) : closestCenter(args);
 
+const readStartPoint = (event: Event) => {
+	if (event instanceof MouseEvent) {
+		return { x: event.clientX, y: event.clientY };
+	}
+
+	if (event instanceof TouchEvent) {
+		const touch = event.touches[0] ?? event.changedTouches[0];
+
+		return touch ? { x: touch.clientX, y: touch.clientY } : null;
+	}
+
+	return null;
+};
+
+const readPoint = ({
+	start,
+	event,
+}: {
+	start: { x: number; y: number } | null;
+	event: DragMoveEvent;
+}) => {
+	if (start) {
+		return { x: start.x + event.delta.x, y: start.y + event.delta.y };
+	}
+
+	const rect = event.active.rect.current.translated;
+
+	return rect
+		? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+		: null;
+};
+
+const readZone = ({
+	x,
+	rect,
+}: {
+	x: number;
+	rect: { left: number; width: number };
+}) => {
+	const ratio = (x - rect.left) / rect.width;
+
+	if (ratio < EDGE_RATIO) {
+		return "before" as const;
+	}
+
+	if (ratio > 1 - EDGE_RATIO) {
+		return "after" as const;
+	}
+
+	return "center" as const;
+};
+
+const isTile = (id: string) =>
+	id.startsWith("entry:") || id.startsWith("folder:");
+
 const useHomeDrag = ({
 	onDrop,
+	onLeaveFolder,
 }: {
 	onDrop: (drop: {
 		activeId: string;
 		overId: string;
+		zone: "before" | "after" | "center";
 		isArmed: boolean;
 	}) => void;
+	onLeaveFolder: () => void;
 }) => {
 	const sensors = useSensors(
 		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -43,46 +103,136 @@ const useHomeDrag = ({
 
 	const [activeId, setActiveId] = useState<string | null>(null);
 	const [armedId, setArmedId] = useState<string | null>(null);
+	const [target, setTarget] = useState<{
+		id: string;
+		zone: "before" | "after" | "center";
+	} | null>(null);
+	const startRef = useRef<{ x: number; y: number } | null>(null);
+	const targetRef = useRef(target);
+	const armedRef = useRef<string | null>(null);
 	const armTimerRef = useRef<number | undefined>(undefined);
+	const leaveTimerRef = useRef<number | undefined>(undefined);
 	const endedAtRef = useRef(0);
 
-	useEffect(() => () => window.clearTimeout(armTimerRef.current), []);
+	useEffect(
+		() => () => {
+			window.clearTimeout(armTimerRef.current);
+			window.clearTimeout(leaveTimerRef.current);
+		},
+		[],
+	);
 
-	const reset = () => {
+	const disarm = () => {
 		window.clearTimeout(armTimerRef.current);
-		setActiveId(null);
+		armTimerRef.current = undefined;
+		armedRef.current = null;
 		setArmedId(null);
-		endedAtRef.current = Date.now();
 	};
 
-	const handleDragStart = ({ active }: DragStartEvent) => {
-		setActiveId(String(active.id));
+	const arm = (id: string) => {
+		armTimerRef.current = window.setTimeout(() => {
+			armedRef.current = id;
+			setArmedId(id);
+		}, ARM_DELAY_MS);
 	};
 
-	const handleDragOver = ({ active, over }: DragOverEvent) => {
-		window.clearTimeout(armTimerRef.current);
-		setArmedId(null);
+	const updateArming = ({
+		active,
+		next,
+	}: {
+		active: string;
+		next: { id: string; zone: "before" | "after" | "center" } | null;
+	}) => {
+		const canArm =
+			active.startsWith("entry:") &&
+			next?.zone === "center" &&
+			next.id.startsWith("entry:") &&
+			next.id !== active;
 
-		const overId = over ? String(over.id) : null;
+		if (!canArm) {
+			disarm();
 
-		if (!overId || overId === active.id || !overId.startsWith("entry:")) {
 			return;
 		}
 
-		armTimerRef.current = window.setTimeout(
-			() => setArmedId(overId),
-			ARM_DELAY_MS,
-		);
+		const isSameTarget = targetRef.current?.id === next.id;
+
+		if (isSameTarget && targetRef.current?.zone === "center") {
+			return;
+		}
+
+		disarm();
+		arm(next.id);
 	};
 
-	const handleDragEnd = ({ active, over }: DragEndEvent) => {
-		const overId = over ? String(over.id) : null;
+	const updateLeaving = (overId: string | null) => {
+		if (overId !== "outside") {
+			window.clearTimeout(leaveTimerRef.current);
+			leaveTimerRef.current = undefined;
 
-		if (overId && overId !== active.id) {
+			return;
+		}
+
+		if (leaveTimerRef.current === undefined) {
+			leaveTimerRef.current = window.setTimeout(
+				onLeaveFolder,
+				LEAVE_FOLDER_DELAY_MS,
+			);
+		}
+	};
+
+	const reset = () => {
+		disarm();
+		window.clearTimeout(leaveTimerRef.current);
+		leaveTimerRef.current = undefined;
+		startRef.current = null;
+		targetRef.current = null;
+		setTarget(null);
+		setActiveId(null);
+		endedAtRef.current = Date.now();
+	};
+
+	const handleDragStart = ({ active, activatorEvent }: DragStartEvent) => {
+		startRef.current = readStartPoint(activatorEvent);
+		setActiveId(String(active.id));
+	};
+
+	const handleDragMove = (event: DragMoveEvent) => {
+		const overId = event.over ? String(event.over.id) : null;
+		const point = readPoint({ start: startRef.current, event });
+		const next =
+			overId && event.over && point
+				? {
+						id: overId,
+						zone: isTile(overId)
+							? readZone({ x: point.x, rect: event.over.rect })
+							: ("center" as const),
+					}
+				: null;
+
+		updateLeaving(overId);
+		updateArming({ active: String(event.active.id), next });
+
+		if (
+			next?.id === targetRef.current?.id &&
+			next?.zone === targetRef.current?.zone
+		) {
+			return;
+		}
+
+		targetRef.current = next;
+		setTarget(next);
+	};
+
+	const handleDragEnd = ({ active }: DragEndEvent) => {
+		const current = targetRef.current;
+
+		if (current && current.id !== active.id) {
 			onDrop({
 				activeId: String(active.id),
-				overId,
-				isArmed: overId === armedId,
+				overId: current.id,
+				zone: current.zone,
+				isArmed: armedRef.current === current.id,
 			});
 		}
 
@@ -97,8 +247,9 @@ const useHomeDrag = ({
 		collisionDetection: detectCollisions,
 		activeId,
 		armedId,
+		target: target && target.id !== activeId ? target : null,
 		handleDragStart,
-		handleDragOver,
+		handleDragMove,
 		handleDragEnd,
 		handleDragCancel: reset,
 		wasJustDragged,

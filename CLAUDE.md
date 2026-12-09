@@ -107,8 +107,10 @@ component only calls `mutate`.
   `useDeleteCategory()` (`{ id, moveTo? }`), `useMoveEntries()`
   (`[{ id, categoryId, from }]` → `{ previous, deletedIds }`; renames folders
   whose name was never chosen by hand and deletes them once empty),
-  `useCreateFolder()` (`[{ id, from }]` → `{ name, previous, deletedIds }`),
-  `useRenameFolder()` (`{ id, name, isAutoNamed }`); these three update the
+  `useCreateFolder()` (`{ moves: [{ id, from }], rootIds, replaceId }` →
+  `{ name, previous, deletedIds }`; the folder takes `replaceId`'s place),
+  `useRenameFolder()` (`{ id, name, isAutoNamed }`), `useArrangeHome()`
+  (`{ containerId: "root" | folder id, ids }`); these four update the
   cache before the server answers and refetch once the last one settles, `useFormatUpgrade()` (called
   once in the unlocked vault layout). Every vault mutation invalidates the
   vault queries.
@@ -157,6 +159,9 @@ The user's settings come from `secure.auth.useSession().data.settings`
 `passkeyGraceMinutes`, `vaultLayout` (`"list"` or `"home"`, the opt-in
 home-screen grid), email preferences). Categories carry `isAutoNamed` (sealed):
 true while the name came from `suggestFolder`, false once the user names it.
+`useVault` also returns `layout` (`{ root?: ids, [folderId]?: ids }`, plain
+ids stored on the user and saved by `PUT /api/vault/layout`): the hand-made
+tile order of the Home view, applied by `buildHomeGrid`.
 
 Derivations (filtering, sorting, security reports, chart data, stats) go in
 `business-logic-secure/src/service/<topic>.ts` as pure functions exported from

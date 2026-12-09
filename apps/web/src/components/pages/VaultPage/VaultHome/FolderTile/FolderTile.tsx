@@ -1,9 +1,10 @@
-import { useDroppable } from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { decryptVault } from "business-logic-secure";
 
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { cn } from "@/lib/utils";
 
+import { DropMarker } from "../DropMarker";
 import { FolderContextMenu } from "../FolderContextMenu";
 
 const PREVIEW_SIZE = 9;
@@ -11,7 +12,9 @@ const PREVIEW_SIZE = 9;
 const FolderTile: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
-	isDropDisabled: boolean;
+	isDragDisabled: boolean;
+	isTargeted: boolean;
+	dropSide: "before" | "after" | null;
 	onOpen: (id: string) => void;
 	onRename: (
 		category: Awaited<
@@ -23,11 +26,24 @@ const FolderTile: React.FC<{
 			ReturnType<typeof decryptVault>
 		>["categories"][number],
 	) => void;
-}> = ({ category, entries, isDropDisabled, onOpen, onRename, onDelete }) => {
-	const { setNodeRef, isOver } = useDroppable({
-		id: `folder:${category.id}`,
-		disabled: isDropDisabled,
-	});
+}> = ({
+	category,
+	entries,
+	isDragDisabled,
+	isTargeted,
+	dropSide,
+	onOpen,
+	onRename,
+	onDelete,
+}) => {
+	const dragId = `folder:${category.id}`;
+	const draggable = useDraggable({ id: dragId, disabled: isDragDisabled });
+	const droppable = useDroppable({ id: dragId, disabled: isDragDisabled });
+
+	const handleRef = (node: HTMLElement | null) => {
+		draggable.setNodeRef(node);
+		droppable.setNodeRef(node);
+	};
 
 	return (
 		<FolderContextMenu
@@ -37,15 +53,19 @@ const FolderTile: React.FC<{
 			onRename={onRename}
 			onDelete={onDelete}
 		>
-			<div className="flex flex-col items-center gap-1.5">
+			<div className="relative flex flex-col items-center gap-1.5">
+				{dropSide && <DropMarker side={dropSide} />}
 				<button
-					ref={setNodeRef}
+					ref={handleRef}
 					type="button"
+					{...draggable.attributes}
+					{...draggable.listeners}
 					aria-label={`${category.name} folder, ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}
 					onClick={() => onOpen(category.id)}
 					className={cn(
-						"grid size-15 grid-cols-3 content-start gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-transform duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
-						isOver && "scale-115 bg-accent ring-2 ring-primary",
+						"grid size-15 grid-cols-3 content-start gap-1 rounded-[17px] bg-muted/80 p-2 ring-1 ring-border transition-[transform,opacity] duration-200 ease-out-quint outline-none ring-inset focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-opacity",
+						draggable.isDragging && "opacity-30",
+						isTargeted && "scale-115 bg-accent ring-2 ring-primary",
 					)}
 				>
 					{entries.slice(0, PREVIEW_SIZE).map((entry) => (

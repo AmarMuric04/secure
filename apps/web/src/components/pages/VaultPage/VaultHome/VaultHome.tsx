@@ -1,4 +1,4 @@
-import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MeasuringStrategy } from "@dnd-kit/core";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	buildHomeGrid,
@@ -11,7 +11,6 @@ import { useState } from "react";
 
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
-import { useToast } from "@/components/ui";
 
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { FolderView } from "./FolderView";
@@ -20,10 +19,12 @@ import { HomeEntrySheet } from "./HomeEntrySheet";
 import { HomeGrid } from "./HomeGrid";
 import { HomeHeader } from "./HomeHeader";
 import { useHomeDrag } from "./useHomeDrag";
+import { useHomeDrop } from "./useHomeDrop";
 import { VaultHomeSkeleton } from "./VaultHomeSkeleton";
 
 const ENTRY_PREFIX = "entry:";
 const FOLDER_PREFIX = "folder:";
+const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
 const VaultHome: React.FC<{
 	vault: ReturnType<typeof secure.vault.useVault>;
@@ -32,9 +33,6 @@ const VaultHome: React.FC<{
 	selectedId: string | null;
 }> = ({ vault, categoryId, isFavoritesOnly, selectedId }) => {
 	const navigate = useNavigate();
-	const { addToast } = useToast();
-	const moveEntries = secure.vault.useMoveEntries();
-	const createFolder = secure.vault.useCreateFolder();
 	const renameFolder = secure.vault.useRenameFolder();
 
 	const [query, setQuery] = useState("");
@@ -43,7 +41,11 @@ const VaultHome: React.FC<{
 
 	const passwords = vault.data?.passwords ?? [];
 	const categories = vault.data?.categories ?? [];
-	const grid = buildHomeGrid({ categories, entries: passwords });
+	const grid = buildHomeGrid({
+		categories,
+		entries: passwords,
+		layout: vault.data?.layout ?? {},
+	});
 	const isFlat = !!query || isFavoritesOnly;
 	const flatEntries = isFlat
 		? sortVaultEntries({
@@ -64,133 +66,18 @@ const VaultHome: React.FC<{
 	const selectedEntry =
 		passwords.find((entry) => entry.id === selectedId) ?? null;
 
-	const showMoved = ({
-		title,
-		previous,
-		deletedIds,
-	}: {
-		title: string;
-		previous: {
-			id: string;
-			categoryId: string | null;
-			from: string | null;
-		}[];
-		deletedIds: string[];
-	}) => {
-		const canUndo = previous.every(
-			(move) => !move.categoryId || !deletedIds.includes(move.categoryId),
-		);
+	const drop = useHomeDrop({ passwords, categories, grid, openFolder });
 
-		addToast({
-			type: "success",
-			title,
-			action: canUndo
-				? { label: "Undo", onClick: () => moveEntries.mutate(previous) }
-				: undefined,
-		});
-	};
-
-	const showFailed = (error: Error) => {
-		addToast({ type: "error", title: "Not moved", message: error.message });
-	};
-
-	const handleMove = ({
-		id,
-		categoryId: targetId,
-	}: {
-		id: string;
-		categoryId: string | null;
-	}) => {
-		const entry = passwords.find((candidate) => candidate.id === id);
-
-		if (!entry || entry.categoryId === targetId) {
-			return;
-		}
-
-		const folderName = categories.find(
-			(category) => category.id === targetId,
-		)?.name;
-
-		moveEntries.mutate(
-			[{ id, categoryId: targetId, from: entry.categoryId }],
-			{
-				onSuccess: (result) =>
-					showMoved({
-						title: folderName
-							? `Moved ${entry.title} to ${folderName}`
-							: `Took ${entry.title} out of its folder`,
-						...result,
-					}),
-				onError: showFailed,
-			},
-		);
-	};
-
-	const handleCreateFolder = ({
-		targetId,
-		draggedId,
-	}: {
-		targetId: string;
-		draggedId: string;
-	}) => {
-		const target = passwords.find((entry) => entry.id === targetId);
-		const dragged = passwords.find((entry) => entry.id === draggedId);
-
-		if (!target || !dragged || target.categoryId) {
-			return;
-		}
-
-		createFolder.mutate(
-			[
-				{ id: targetId, from: null },
-				{ id: draggedId, from: dragged.categoryId },
-			],
-			{
-				onSuccess: ({ name, ...result }) =>
-					showMoved({ title: `Made a folder: ${name}`, ...result }),
-				onError: showFailed,
-			},
-		);
-	};
-
-	const handleDrop = ({
-		activeId,
-		overId,
-		isArmed,
-	}: {
-		activeId: string;
-		overId: string;
-		isArmed: boolean;
-	}) => {
-		const draggedId = activeId.slice(ENTRY_PREFIX.length);
-
-		if (overId.startsWith(FOLDER_PREFIX)) {
-			handleMove({
-				id: draggedId,
-				categoryId: overId.slice(FOLDER_PREFIX.length),
-			});
-
-			return;
-		}
-
-		if (overId === "outside") {
-			handleMove({ id: draggedId, categoryId: null });
-
-			return;
-		}
-
-		if (overId.startsWith(ENTRY_PREFIX) && isArmed) {
-			handleCreateFolder({
-				targetId: overId.slice(ENTRY_PREFIX.length),
-				draggedId,
-			});
-		}
-	};
-
-	const drag = useHomeDrag({ onDrop: handleDrop });
+	const drag = useHomeDrag({
+		onDrop: drop.handleDrop,
+		onLeaveFolder: () => handleCloseFolder(),
+	});
 
 	const activeEntry = passwords.find(
 		(entry) => `${ENTRY_PREFIX}${entry.id}` === drag.activeId,
+	);
+	const activeFolder = grid.folders.find(
+		(folder) => `${FOLDER_PREFIX}${folder.category.id}` === drag.activeId,
 	);
 
 	const handleOpenEntry = (id: string) => {
@@ -205,6 +92,10 @@ const VaultHome: React.FC<{
 	};
 
 	const handleOpenFolder = (id: string) => {
+		if (drag.wasJustDragged()) {
+			return;
+		}
+
 		void navigate({
 			to: "/vault",
 			search: (previous) => ({ ...previous, category: id }),
@@ -238,7 +129,7 @@ const VaultHome: React.FC<{
 
 		renameFolder.mutate(
 			{ id: openFolder.category.id, name, isAutoNamed },
-			{ onError: showFailed },
+			{ onError: drop.showFailed },
 		);
 	};
 
@@ -293,8 +184,9 @@ const VaultHome: React.FC<{
 				<DndContext
 					sensors={drag.sensors}
 					collisionDetection={drag.collisionDetection}
+					measuring={MEASURING}
 					onDragStart={drag.handleDragStart}
-					onDragOver={drag.handleDragOver}
+					onDragMove={drag.handleDragMove}
 					onDragEnd={drag.handleDragEnd}
 					onDragCancel={drag.handleDragCancel}
 				>
@@ -302,11 +194,12 @@ const VaultHome: React.FC<{
 						grid={grid}
 						flatEntries={flatEntries}
 						categories={categories}
+						target={drag.target}
 						armedId={drag.armedId}
 						isDragDisabled={!!openFolder}
 						onOpenEntry={handleOpenEntry}
 						onOpenFolder={handleOpenFolder}
-						onMove={handleMove}
+						onMove={drop.handleMove}
 						onTrash={handleTrash}
 						onRenameFolder={handleRenameFolder}
 						onDeleteFolder={handleDeleteFolder}
@@ -319,8 +212,9 @@ const VaultHome: React.FC<{
 							entries={openFolder.entries}
 							categories={categories}
 							isDragging={!!drag.activeId}
+							target={drag.target}
 							onOpenEntry={handleOpenEntry}
-							onMove={handleMove}
+							onMove={drop.handleMove}
 							onRename={handleRename}
 							onTrash={handleTrash}
 							onClose={handleCloseFolder}
@@ -334,6 +228,9 @@ const VaultHome: React.FC<{
 								size="lg"
 								className="scale-110 shadow-pop"
 							/>
+						)}
+						{activeFolder && (
+							<div className="size-15 scale-110 rounded-[17px] bg-muted shadow-pop ring-1 ring-border ring-inset" />
 						)}
 					</DragOverlay>
 				</DndContext>

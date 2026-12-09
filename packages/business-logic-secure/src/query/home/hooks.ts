@@ -7,6 +7,7 @@ import { createRecordId } from "crypto-service";
 import {
 	createCategory,
 	deleteCategory,
+	saveHomeLayout,
 	updateCategory,
 	updatePasswordEntry,
 } from "secure-service";
@@ -20,6 +21,7 @@ import {
 	NEW_FOLDER_NAME,
 	placeEntries,
 	readFolderNaming,
+	ROOT_CONTAINER,
 	suggestFolder,
 } from "../../service/vaultHome";
 
@@ -73,6 +75,24 @@ const patchCachedCategory = ({
 			categories: vault.categories.map((category) =>
 				category.id === id ? { ...category, ...changes } : category,
 			),
+		}),
+	});
+};
+
+const patchCachedLayout = ({
+	queryClient,
+	containerId,
+	ids,
+}: {
+	queryClient: QueryClient;
+	containerId: string;
+	ids: string[];
+}) => {
+	patchCachedVault({
+		queryClient,
+		patch: (vault) => ({
+			...vault,
+			layout: { ...vault.layout, [containerId]: ids },
 		}),
 	});
 };
@@ -304,11 +324,13 @@ const useCreateFolder = () => {
 		mutationFn: async ({
 			folder,
 			moves,
+			rootIds,
 		}: {
 			folder: Awaited<
 				ReturnType<typeof decryptVault>
 			>["categories"][number];
 			moves: { id: string; from: string | null }[];
+			rootIds: string[];
 		}) => {
 			const { category } = await createCategory({
 				id: folder.id,
@@ -334,19 +356,20 @@ const useCreateFolder = () => {
 				},
 			});
 
-			return {
-				name: folder.name,
-				...(await moveEntries({
-					queryClient,
-					moves: moves.map(({ id, from }) => ({
-						id,
-						categoryId: folder.id,
-						from,
-					})),
+			const result = await moveEntries({
+				queryClient,
+				moves: moves.map(({ id, from }) => ({
+					id,
+					categoryId: folder.id,
+					from,
 				})),
-			};
+			});
+
+			await saveHomeLayout({ containerId: ROOT_CONTAINER, ids: rootIds });
+
+			return { name: folder.name, ...result };
 		},
-		onMutate: ({ folder, moves }) => {
+		onMutate: ({ folder, moves, rootIds }) => {
 			patchCachedVault({
 				queryClient,
 				patch: (vault) => ({
@@ -358,23 +381,33 @@ const useCreateFolder = () => {
 				queryClient,
 				moves: moves.map(({ id }) => ({ id, categoryId: folder.id })),
 			});
+			patchCachedLayout({
+				queryClient,
+				containerId: ROOT_CONTAINER,
+				ids: rootIds,
+			});
 		},
 	});
 
 	const mutate = (
-		$moves: { id: string; from: string | null }[],
+		$folder: {
+			moves: { id: string; from: string | null }[];
+			rootIds: string[];
+			replaceId: string;
+		},
 		$options?: Parameters<typeof mutation.mutate>[1],
 	) => {
 		const { passwords } = readCachedVault(queryClient);
 		const details = suggestFolder(
-			$moves.map(({ id }) => findCached({ items: passwords, id })),
+			$folder.moves.map(({ id }) => findCached({ items: passwords, id })),
 		) ?? { name: NEW_FOLDER_NAME, ...NEW_FOLDER_STYLE };
+		const id = createRecordId();
 		const now = new Date().toISOString();
 
 		mutation.mutate(
 			{
 				folder: {
-					id: createRecordId(),
+					id,
 					revision: 0,
 					encryptionVersion: 2,
 					keyEpoch: 0,
@@ -386,13 +419,26 @@ const useCreateFolder = () => {
 					...details,
 					isAutoNamed: true,
 				},
-				moves: $moves,
+				moves: $folder.moves,
+				rootIds: $folder.rootIds.map((tileId) =>
+					tileId === $folder.replaceId ? id : tileId,
+				),
 			},
 			$options,
 		);
 	};
 
 	return { ...mutation, mutate };
+};
+
+const useArrangeHome = () => {
+	const queryClient = useQueryClient();
+
+	return useVaultMutation({
+		mutationFn: saveHomeLayout,
+		onMutate: (layout: { containerId: string; ids: string[] }) =>
+			patchCachedLayout({ queryClient, ...layout }),
+	});
 };
 
 const useRenameFolder = () => {
@@ -442,4 +488,4 @@ const useRenameFolder = () => {
 	});
 };
 
-export { useCreateFolder, useMoveEntries, useRenameFolder };
+export { useArrangeHome, useCreateFolder, useMoveEntries, useRenameFolder };

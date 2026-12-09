@@ -12,6 +12,7 @@ const FolderView: React.FC<{
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
 	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
 	isDragging: boolean;
+	target: { id: string; zone: "before" | "after" | "center" } | null;
 	onOpenEntry: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
 	onRename: (rename: { name: string; isAutoNamed: boolean }) => void;
@@ -24,6 +25,7 @@ const FolderView: React.FC<{
 	entries,
 	categories,
 	isDragging,
+	target,
 	onOpenEntry,
 	onMove,
 	onRename,
@@ -132,6 +134,12 @@ const FolderView: React.FC<{
 							entry={entry}
 							categories={categories}
 							isArmed={false}
+							dropSide={
+								target?.id === `entry:${entry.id}` &&
+								target.zone !== "center"
+									? target.zone
+									: null
+							}
 							isDragDisabled={false}
 							onOpen={onOpenEntry}
 							onMove={onMove}

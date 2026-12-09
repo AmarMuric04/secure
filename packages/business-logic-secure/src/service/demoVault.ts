@@ -154,6 +154,7 @@ const buildDemoVault = (now: number) => {
 		})),
 		undecryptable: [],
 		undecryptableCount: 0,
+		layout: {},
 		passwords: DEMO_ENTRIES.map(
 			({ ageDays, changedDays, usedDays, totp, ...entry }, index) => ({
 				...entry,

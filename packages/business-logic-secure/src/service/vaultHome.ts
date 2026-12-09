@@ -89,9 +89,28 @@ const readFolderNaming = ({
 	};
 };
 
+const ROOT_CONTAINER = "root";
+
+const arrangeByLayout = <Item extends { id: string }>({
+	items,
+	ids,
+}: {
+	items: Item[];
+	ids: string[] | undefined;
+}) => {
+	const positions = new Map((ids ?? []).map((id, index) => [id, index]));
+
+	return items.toSorted(
+		($first, $second) =>
+			(positions.get($first.id) ?? positions.size) -
+			(positions.get($second.id) ?? positions.size),
+	);
+};
+
 const buildHomeGrid = <
 	Category extends { id: string; name: string; isAutoNamed: boolean },
 	Entry extends {
+		id: string;
 		title: string;
 		username?: string;
 		url?: string;
@@ -100,38 +119,81 @@ const buildHomeGrid = <
 >({
 	categories,
 	entries,
+	layout,
 }: {
 	categories: Category[];
 	entries: Entry[];
+	layout: Record<string, string[]>;
 }) => {
 	const byTitle = ($first: Entry, $second: Entry) =>
 		$first.title.localeCompare($second.title);
 
-	return {
-		folders: categories
-			.map((category) => ({
-				category,
-				entries: entries
+	const folders = categories
+		.map((category) => ({
+			category,
+			entries: arrangeByLayout({
+				items: entries
 					.filter((entry) => entry.categoryId === category.id)
 					.toSorted(byTitle),
-			}))
-			.filter(
-				(folder) =>
-					folder.entries.length > 0 || !folder.category.isAutoNamed,
-			)
-			.toSorted(($first, $second) =>
-				$first.category.name.localeCompare($second.category.name),
-			),
-		looseEntries: entries
-			.filter(
-				(entry) =>
-					!entry.categoryId ||
-					!categories.some(
-						(category) => category.id === entry.categoryId,
-					),
-			)
-			.toSorted(byTitle),
+				ids: layout[category.id],
+			}),
+		}))
+		.filter(
+			(folder) =>
+				folder.entries.length > 0 || !folder.category.isAutoNamed,
+		)
+		.toSorted(($first, $second) =>
+			$first.category.name.localeCompare($second.category.name),
+		);
+	const looseEntries = entries
+		.filter(
+			(entry) =>
+				!entry.categoryId ||
+				!categories.some(
+					(category) => category.id === entry.categoryId,
+				),
+		)
+		.toSorted(byTitle);
+
+	return {
+		folders,
+		tiles: arrangeByLayout({
+			items: [
+				...folders.map((folder) => ({
+					kind: "folder" as const,
+					id: folder.category.id,
+					folder,
+				})),
+				...looseEntries.map((entry) => ({
+					kind: "entry" as const,
+					id: entry.id,
+					entry,
+				})),
+			],
+			ids: layout[ROOT_CONTAINER],
+		}),
 	};
+};
+
+const placeTile = ({
+	ids,
+	id,
+	targetId,
+	side,
+}: {
+	ids: string[];
+	id: string;
+	targetId: string;
+	side: "before" | "after";
+}) => {
+	const rest = ids.filter((candidate) => candidate !== id);
+	const index = rest.indexOf(targetId);
+
+	if (index === -1) {
+		return [...rest, id];
+	}
+
+	return rest.toSpliced(side === "before" ? index : index + 1, 0, id);
 };
 
 const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
@@ -156,6 +218,8 @@ export {
 	buildHomeGrid,
 	NEW_FOLDER_NAME,
 	placeEntries,
+	placeTile,
+	ROOT_CONTAINER,
 	readFolderNaming,
 	suggestFolder,
 };

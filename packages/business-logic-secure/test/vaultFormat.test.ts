@@ -171,6 +171,7 @@ describe("decrypting a vault in both formats", () => {
 		const vault = await decryptVault({
 			passwords: [legacy, current],
 			categories: [category],
+			layout: {},
 		});
 		const [openedLegacy, openedCurrent] = vault.passwords;
 
@@ -190,6 +191,7 @@ describe("decrypting a vault in both formats", () => {
 		const vault = await decryptVault({
 			passwords: [decoy, swapped],
 			categories: [],
+			layout: {},
 		});
 
 		expect(vault.passwords).toHaveLength(1);
@@ -208,6 +210,7 @@ describe("moving a vault to the new format", () => {
 		const vault = await decryptVault({
 			passwords: [legacy, current],
 			categories: [legacyCategory],
+			layout: {},
 		});
 		const batches = await buildFormatMigration(vault);
 		const entries = batches.flatMap((batch) => batch.entries);
@@ -233,6 +236,7 @@ describe("moving a vault to the new format", () => {
 				}),
 			],
 			categories: [],
+			layout: {},
 		});
 
 		expect(reopened.passwords[0]?.title).toBe("Bank");
@@ -256,6 +260,7 @@ describe("a category that can't be opened", () => {
 					encryptionVersion: 1,
 				}),
 			],
+			layout: {},
 		});
 
 		expect(vault.passwords).toHaveLength(1);
