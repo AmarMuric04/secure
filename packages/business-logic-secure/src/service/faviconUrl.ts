@@ -1,5 +1,5 @@
 const toFaviconUrl = (domain: string) =>
-	`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+	`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 
 const readUrlDomain = (url: string) => {
 	try {
