@@ -194,30 +194,46 @@ const narrowHomeGrid = <
 	matchingIds: Set<string>;
 }) => {
 	const needle = query.trim().toLowerCase();
-	const folders = grid.folders.flatMap((folder) => {
-		if (folder.category.name.toLowerCase().includes(needle)) {
-			return [folder];
-		}
+	const folders = grid.folders.map((folder) => {
+		const isNameMatch = folder.category.name.toLowerCase().includes(needle);
+		const matches = folder.entries.filter(({ id }) => matchingIds.has(id));
 
-		const entries = folder.entries.filter(({ id }) => matchingIds.has(id));
-
-		return entries.length > 0 ? [{ ...folder, entries }] : [];
+		return {
+			folder:
+				isNameMatch || matches.length === 0
+					? folder
+					: { ...folder, entries: matches },
+			isMatch: isNameMatch || matches.length > 0,
+		};
 	});
-	const keptFolders = new Map(
-		folders.map((folder) => [folder.category.id, folder]),
+	const shownFolders = new Map(
+		folders.map(({ folder }) => [folder.category.id, folder]),
+	);
+	const folderTiles = grid.tiles.flatMap<(typeof grid.tiles)[number]>(
+		(tile) => {
+			const folder = shownFolders.get(tile.id);
+
+			return tile.kind === "folder" && folder
+				? [{ ...tile, folder }]
+				: [];
+		},
+	);
+	const dimmedIds = new Set(
+		folders
+			.filter(({ isMatch }) => !isMatch)
+			.map(({ folder }) => folder.category.id),
 	);
 
 	return {
-		folders,
-		tiles: grid.tiles.flatMap<(typeof grid.tiles)[number]>((tile) => {
-			if (tile.kind === "entry") {
-				return matchingIds.has(tile.id) ? [tile] : [];
-			}
-
-			const folder = keptFolders.get(tile.id);
-
-			return folder ? [{ ...tile, folder }] : [];
-		}),
+		folders: folders.map(({ folder }) => folder),
+		tiles: [
+			...grid.tiles.filter(
+				(tile) => tile.kind === "entry" && matchingIds.has(tile.id),
+			),
+			...folderTiles.filter(({ id }) => !dimmedIds.has(id)),
+			...folderTiles.filter(({ id }) => dimmedIds.has(id)),
+		],
+		dimmedIds,
 	};
 };
 
@@ -240,6 +256,65 @@ const placeTile = ({
 	}
 
 	return rest.toSpliced(side === "before" ? index : index + 1, 0, id);
+};
+
+const previewHomeGrid = <
+	Category extends { id: string; name: string; isAutoNamed: boolean },
+	Entry extends {
+		id: string;
+		title: string;
+		username?: string;
+		url?: string;
+		categoryId: string | null;
+	},
+>({
+	grid,
+	entries,
+	activeId,
+	placement,
+}: {
+	grid: ReturnType<typeof buildHomeGrid<Category, Entry>>;
+	entries: Entry[];
+	activeId: string | null;
+	placement: { targetId: string; side: "before" | "after" } | null;
+}) => {
+	if (!activeId || !placement) {
+		return grid;
+	}
+
+	const reorder = <Item extends { id: string }>(items: Item[]) =>
+		arrangeByLayout({
+			items,
+			ids: placeTile({
+				ids: items.map(({ id }) => id),
+				id: activeId,
+				...placement,
+			}),
+		});
+	const folders = grid.folders.map((folder) =>
+		folder.entries.some(({ id }) => id === placement.targetId)
+			? { ...folder, entries: reorder(folder.entries) }
+			: folder,
+	);
+
+	if (!grid.tiles.some(({ id }) => id === placement.targetId)) {
+		return { ...grid, folders };
+	}
+
+	const active = entries.find(({ id }) => id === activeId);
+	const isOnGrid = grid.tiles.some(({ id }) => id === activeId);
+
+	return {
+		folders,
+		tiles: reorder(
+			isOnGrid || !active
+				? grid.tiles
+				: [
+						...grid.tiles,
+						{ kind: "entry" as const, id: activeId, entry: active },
+					],
+		),
+	};
 };
 
 const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
@@ -266,6 +341,7 @@ export {
 	NEW_FOLDER_NAME,
 	placeEntries,
 	placeTile,
+	previewHomeGrid,
 	ROOT_CONTAINER,
 	readFolderNaming,
 	suggestFolder,

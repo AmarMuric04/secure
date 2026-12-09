@@ -84,14 +84,16 @@ const isTile = (id: string) =>
 const useHomeDrag = ({
 	onDrop,
 	onLeaveFolder,
+	isPlacementOff,
 }: {
 	onDrop: (drop: {
 		activeId: string;
-		overId: string;
-		zone: "before" | "after" | "center";
+		over: { id: string; zone: "before" | "after" | "center" } | null;
+		placement: { id: string; side: "before" | "after" } | null;
 		isArmed: boolean;
 	}) => void;
 	onLeaveFolder: () => void;
+	isPlacementOff: boolean;
 }) => {
 	const sensors = useSensors(
 		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -107,7 +109,12 @@ const useHomeDrag = ({
 		id: string;
 		zone: "before" | "after" | "center";
 	} | null>(null);
+	const [placement, setPlacement] = useState<{
+		id: string;
+		side: "before" | "after";
+	} | null>(null);
 	const startRef = useRef<{ x: number; y: number } | null>(null);
+	const placementRef = useRef(placement);
 	const targetRef = useRef(target);
 	const armedRef = useRef<string | null>(null);
 	const armTimerRef = useRef<number | undefined>(undefined);
@@ -165,6 +172,33 @@ const useHomeDrag = ({
 		arm(next.id);
 	};
 
+	const updatePlacement = (
+		next: { id: string; zone: "before" | "after" | "center" } | null,
+	) => {
+		if (!next || next.zone === "center" || isPlacementOff) {
+			return;
+		}
+
+		const current = placementRef.current;
+
+		if (current?.id === next.id && current.side === next.zone) {
+			return;
+		}
+
+		placementRef.current = { id: next.id, side: next.zone };
+		setPlacement(placementRef.current);
+	};
+
+	const clearPlacement = () => {
+		placementRef.current = null;
+		setPlacement(null);
+	};
+
+	const handleLeaveFolder = () => {
+		clearPlacement();
+		onLeaveFolder();
+	};
+
 	const updateLeaving = (overId: string | null) => {
 		if (overId !== "outside") {
 			window.clearTimeout(leaveTimerRef.current);
@@ -175,7 +209,7 @@ const useHomeDrag = ({
 
 		if (leaveTimerRef.current === undefined) {
 			leaveTimerRef.current = window.setTimeout(
-				onLeaveFolder,
+				handleLeaveFolder,
 				LEAVE_FOLDER_DELAY_MS,
 			);
 		}
@@ -188,6 +222,7 @@ const useHomeDrag = ({
 		startRef.current = null;
 		targetRef.current = null;
 		setTarget(null);
+		clearPlacement();
 		setActiveId(null);
 		endedAtRef.current = Date.now();
 	};
@@ -199,19 +234,30 @@ const useHomeDrag = ({
 
 	const handleDragMove = (event: DragMoveEvent) => {
 		const overId = event.over ? String(event.over.id) : null;
+
+		updateLeaving(overId);
+
+		if (overId === event.active.id) {
+			return;
+		}
+
 		const point = readPoint({ start: startRef.current, event });
 		const next =
 			overId && event.over && point
 				? {
 						id: overId,
-						zone: isTile(overId)
-							? readZone({ x: point.x, rect: event.over.rect })
-							: ("center" as const),
+						zone:
+							isTile(overId) && !isPlacementOff
+								? readZone({
+										x: point.x,
+										rect: event.over.rect,
+									})
+								: ("center" as const),
 					}
 				: null;
 
-		updateLeaving(overId);
 		updateArming({ active: String(event.active.id), next });
+		updatePlacement(next);
 
 		if (
 			next?.id === targetRef.current?.id &&
@@ -225,17 +271,14 @@ const useHomeDrag = ({
 	};
 
 	const handleDragEnd = ({ active }: DragEndEvent) => {
-		const current = targetRef.current;
+		const over = targetRef.current;
 
-		if (current && current.id !== active.id) {
-			onDrop({
-				activeId: String(active.id),
-				overId: current.id,
-				zone: current.zone,
-				isArmed: armedRef.current === current.id,
-			});
-		}
-
+		onDrop({
+			activeId: String(active.id),
+			over,
+			placement: placementRef.current,
+			isArmed: !!over && armedRef.current === over.id,
+		});
 		reset();
 	};
 
@@ -248,6 +291,7 @@ const useHomeDrag = ({
 		activeId,
 		armedId,
 		target: target && target.id !== activeId ? target : null,
+		placement,
 		handleDragStart,
 		handleDragMove,
 		handleDragEnd,

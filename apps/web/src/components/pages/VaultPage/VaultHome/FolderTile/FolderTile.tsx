@@ -4,7 +4,6 @@ import type { decryptVault } from "business-logic-secure";
 import { VaultEntryAvatar } from "@/components/shared/VaultEntryAvatar";
 import { cn } from "@/lib/utils";
 
-import { DropMarker } from "../DropMarker";
 import { FolderContextMenu } from "../FolderContextMenu";
 
 const PREVIEW_SIZE = 9;
@@ -13,8 +12,8 @@ const FolderTile: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
 	isDragDisabled: boolean;
+	isDimmed: boolean;
 	isTargeted: boolean;
-	dropSide: "before" | "after" | null;
 	onOpen: (id: string) => void;
 	onRename: (
 		category: Awaited<
@@ -30,8 +29,8 @@ const FolderTile: React.FC<{
 	category,
 	entries,
 	isDragDisabled,
+	isDimmed,
 	isTargeted,
-	dropSide,
 	onOpen,
 	onRename,
 	onDelete,
@@ -53,8 +52,12 @@ const FolderTile: React.FC<{
 			onRename={onRename}
 			onDelete={onDelete}
 		>
-			<div className="relative flex flex-col items-center gap-1.5">
-				{dropSide && <DropMarker side={dropSide} />}
+			<div
+				className={cn(
+					"relative flex flex-col items-center gap-1.5 transition-opacity duration-200",
+					isDimmed && !isTargeted && "opacity-45",
+				)}
+			>
 				<button
 					ref={handleRef}
 					type="button"

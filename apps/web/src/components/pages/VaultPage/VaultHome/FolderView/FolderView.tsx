@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 import { HomeTile } from "../HomeTile";
+import { TileSlot } from "../TileSlot";
 
 const FolderView: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
 	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
 	isDragging: boolean;
-	target: { id: string; zone: "before" | "after" | "center" } | null;
 	onOpenEntry: (id: string) => void;
 	onMove: (move: { id: string; categoryId: string | null }) => void;
 	onRename: (rename: { name: string; isAutoNamed: boolean }) => void;
@@ -25,7 +25,6 @@ const FolderView: React.FC<{
 	entries,
 	categories,
 	isDragging,
-	target,
 	onOpenEntry,
 	onMove,
 	onRename,
@@ -129,22 +128,17 @@ const FolderView: React.FC<{
 					className="grid w-full grid-cols-3 gap-x-4 gap-y-6 rounded-[32px] bg-card/85 p-6 shadow-pop sm:grid-cols-4"
 				>
 					{entries.map((entry) => (
-						<HomeTile
-							key={entry.id}
-							entry={entry}
-							categories={categories}
-							isArmed={false}
-							dropSide={
-								target?.id === `entry:${entry.id}` &&
-								target.zone !== "center"
-									? target.zone
-									: null
-							}
-							isDragDisabled={false}
-							onOpen={onOpenEntry}
-							onMove={onMove}
-							onTrash={onTrash}
-						/>
+						<TileSlot key={entry.id}>
+							<HomeTile
+								entry={entry}
+								categories={categories}
+								isArmed={false}
+								isDragDisabled={false}
+								onOpen={onOpenEntry}
+								onMove={onMove}
+								onTrash={onTrash}
+							/>
+						</TileSlot>
 					))}
 				</div>
 

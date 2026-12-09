@@ -189,52 +189,75 @@ const useHomeDrop = ({
 		);
 	};
 
-	const handleDrop = ({
-		activeId,
-		overId,
-		zone,
+	const handleDropOnTile = ({
+		active,
+		over,
 		isArmed,
 	}: {
-		activeId: string;
-		overId: string;
-		zone: "before" | "after" | "center";
+		active: { kind: "entry" | "folder"; id: string };
+		over: { kind: "entry" | "folder"; id: string };
 		isArmed: boolean;
 	}) => {
-		const active = readTileId(activeId);
-		const over = readTileId(overId);
-
-		if (!active) {
-			return;
-		}
-
-		if (overId === "outside" || overId === "grid") {
-			handleTakeOut(active.id);
-
-			return;
-		}
-
-		if (!over || active.id === over.id) {
-			return;
-		}
-
-		if (zone !== "center") {
-			handlePlace({ active, targetId: over.id, side: zone });
-
-			return;
-		}
-
-		if (active.kind === "folder") {
-			return;
+		if (active.kind === "folder" || active.id === over.id) {
+			return false;
 		}
 
 		if (over.kind === "folder") {
 			handleMove({ id: active.id, categoryId: over.id });
 
+			return true;
+		}
+
+		if (!isArmed) {
+			return false;
+		}
+
+		handleCreateFolder({ targetId: over.id, draggedId: active.id });
+
+		return true;
+	};
+
+	const handleDrop = ({
+		activeId,
+		over,
+		placement,
+		isArmed,
+	}: {
+		activeId: string;
+		over: { id: string; zone: "before" | "after" | "center" } | null;
+		placement: { id: string; side: "before" | "after" } | null;
+		isArmed: boolean;
+	}) => {
+		const active = readTileId(activeId);
+		const overTile = over ? readTileId(over.id) : null;
+		const target = placement ? readTileId(placement.id) : null;
+
+		if (!active) {
 			return;
 		}
 
-		if (isArmed) {
-			handleCreateFolder({ targetId: over.id, draggedId: active.id });
+		if (over?.id === "outside") {
+			handleTakeOut(active.id);
+
+			return;
+		}
+
+		if (
+			overTile &&
+			over?.zone === "center" &&
+			handleDropOnTile({ active, over: overTile, isArmed })
+		) {
+			return;
+		}
+
+		if (target && placement) {
+			handlePlace({ active, targetId: target.id, side: placement.side });
+
+			return;
+		}
+
+		if (over?.id === "grid") {
+			handleTakeOut(active.id);
 		}
 	};
 

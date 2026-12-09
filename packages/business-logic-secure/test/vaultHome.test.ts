@@ -5,6 +5,7 @@ import {
 	narrowHomeGrid,
 	placeEntries,
 	placeTile,
+	previewHomeGrid,
 	readFolderNaming,
 	suggestFolder,
 } from "../src/service/vaultHome";
@@ -188,33 +189,100 @@ describe("searching the home grid", () => {
 			{ id: "epic", title: "Epic", categoryId: "games" },
 			{ id: "slack", title: "Slack", categoryId: "work" },
 			{ id: "bank", title: "Bank", categoryId: null },
+			{ id: "stripe", title: "Stripe", categoryId: null },
 		],
 		layout: {},
 	});
 
-	test("keeps folders holding a match, showing only the matches", () => {
+	test("matches come first, then every folder, the unmatched ones dimmed", () => {
 		const narrowed = narrowHomeGrid({
 			grid,
 			query: "st",
-			matchingIds: new Set(["steam"]),
+			matchingIds: new Set(["steam", "stripe"]),
 		});
 
-		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["games"]);
-		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
-			"steam",
+		expect(narrowed.tiles.map(({ id }) => id)).toEqual([
+			"stripe",
+			"games",
+			"work",
+		]);
+		expect([...narrowed.dimmedIds]).toEqual(["work"]);
+		expect(narrowed.folders.map(({ entries }) => entries.length)).toEqual([
+			1, 1,
 		]);
 	});
 
 	test("a folder whose name matches keeps everything in it", () => {
 		const narrowed = narrowHomeGrid({
 			grid,
-			query: "wor",
-			matchingIds: new Set(["bank"]),
+			query: "gam",
+			matchingIds: new Set(),
 		});
 
-		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["work", "bank"]);
+		expect(narrowed.dimmedIds.has("games")).toBe(false);
 		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
-			"slack",
+			"epic",
+			"steam",
 		]);
+	});
+});
+
+describe("previewing a drag", () => {
+	const entries = [
+		{ id: "steam", title: "Steam", categoryId: "games" },
+		{ id: "epic", title: "Epic", categoryId: "games" },
+		{ id: "bank", title: "Bank", categoryId: null },
+		{ id: "atlas", title: "Atlas", categoryId: null },
+	];
+	const grid = buildHomeGrid({
+		categories: [{ id: "games", name: "Games", isAutoNamed: false }],
+		entries,
+		layout: {},
+	});
+
+	test("the grid makes room where the tile will land", () => {
+		const preview = previewHomeGrid({
+			grid,
+			entries,
+			activeId: "bank",
+			placement: { targetId: "games", side: "before" },
+		});
+
+		expect(preview.tiles.map(({ id }) => id)).toEqual([
+			"bank",
+			"games",
+			"atlas",
+		]);
+	});
+
+	test("an entry dragged out of a folder gets a spot on the grid", () => {
+		const preview = previewHomeGrid({
+			grid,
+			entries,
+			activeId: "steam",
+			placement: { targetId: "atlas", side: "after" },
+		});
+
+		expect(preview.tiles.map(({ id }) => id)).toEqual([
+			"games",
+			"atlas",
+			"steam",
+			"bank",
+		]);
+	});
+
+	test("inside a folder only that folder moves", () => {
+		const preview = previewHomeGrid({
+			grid,
+			entries,
+			activeId: "steam",
+			placement: { targetId: "epic", side: "before" },
+		});
+
+		expect(preview.folders[0]?.entries.map(({ id }) => id)).toEqual([
+			"steam",
+			"epic",
+		]);
+		expect(preview.tiles).toBe(grid.tiles);
 	});
 });
