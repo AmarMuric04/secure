@@ -6,7 +6,7 @@ import {
 	secure,
 } from "business-logic-secure";
 
-import { useToast } from "@/components/ui";
+import { useMoveToast } from "@/lib/useMoveToast";
 
 const readTileId = (dropId: string) => {
 	const [kind, id] = dropId.split(":");
@@ -37,40 +37,10 @@ const useHomeDrop = ({
 	>;
 	openFolder: (typeof grid)["folders"][number] | undefined;
 }) => {
-	const { addToast } = useToast();
 	const moveEntries = secure.vault.useMoveEntries();
 	const createFolder = secure.vault.useCreateFolder();
 	const arrangeHome = secure.vault.useArrangeHome();
-
-	const showMoved = ({
-		title,
-		previous,
-		deletedIds,
-	}: {
-		title: string;
-		previous: {
-			id: string;
-			categoryId: string | null;
-			from: string | null;
-		}[];
-		deletedIds: string[];
-	}) => {
-		const canUndo = previous.every(
-			(move) => !move.categoryId || !deletedIds.includes(move.categoryId),
-		);
-
-		addToast({
-			type: "success",
-			title,
-			action: canUndo
-				? { label: "Undo", onClick: () => moveEntries.mutate(previous) }
-				: undefined,
-		});
-	};
-
-	const showFailed = (error: Error) => {
-		addToast({ type: "error", title: "Not moved", message: error.message });
-	};
+	const { showMoved, showFailed } = useMoveToast();
 
 	const handleMove = ({
 		id,
