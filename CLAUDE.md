@@ -121,14 +121,16 @@ component only calls `mutate`.
   on first use, so `null` until then or for an empty password). New master
   passwords must be 12+ characters, Strong (score 3+) and in no data breach:
   `useRegister`, `useCreateMasterPassword` and `useChangeMasterPassword`
-  reject anything else. Forms show the strength message early with
-  `readMasterPasswordError({ password, strength })`. The breach check runs
+  reject anything else. Forms show
+  `readMasterPasswordChecks({ password, confirmation, strength,
+  currentPassword? })` in a `FieldChecklist`. The breach check runs
   only on submit, against Have I Been Pwned with k-anonymity (only the first 5
   hex characters of the SHA-1 leave the browser); the submit button says
   "Check & …" and `BreachCheckNote` explains it. zxcvbn rates words missing
   from its lists as random letters, so the breach check is what catches
   leaked passwords like `Kolosseum123`.
 - Plain exports: `STRENGTH_LABELS`, `MIN_MASTER_PASSWORD_LENGTH`,
+  `areChecksMet(checks)`, `isEmailAddress(value)`,
   `generatePassword(options)`, `generatePassphrase(options)`,
   `toFaviconUrls(url)`, `readErrorCause(error)`, and `type decryptVault` for
   typing props: `Awaited<ReturnType<typeof decryptVault>>["passwords"][number]`.
@@ -267,6 +269,23 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
     `AuthLayout` sends a browser that was last signed in straight to
     `/vault`, whose unlock screen is the waiting state.
   - `isError` renders the error with a retry (`QueryErrorState`).
+
+### Forms
+
+Every form behaves the same:
+
+- Simple checks (required fields, email shape, length, strength, match) run
+  as you type. Show them as a `FieldChecklist` (neutral, then ticked; never
+  red while typing) or, where a list doesn't fit, as the `hint` of
+  `FormError`. The submit button stays disabled until they pass, and
+  `handleSubmit` returns early when they don't (Enter and ⌘S still submit).
+- Server errors (wrong password, breached, wrong code) render in
+  `FormError` placed directly above the submit row. `FormError` always
+  reserves two lines, so nothing shifts when an error appears. No toasts for
+  form errors.
+- Never clear an input after a failed submit. Editing any field clears the
+  error (`mutation.reset()`). A wrong unlock password is selected
+  (`isSelectedOnInvalid`) so retyping replaces it.
 
 ## Components
 
