@@ -27,6 +27,7 @@ const VaultEntryAvatar: React.FC<{
 				title={entry.title}
 				url={entry.url}
 				imageClassName={SIZES[size].image}
+				fillImageClassName="size-full object-cover"
 			/>
 		</span>
 	);
