@@ -1,8 +1,7 @@
 import { secure } from "business-logic-secure";
 
+import { CategoryFormModal } from "@/components/shared/CategoryFormModal";
 import { useToast } from "@/components/ui";
-
-import { CategoryFormModal } from "../CategoryFormModal";
 
 const NEW_CATEGORY_VALUES = { name: "", icon: "folder", color: "#6b7280" };
 

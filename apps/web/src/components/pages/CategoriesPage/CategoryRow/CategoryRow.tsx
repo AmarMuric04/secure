@@ -2,10 +2,10 @@ import { Link } from "@tanstack/react-router";
 import type { buildCategoryFolders, decryptVault } from "business-logic-secure";
 import { Lock } from "lucide-react";
 
+import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { cn } from "@/lib/utils";
 
 import { CategoryActions } from "../CategoryActions";
-import { CategoryIcon } from "../CategoryIcon";
 
 const toPreviewLine = ({
 	count,

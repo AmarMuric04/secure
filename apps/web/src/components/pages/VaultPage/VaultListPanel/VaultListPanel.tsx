@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
 	filterVaultEntries,
 	secure,
@@ -7,8 +7,8 @@ import {
 	toggleVaultSort,
 	type VAULT_SORT_FIELDS,
 } from "business-logic-secure";
-import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ListChecks, Plus } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { AnimatedCount } from "@/components/shared/AnimatedCount";
 import { VaultSearchInput } from "@/components/shared/VaultSearchInput";
@@ -16,10 +16,9 @@ import { Button } from "@/components/ui";
 
 import { UndecryptableNotice } from "../UndecryptableNotice";
 import { SortMenu } from "./SortMenu";
+import { useListShortcuts } from "./useListShortcuts";
 import { VaultListBody } from "./VaultListBody";
-
-const TYPING_SELECTOR = "input, textarea, select, [contenteditable='true']";
-const ARROW_STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+import { VaultSelectionBar } from "./VaultSelectionBar";
 
 const VaultListPanel: React.FC<{
 	vault: ReturnType<typeof secure.vault.useVault>;
@@ -36,10 +35,10 @@ const VaultListPanel: React.FC<{
 	hasKeyboardShortcuts,
 	headerActions,
 }) => {
-	const navigate = useNavigate();
 	const { data: user } = secure.auth.useSession();
 
 	const [query, setQuery] = useState("");
+	const [checkedIds, setCheckedIds] = useState<string[] | null>(null);
 	const [sort, setSort] = useState(() =>
 		toDefaultVaultSort(user?.settings.defaultSort ?? "name"),
 	);
@@ -64,59 +63,39 @@ const VaultListPanel: React.FC<{
 	const listKey = [categoryId, isFavoritesOnly, sort.field, sort.order].join(
 		"|",
 	);
+	const isAllChecked =
+		!!checkedIds &&
+		entries.length > 0 &&
+		entries.every((entry) => checkedIds.includes(entry.id));
 
-	useEffect(() => {
-		if (!hasKeyboardShortcuts) {
-			return;
-		}
-
-		const handleKeyDown = (event: KeyboardEvent) => {
-			const isTyping =
-				event.target instanceof Element &&
-				event.target.matches(TYPING_SELECTOR);
-
-			if (event.key === "/" && !isTyping) {
-				event.preventDefault();
-				searchRef.current?.focus();
-
-				return;
-			}
-
-			const step = ARROW_STEPS[event.key];
-
-			if (!step || (isTyping && event.target !== searchRef.current)) {
-				return;
-			}
-
-			const currentIndex = entries.findIndex(
-				(entry) => entry.id === selectedId,
-			);
-			const nextEntry =
-				entries[
-					Math.min(
-						entries.length - 1,
-						Math.max(0, currentIndex + step),
-					)
-				];
-
-			if (!nextEntry) {
-				return;
-			}
-
-			event.preventDefault();
-			void navigate({
-				to: "/vault",
-				search: (previous) => ({ ...previous, entry: nextEntry.id }),
-			});
-		};
-
-		window.addEventListener("keydown", handleKeyDown);
-
-		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [entries, selectedId, hasKeyboardShortcuts]);
+	useListShortcuts({
+		entries,
+		selectedId,
+		isEnabled: hasKeyboardShortcuts,
+		isSelecting: !!checkedIds,
+		searchRef,
+		onStopSelecting: () => setCheckedIds(null),
+	});
 
 	const handleSortChange = (field: (typeof VAULT_SORT_FIELDS)[number]) => {
 		setSort(toggleVaultSort({ current: sort, field }));
+	};
+
+	const handleToggleChecked = (id: string) => {
+		setCheckedIds((current) =>
+			current?.includes(id)
+				? current.filter((checkedId) => checkedId !== id)
+				: [...(current ?? []), id],
+		);
+	};
+
+	const handleCheckAll = () => {
+		setCheckedIds((current) => [
+			...new Set([
+				...(current ?? []),
+				...entries.map((entry) => entry.id),
+			]),
+		]);
 	};
 
 	return (
@@ -134,6 +113,21 @@ const VaultListPanel: React.FC<{
 					)}
 					<span className="ml-auto flex items-center gap-1">
 						{headerActions}
+						<Button
+							variant="ghost"
+							size="icon"
+							aria-label={
+								checkedIds ? "Stop selecting" : "Select entries"
+							}
+							aria-pressed={!!checkedIds}
+							disabled={!vault.data}
+							onClick={() =>
+								setCheckedIds(checkedIds ? null : [])
+							}
+							className="size-8 rounded-lg text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+						>
+							<ListChecks />
+						</Button>
 					</span>
 					<Button asChild size="sm" className="rounded-lg">
 						<Link to="/vault/new">
@@ -163,9 +157,22 @@ const VaultListPanel: React.FC<{
 				entries={entries}
 				isGrouped={sort.field === "title" && !query}
 				selectedId={selectedId}
+				checkedIds={checkedIds}
 				hasQuery={!!query}
+				onToggleChecked={handleToggleChecked}
 				onClearSearch={() => setQuery("")}
 			/>
+
+			{checkedIds && vault.data && (
+				<VaultSelectionBar
+					vault={vault.data}
+					checkedIds={checkedIds}
+					isAllChecked={isAllChecked}
+					onCheckAll={handleCheckAll}
+					onCheckNone={() => setCheckedIds([])}
+					onDone={() => setCheckedIds(null)}
+				/>
+			)}
 		</>
 	);
 };
