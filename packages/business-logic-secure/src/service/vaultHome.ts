@@ -134,4 +134,28 @@ const buildHomeGrid = <
 	};
 };
 
-export { buildHomeGrid, NEW_FOLDER_NAME, readFolderNaming, suggestFolder };
+const placeEntries = <Entry extends { id: string; categoryId: string | null }>({
+	entries,
+	moves,
+}: {
+	entries: Entry[];
+	moves: { id: string; categoryId: string | null }[];
+}) => {
+	const placement = new Map(
+		moves.map(({ id, categoryId }) => [id, categoryId]),
+	);
+
+	return entries.map((entry) => {
+		const categoryId = placement.get(entry.id);
+
+		return categoryId === undefined ? entry : { ...entry, categoryId };
+	});
+};
+
+export {
+	buildHomeGrid,
+	NEW_FOLDER_NAME,
+	placeEntries,
+	readFolderNaming,
+	suggestFolder,
+};

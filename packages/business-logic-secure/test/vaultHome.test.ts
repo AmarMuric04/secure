@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	buildHomeGrid,
+	placeEntries,
 	readFolderNaming,
 	suggestFolder,
 } from "../src/service/vaultHome";
@@ -89,5 +90,30 @@ describe("the home grid", () => {
 			"Atlas",
 			"Bank",
 		]);
+	});
+});
+
+describe("placing entries", () => {
+	test("moves only the listed entries and keeps the rest as they were", () => {
+		const untouched = { id: "c", categoryId: "games" };
+
+		const placed = placeEntries({
+			entries: [
+				{ id: "a", categoryId: null },
+				{ id: "b", categoryId: "fun" },
+				untouched,
+			],
+			moves: [
+				{ id: "a", categoryId: "fun" },
+				{ id: "b", categoryId: null },
+			],
+		});
+
+		expect(placed.map(({ categoryId }) => categoryId)).toEqual([
+			"fun",
+			null,
+			"games",
+		]);
+		expect(placed[2]).toBe(untouched);
 	});
 });

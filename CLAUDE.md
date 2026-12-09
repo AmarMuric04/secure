@@ -105,10 +105,11 @@ component only calls `mutate`.
   `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
   (the full category: `{ id, revision, name, icon, color }`),
   `useDeleteCategory()` (`{ id, moveTo? }`), `useMoveEntries()`
-  (`[{ id, categoryId }]` → `{ previous, deletedIds }`; renames folders whose
-  name was never chosen by hand and deletes them once empty),
-  `useCreateFolder()` (entry ids → `{ name, previous, deletedIds }`),
-  `useRenameFolder()` (`{ category, name, isAutoNamed }`), `useFormatUpgrade()` (called
+  (`[{ id, categoryId, from }]` → `{ previous, deletedIds }`; renames folders
+  whose name was never chosen by hand and deletes them once empty),
+  `useCreateFolder()` (`[{ id, from }]` → `{ name, previous, deletedIds }`),
+  `useRenameFolder()` (`{ id, name, isAutoNamed }`); these three update the
+  cache before the server answers and refetch once the last one settles, `useFormatUpgrade()` (called
   once in the unlocked vault layout). Every vault mutation invalidates the
   vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
