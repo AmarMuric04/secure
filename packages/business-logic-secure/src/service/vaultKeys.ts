@@ -17,6 +17,8 @@ import {
 } from "secure-service";
 
 const INCORRECT_PASSWORD_MESSAGE = "Incorrect master password";
+const MISSING_MASTER_PASSWORD_MESSAGE =
+	"Set a master password for your vault first";
 
 const toFreshKeyring = (vaultKey: CryptoKey) => ({
 	vaultKey,
@@ -26,10 +28,10 @@ const toFreshKeyring = (vaultKey: CryptoKey) => ({
 
 const readVaultKey = async ({
 	masterKeys,
-	keys: { keyVersion, encryptedVaultKey },
+	keys: { keyVersion, encryptedVaultKey, isSavedCopy },
 }: {
 	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>;
-	keys: Awaited<ReturnType<typeof getVaultKeys>>;
+	keys: Awaited<ReturnType<typeof getVaultKeys>> & { isSavedCopy: boolean };
 }) => {
 	if (keyVersion === 2 && encryptedVaultKey) {
 		return unlockVaultKey({
@@ -38,6 +40,12 @@ const readVaultKey = async ({
 		}).catch(() => {
 			throw new Error(INCORRECT_PASSWORD_MESSAGE);
 		});
+	}
+
+	if (isSavedCopy) {
+		throw new Error(
+			"Connect to the internet once to finish setting up your vault on this device",
+		);
 	}
 
 	const sealed = await sealLegacyVaultKey({
@@ -57,13 +65,15 @@ const readVaultKey = async ({
 	return sealed.vaultKey;
 };
 
-const openWithMasterKeys = async (
-	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
-) => {
-	const keys = await getVaultKeys();
+const openWithKeys = async ({
+	masterKeys,
+	keys,
+}: Parameters<typeof readVaultKey>[0]) => {
 	const vaultKey = await readVaultKey({ masterKeys, keys });
 
-	await claimVaultFormat();
+	if (!keys.isSavedCopy) {
+		await claimVaultFormat();
+	}
 
 	return {
 		vaultKey,
@@ -75,20 +85,40 @@ const openWithMasterKeys = async (
 	};
 };
 
+const openWithMasterKeys = async (
+	masterKeys: Awaited<ReturnType<typeof deriveMasterKeys>>,
+) =>
+	openWithKeys({
+		masterKeys,
+		keys: { ...(await getVaultKeys()), isSavedCopy: false },
+	});
+
 const readMasterSalt = async () => {
 	const { salt } = await getVaultKeys();
 
 	if (!salt) {
-		throw new Error("Set a master password for your vault first");
+		throw new Error(MISSING_MASTER_PASSWORD_MESSAGE);
 	}
 
 	return salt;
 };
 
-const openWithPassword = async (password: string) =>
-	openWithMasterKeys(
-		await deriveMasterKeys({ password, salt: await readMasterSalt() }),
-	);
+const openWithPassword = async ({
+	password,
+	keys,
+}: {
+	password: string;
+	keys: Parameters<typeof readVaultKey>[0]["keys"];
+}) => {
+	if (!keys.salt) {
+		throw new Error(MISSING_MASTER_PASSWORD_MESSAGE);
+	}
+
+	return openWithKeys({
+		masterKeys: await deriveMasterKeys({ password, salt: keys.salt }),
+		keys,
+	});
+};
 
 const deriveAuthHash = async (password: string) => {
 	const { authHash } = await deriveMasterKeys({
@@ -124,7 +154,7 @@ const replaceMasterPassword = async ({
 		await getVaultKeys();
 
 	if (!salt) {
-		throw new Error("Set a master password for your vault first");
+		throw new Error(MISSING_MASTER_PASSWORD_MESSAGE);
 	}
 
 	if (keyVersion !== 2 || !encryptedVaultKey) {

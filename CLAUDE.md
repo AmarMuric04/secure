@@ -51,7 +51,10 @@ Packages:
   (`src/service/<group>/<callName>/`: `index.ts`, `queryFunction.ts`,
   `schema.ts`). `src/client.ts` holds `requestApi` (sends the
   `x-secure-client: web` header the API requires on writes, parses errors into
-  `Error` with `cause: { status, code }`) and `readErrorCause`.
+  `Error` with `cause: { status, code }`) and `readErrorCause`. A fetch that
+  never reaches the server becomes `cause: { status: 0, code: "OFFLINE" }`
+  (`isOfflineError`); non-GET requests are refused with that error while
+  `navigator.onLine` is false (`assertOnline`).
 - `crypto-service` — browser crypto, one folder per function:
   `deriveMasterKeys`, `createVaultKey`, `unlockVaultKey`, `sealLegacyVaultKey`,
   `encryptEntry`, `decryptEntry`, `createSalt`, `generatePassword`,
@@ -59,8 +62,17 @@ Packages:
 - `formatting-service` — `formatDate`, `formatRelativeTime`.
 - `business-logic-secure` — the layer the app consumes: the `secure`
   namespace of hooks (`src/secure.ts`), query options (`src/query/<group>/`),
-  the in-memory vault session (`src/vaultSession.ts`), and derivations
-  (`src/service/`).
+  the in-memory vault session (`src/vaultSession.ts`), the offline copy
+  (`src/offlineStore.ts` for IndexedDB, `src/offlineCopy.ts` for the device
+  preference and offline state, `src/query/offline/savedCopy.ts` for the
+  loaders), and derivations (`src/service/`).
+- `apps/web` is an installable PWA (`vite-plugin-pwa`, `generateSW`, prompt
+  mode, registered from `AppUpdatePrompt` in `AppLayout`, no inline script).
+  The service worker precaches the built app shell and falls back to
+  `index.html` for navigations outside `/api`; it never caches `/api`. A new
+  version shows a "A new version is ready" toast with Reload, never an
+  automatic reload (a reload locks the vault). Icons in `public/` are rendered
+  from `favicon.svg` with `rsvg-convert`.
 
 Dependency direction: `apps/web` → `business-logic-secure` →
 `secure-service`, `crypto-service`. The app never imports `secure-service`,
@@ -74,6 +86,11 @@ Hooks are thin `useQuery`/`useMutation` wrappers. Flows that span several calls
 (derive keys → log in → unwrap the vault key) live inside the mutation, so a
 component only calls `mutate`.
 
+- `secure.app`: `useIsOffline()` (`navigator.onLine` is false, or the last
+  session, keys or vault load came from the offline copy), `useOfflineCopy()`
+  (the "Keep an offline copy on this device" preference),
+  `useSetOfflineCopy()` (boolean; turning it off deletes the copy at once,
+  turning it on refetches so the copy is written).
 - `secure.auth`: `useSession()` (user or `null`), `useLogin()`
   (`{ email, password }` → `{ status: "authenticated", user }` or
   `{ status: "mfa", mfaToken }`; unlocks the vault on success),
@@ -249,6 +266,24 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   (`LimitsSection`): see category ids, timestamps, entry count and ciphertext
   sizes; hide or trash entries; move them between categories; roll one back
   to an older copy of itself. Keep public copy in line with this list.
+- Offline copy: with the per-device preference on (localStorage
+  `secure:offline-copy`; default on when running installed, off in a browser
+  tab), the raw `GET /api/auth/session`, `GET /api/vault/keys` and both
+  `GET /api/vault` variants are saved to IndexedDB (`sealed-offline`), tagged
+  with the user id. Only those server responses: ciphertext, the wrapped
+  vault key, salts and plain metadata. Never decrypted entries, keys, master
+  passwords or derived hashes. The session, vault and keys queries
+  (`networkMode: "always"`) try the network first and read the saved copy
+  only on an `OFFLINE` error; 401, 403 and 5xx propagate as before. The copy
+  is deleted on sign-out (every tab), when the session check answers 401,
+  on account deletion, when another account signs in, and when the
+  preference is turned off. Locking keeps it. Offline, unlock opens the
+  saved wrapped key (a stale copy just fails as a wrong password) and skips
+  the format claim; `useFormatUpgrade`, the passkey list and mark-used don't
+  start, the breach check refuses, and `VaultShell` shows `OfflineBanner`.
+  Legacy (`keyVersion` 1) accounts can't unlock offline. The copy lets
+  someone holding the device guess master passwords without the server's
+  rate limit; the Data settings toggle says so.
 - Render user content as text only. No `dangerouslySetInnerHTML`.
 - The CSP in `apps/web/vercel.json` allows scripts from `'self'` only; no
   inline scripts (theme bootstrapping lives in `public/theme-init.js`).

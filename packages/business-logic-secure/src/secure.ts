@@ -20,6 +20,11 @@ import { useConfirmMasterPassword, usePasskeyGate } from "./query/identity";
 import { useVaultGuards } from "./query/lock";
 import { useChangeMasterPassword } from "./query/masterPassword";
 import {
+	useIsOffline,
+	useOfflineCopy,
+	useSetOfflineCopy,
+} from "./query/offline";
+import {
 	useActiveSessions,
 	useRevokeOtherSessions,
 	useRevokeSession,
@@ -62,6 +67,11 @@ import {
 } from "./query/vault";
 
 const secure = {
+	app: {
+		useIsOffline,
+		useOfflineCopy,
+		useSetOfflineCopy,
+	},
 	auth: {
 		useSession,
 		useLogin,

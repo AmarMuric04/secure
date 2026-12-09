@@ -13,12 +13,14 @@ import {
 	useIsVaultUnlocked,
 } from "../../vaultSession";
 import { useSession } from "../auth/hooks";
+import { useIsOffline } from "../offline/hooks";
 import { usePasskeys } from "../user/hooks";
 
 const usePasskeyGate = () => {
 	const { data: user } = useSession();
 	const isUnlocked = useIsVaultUnlocked();
-	const passkeys = usePasskeys({ enabled: isUnlocked });
+	const isOffline = useIsOffline();
+	const passkeys = usePasskeys({ enabled: isUnlocked && !isOffline });
 
 	const ownPasskeys = passkeys.data ?? [];
 	const requireForAll = user?.settings.requirePasskeyToReveal ?? false;

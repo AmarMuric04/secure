@@ -6,6 +6,7 @@ import {
 import { Download, FileArchive, FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
 
+import { PreferenceSwitch } from "@/components/shared/PreferenceSwitch";
 import { SettingsPageHeader } from "@/components/shared/SettingsPageHeader";
 import {
 	SettingsRow,
@@ -23,6 +24,8 @@ const DataSettingsPage: React.FC = () => {
 		includeDeleted: false,
 		includePrivate: true,
 	});
+	const isOfflineCopyOn = secure.app.useOfflineCopy();
+	const setOfflineCopy = secure.app.useSetOfflineCopy();
 	const { addToast } = useToast();
 
 	const [importSource, setImportSource] =
@@ -57,6 +60,17 @@ const DataSettingsPage: React.FC = () => {
 				message: error instanceof Error ? error.message : undefined,
 			});
 		}
+	};
+
+	const handleOfflineCopyChange = (isEnabled: boolean) => {
+		setOfflineCopy.mutate(isEnabled, {
+			onError: (error) =>
+				addToast({
+					type: "error",
+					title: "Could not update the offline copy",
+					message: error.message,
+				}),
+		});
 	};
 
 	const handleBackupFile = async (file: File) => {
@@ -134,6 +148,19 @@ const DataSettingsPage: React.FC = () => {
 							Download
 						</Button>
 					</SettingsRow>
+				</SettingsSection>
+
+				<SettingsSection
+					title="This device"
+					description="Settings here apply only to this browser"
+				>
+					<PreferenceSwitch
+						label="Keep an offline copy on this device"
+						description="Unlock and read your vault without a connection. The copy is encrypted, but lets someone with this device try guessing your master password without the server's limit on attempts."
+						isChecked={isOfflineCopyOn}
+						isDisabled={setOfflineCopy.isPending}
+						onChange={handleOfflineCopyChange}
+					/>
 				</SettingsSection>
 			</div>
 

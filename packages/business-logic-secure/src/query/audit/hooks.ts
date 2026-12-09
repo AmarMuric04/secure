@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { updateEntryPayloads } from "secure-service";
 
+import { readIsOffline } from "../../offlineCopy";
 import { DEFAULT_PASSWORD_MAX_AGE_DAYS } from "../../service/passwordAge";
 import { auditVault } from "../../service/securityAudit";
 import type { decryptVault } from "../../service/vaultEntries";
@@ -56,6 +57,16 @@ const useMarkPasswordUsed = () => {
 			>["passwords"][number],
 		) => {
 			const usedAt = new Date().toISOString();
+
+			if (readIsOffline()) {
+				return {
+					id: entry.id,
+					revision: entry.revision,
+					usedAt,
+					isSaved: false,
+				};
+			}
+
 			const { updatedCount } = await updateEntryPayloads([
 				await resealEntry({ ...entry, lastUsedAt: usedAt }),
 			]);
