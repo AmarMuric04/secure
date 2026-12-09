@@ -84,6 +84,7 @@ const isTile = (id: string) =>
 const useHomeDrag = ({
 	onDrop,
 	onLeaveFolder,
+	isPlacementOff,
 }: {
 	onDrop: (drop: {
 		activeId: string;
@@ -92,6 +93,7 @@ const useHomeDrag = ({
 		isArmed: boolean;
 	}) => void;
 	onLeaveFolder: () => void;
+	isPlacementOff: boolean;
 }) => {
 	const sensors = useSensors(
 		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -204,9 +206,13 @@ const useHomeDrag = ({
 			overId && event.over && point
 				? {
 						id: overId,
-						zone: isTile(overId)
-							? readZone({ x: point.x, rect: event.over.rect })
-							: ("center" as const),
+						zone:
+							isTile(overId) && !isPlacementOff
+								? readZone({
+										x: point.x,
+										rect: event.over.rect,
+									})
+								: ("center" as const),
 					}
 				: null;
 

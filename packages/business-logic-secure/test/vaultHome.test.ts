@@ -188,33 +188,40 @@ describe("searching the home grid", () => {
 			{ id: "epic", title: "Epic", categoryId: "games" },
 			{ id: "slack", title: "Slack", categoryId: "work" },
 			{ id: "bank", title: "Bank", categoryId: null },
+			{ id: "stripe", title: "Stripe", categoryId: null },
 		],
 		layout: {},
 	});
 
-	test("keeps folders holding a match, showing only the matches", () => {
+	test("matches come first, then every folder, the unmatched ones dimmed", () => {
 		const narrowed = narrowHomeGrid({
 			grid,
 			query: "st",
-			matchingIds: new Set(["steam"]),
+			matchingIds: new Set(["steam", "stripe"]),
 		});
 
-		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["games"]);
-		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
-			"steam",
+		expect(narrowed.tiles.map(({ id }) => id)).toEqual([
+			"stripe",
+			"games",
+			"work",
+		]);
+		expect([...narrowed.dimmedIds]).toEqual(["work"]);
+		expect(narrowed.folders.map(({ entries }) => entries.length)).toEqual([
+			1, 1,
 		]);
 	});
 
 	test("a folder whose name matches keeps everything in it", () => {
 		const narrowed = narrowHomeGrid({
 			grid,
-			query: "wor",
-			matchingIds: new Set(["bank"]),
+			query: "gam",
+			matchingIds: new Set(),
 		});
 
-		expect(narrowed.tiles.map(({ id }) => id)).toEqual(["work", "bank"]);
+		expect(narrowed.dimmedIds.has("games")).toBe(false);
 		expect(narrowed.folders[0]?.entries.map(({ id }) => id)).toEqual([
-			"slack",
+			"epic",
+			"steam",
 		]);
 	});
 });

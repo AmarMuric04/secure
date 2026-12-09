@@ -54,13 +54,14 @@ const VaultHome: React.FC<{
 		isWeakOnly: false,
 		isFavoritesOnly,
 	});
-	const shownGrid = query
+	const narrowed = query
 		? narrowHomeGrid({
 				grid,
 				query,
 				matchingIds: new Set(matches.map(({ id }) => id)),
 			})
-		: grid;
+		: null;
+	const shownGrid = narrowed ?? grid;
 	const flatEntries = isFavoritesOnly
 		? sortVaultEntries({ entries: matches, field: "title", order: "asc" })
 		: null;
@@ -82,6 +83,7 @@ const VaultHome: React.FC<{
 	const drag = useHomeDrag({
 		onDrop: drop.handleDrop,
 		onLeaveFolder: () => handleCloseFolder(),
+		isPlacementOff: !!query,
 	});
 
 	const activeEntry = passwords.find(
@@ -203,6 +205,7 @@ const VaultHome: React.FC<{
 				>
 					<HomeGrid
 						grid={shownGrid}
+						dimmedIds={narrowed?.dimmedIds}
 						flatEntries={flatEntries}
 						categories={categories}
 						target={drag.target}

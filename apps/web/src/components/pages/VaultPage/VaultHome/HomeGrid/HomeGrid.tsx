@@ -25,6 +25,7 @@ const HomeGrid: React.FC<{
 	flatEntries: Awaited<ReturnType<typeof decryptVault>>["passwords"] | null;
 	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
 	target: { id: string; zone: "before" | "after" | "center" } | null;
+	dimmedIds?: Set<string>;
 	armedId: string | null;
 	isDragDisabled: boolean;
 	onOpenEntry: (id: string) => void;
@@ -48,6 +49,7 @@ const HomeGrid: React.FC<{
 	flatEntries,
 	categories,
 	target,
+	dimmedIds,
 	armedId,
 	isDragDisabled,
 	onOpenEntry,
@@ -91,6 +93,7 @@ const HomeGrid: React.FC<{
 						category={tile.folder.category}
 						entries={tile.folder.entries}
 						isDragDisabled={isDragDisabled}
+						isDimmed={!!dimmedIds?.has(tile.id)}
 						isTargeted={
 							target?.id === `folder:${tile.id}` &&
 							target.zone === "center"

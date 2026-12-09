@@ -13,6 +13,7 @@ const FolderTile: React.FC<{
 	category: Awaited<ReturnType<typeof decryptVault>>["categories"][number];
 	entries: Awaited<ReturnType<typeof decryptVault>>["passwords"];
 	isDragDisabled: boolean;
+	isDimmed: boolean;
 	isTargeted: boolean;
 	dropSide: "before" | "after" | null;
 	onOpen: (id: string) => void;
@@ -30,6 +31,7 @@ const FolderTile: React.FC<{
 	category,
 	entries,
 	isDragDisabled,
+	isDimmed,
 	isTargeted,
 	dropSide,
 	onOpen,
@@ -53,7 +55,12 @@ const FolderTile: React.FC<{
 			onRename={onRename}
 			onDelete={onDelete}
 		>
-			<div className="relative flex flex-col items-center gap-1.5">
+			<div
+				className={cn(
+					"relative flex flex-col items-center gap-1.5 transition-opacity duration-200",
+					isDimmed && !isTargeted && "opacity-45",
+				)}
+			>
 				{dropSide && <DropMarker side={dropSide} />}
 				<button
 					ref={handleRef}
