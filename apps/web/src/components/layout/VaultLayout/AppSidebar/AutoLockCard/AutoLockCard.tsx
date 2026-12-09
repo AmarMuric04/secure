@@ -31,7 +31,9 @@ const AutoLockCard: React.FC<{ lockAtRef: React.RefObject<number> }> = ({
 	return (
 		<>
 			<div className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 ring-1 ring-sidebar-border group-data-[collapsible=icon]:hidden">
-				<Lock className="size-4 shrink-0 text-subtle" />
+				<span className="-mx-1 grid size-6 shrink-0 place-items-center">
+					<Lock className="size-4 text-subtle" />
+				</span>
 				<div className="min-w-0 leading-tight">
 					<p className="text-xs text-subtle">Auto-lock in</p>
 					<p className="text-sm font-medium tabular-nums">
