@@ -2,6 +2,7 @@ import { DndContext, DragOverlay, MeasuringStrategy } from "@dnd-kit/core";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	buildHomeGrid,
+	narrowHomeGrid,
 	type decryptVault,
 	filterVaultEntries,
 	secure,
@@ -46,27 +47,37 @@ const VaultHome: React.FC<{
 		entries: passwords,
 		layout: vault.data?.layout ?? {},
 	});
-	const isFlat = !!query || isFavoritesOnly;
-	const flatEntries = isFlat
-		? sortVaultEntries({
-				entries: filterVaultEntries({
-					entries: passwords,
-					query,
-					categoryId: null,
-					isWeakOnly: false,
-					isFavoritesOnly,
-				}),
-				field: "title",
-				order: "asc",
+	const matches = filterVaultEntries({
+		entries: passwords,
+		query,
+		categoryId: null,
+		isWeakOnly: false,
+		isFavoritesOnly,
+	});
+	const shownGrid = query
+		? narrowHomeGrid({
+				grid,
+				query,
+				matchingIds: new Set(matches.map(({ id }) => id)),
 			})
+		: grid;
+	const flatEntries = isFavoritesOnly
+		? sortVaultEntries({ entries: matches, field: "title", order: "asc" })
 		: null;
-	const openFolder = isFlat
-		? undefined
-		: grid.folders.find((folder) => folder.category.id === categoryId);
+	const findOpenFolder = (folders: typeof grid.folders) =>
+		isFavoritesOnly
+			? undefined
+			: folders.find((folder) => folder.category.id === categoryId);
+	const openFolder = findOpenFolder(shownGrid.folders);
 	const selectedEntry =
 		passwords.find((entry) => entry.id === selectedId) ?? null;
 
-	const drop = useHomeDrop({ passwords, categories, grid, openFolder });
+	const drop = useHomeDrop({
+		passwords,
+		categories,
+		grid,
+		openFolder: findOpenFolder(grid.folders),
+	});
 
 	const drag = useHomeDrag({
 		onDrop: drop.handleDrop,
@@ -191,7 +202,7 @@ const VaultHome: React.FC<{
 					onDragCancel={drag.handleDragCancel}
 				>
 					<HomeGrid
-						grid={grid}
+						grid={shownGrid}
 						flatEntries={flatEntries}
 						categories={categories}
 						target={drag.target}
