@@ -1,2 +1,2 @@
 export { IdentityGateProvider } from "./IdentityGate";
-export { useIdentityGate } from "./identityGateContext";
+export { IdentityGateContext, useIdentityGate } from "./identityGateContext";
