@@ -26,6 +26,7 @@ import {
 	runDeferredUnlock,
 } from "../../vaultSession";
 import { signOutEverywhere } from "../lock/purgeSensitiveState";
+import { saveSessionCopy } from "../offline/savedCopy";
 import { clearAccountData } from "./clearAccountData";
 import { mfaOptionsQueryOptions, sessionQueryOptions } from "./queryOptions";
 
@@ -41,6 +42,7 @@ const writeSignedInUser = async ({
 	await queryClient.cancelQueries({ queryKey });
 	queryClient.setQueryData(queryKey, user);
 	writeSessionHint(true);
+	await saveSessionCopy(user);
 };
 
 const useSession = () => useQuery(sessionQueryOptions());

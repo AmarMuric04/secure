@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateEntryPayloads } from "secure-service";
+import { assertOnline, updateEntryPayloads } from "secure-service";
 
 import { REQUEST_BATCH_LIMITS, toSizedBatches } from "../../service/batches";
 import {
@@ -21,6 +21,8 @@ const useCheckBreaches = () => {
 		mutationFn: async (
 			passwords: Awaited<ReturnType<typeof decryptVault>>["passwords"],
 		) => {
+			assertOnline();
+
 			const [breachCounts, catalog] = await Promise.all([
 				scanForBreaches({
 					passwords,

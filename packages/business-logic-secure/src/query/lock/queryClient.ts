@@ -20,7 +20,7 @@ const createQueryClient = () => {
 		mutationCache: new MutationCache({ onError: handleError }),
 		defaultOptions: {
 			queries: { staleTime: 30_000, refetchOnWindowFocus: false },
-			mutations: { gcTime: 0 },
+			mutations: { gcTime: 0, networkMode: "always" },
 		},
 	});
 

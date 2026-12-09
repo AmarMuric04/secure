@@ -42,6 +42,8 @@ import {
 	useVaultGeneration,
 } from "../../vaultSession";
 import { lockVault } from "../lock/purgeSensitiveState";
+import { useIsOffline } from "../offline/hooks";
+import { fetchLatestVaultKeys } from "./fetchLatestVaultKeys";
 import { vaultKeysQueryOptions, vaultQueryOptions } from "./queryOptions";
 
 const VAULT_QUERY_KEY = ["vault"];
@@ -91,12 +93,20 @@ const useVaultLock = () => {
 	return { isUnlocked, lock };
 };
 
-const useUnlockVault = () =>
-	useMutation({
+const useUnlockVault = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
 		mutationFn: async (password: string) => {
-			openVault(await openWithPassword(password));
+			openVault(
+				await openWithPassword({
+					password,
+					keys: await fetchLatestVaultKeys(queryClient),
+				}),
+			);
 		},
 	});
+};
 
 const useCreateMasterPassword = () => {
 	const queryClient = useQueryClient();
@@ -307,6 +317,7 @@ const useFormatUpgrade = () => {
 	const queryClient = useQueryClient();
 	const generation = useVaultGeneration();
 	const isUnlocked = useIsVaultUnlocked();
+	const isOffline = useIsOffline();
 
 	return useQuery({
 		queryKey: ["vaultFormat", generation],
@@ -342,7 +353,7 @@ const useFormatUpgrade = () => {
 
 			return { migratedCount };
 		},
-		enabled: isUnlocked,
+		enabled: isUnlocked && !isOffline,
 		staleTime: Infinity,
 		retry: false,
 	});

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { writeSessionHint } from "../../sessionHint";
+import { forgetOfflineCopy } from "../offline/savedCopy";
 import { mfaOptionsQueryOptions, sessionQueryOptions } from "./queryOptions";
 
 const SIGN_IN_QUERY_ROOTS = new Set<unknown>([
@@ -17,6 +18,7 @@ const clearAccountData = async (queryClient: QueryClient) => {
 	});
 	queryClient.setQueryData(queryKey, null);
 	writeSessionHint(false);
+	await forgetOfflineCopy();
 };
 
 export { clearAccountData };

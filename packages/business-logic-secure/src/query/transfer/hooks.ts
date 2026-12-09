@@ -15,6 +15,7 @@ import {
 	toImportedEntry,
 } from "../../service/vaultImport";
 import { openWithPassword } from "../../service/vaultKeys";
+import { fetchLatestVaultKeys } from "../vault/fetchLatestVaultKeys";
 
 const WRONG_BACKUP_PASSWORD_MESSAGE = "That password does not open this backup";
 
@@ -99,8 +100,10 @@ const useImportEntries = () => {
 	});
 };
 
-const useExportBackup = () =>
-	useMutation({
+const useExportBackup = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
 		mutationFn: async ({
 			masterPassword,
 			passwords,
@@ -108,7 +111,10 @@ const useExportBackup = () =>
 		}: {
 			masterPassword: string;
 		} & Parameters<typeof buildBackupPayload>[0]) => {
-			await openWithPassword(masterPassword);
+			await openWithPassword({
+				password: masterPassword,
+				keys: await fetchLatestVaultKeys(queryClient),
+			});
 
 			const sealed = await sealBackup({
 				password: masterPassword,
@@ -120,6 +126,7 @@ const useExportBackup = () =>
 			return JSON.stringify(toBackupEnvelope(sealed));
 		},
 	});
+};
 
 const useOpenBackup = () =>
 	useMutation({
