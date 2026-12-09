@@ -26,7 +26,6 @@ import {
 } from "../../service/vaultHome";
 
 const VAULT_QUERY_KEY = ["vault"];
-const HOME_MUTATION_KEY = ["vaultHome"];
 const NEW_FOLDER_STYLE = { icon: "folder", color: "#6b7280" };
 
 const readCachedVault = (queryClient: QueryClient) => {
@@ -281,24 +280,14 @@ const useVaultMutation = <Variables, Result>({
 		onMutate(variables);
 	};
 
-	const handleRefresh = () =>
+	const handleError = () =>
 		queryClient.invalidateQueries({ queryKey: VAULT_QUERY_KEY });
 
-	const handleSuccess = async () => {
-		if (queryClient.isMutating({ mutationKey: HOME_MUTATION_KEY }) > 1) {
-			return;
-		}
-
-		await handleRefresh();
-	};
-
 	return useMutation({
-		mutationKey: HOME_MUTATION_KEY,
 		scope: { id: "updatePassword" },
 		mutationFn,
 		onMutate: handleMutate,
-		onSuccess: handleSuccess,
-		onError: handleRefresh,
+		onError: handleError,
 	});
 };
 
