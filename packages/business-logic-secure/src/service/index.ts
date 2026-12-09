@@ -5,7 +5,7 @@ export {
 } from "./accountSecurity";
 export { DEMO_SELECTED_ENTRY_ID } from "./demoVault";
 export { toFaviconUrls } from "./faviconUrl";
-export { calculatePasswordStrength, STRENGTH_LABELS } from "./passwordStrength";
+export { STRENGTH_LABELS } from "./passwordStrength";
 export { type decryptVault } from "./vaultEntries";
 export { readRecoverySalts, recoverEntries } from "./entryRecovery";
 export {

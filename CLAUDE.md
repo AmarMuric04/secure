@@ -115,8 +115,11 @@ component only calls `mutate`.
   `{ passkey, backupCodes }`; call from a click), `useRemovePasskey()`
   (`{ id, password }`). The user carries `mfaEnabled` (any second factor) and
   `hasAuthenticatorApp`.
-- Plain exports: `calculatePasswordStrength(password)` →
-  `{ score, label, entropy, crackTime, feedback, isWeak }`, `STRENGTH_LABELS`,
+- Password strength: `secure.vault.usePasswordStrength(password)` →
+  `{ strength, isError, retry }`, where `strength` is
+  `{ score, label, entropy, crackTime, feedback, isWeak }` (zxcvbn-ts, loaded
+  on first use, so `null` until then or for an empty password).
+- Plain exports: `STRENGTH_LABELS`,
   `generatePassword(options)`, `generatePassphrase(options)`,
   `toFaviconUrls(url)`, `readErrorCause(error)`, and `type decryptVault` for
   typing props: `Awaited<ReturnType<typeof decryptVault>>["passwords"][number]`.

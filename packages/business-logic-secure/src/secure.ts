@@ -16,6 +16,7 @@ import {
 	useRevokeOtherSessions,
 	useRevokeSession,
 } from "./query/sessions";
+import { usePasswordStrength } from "./query/strength";
 import {
 	useExportBackup,
 	useImportEntries,
@@ -70,6 +71,7 @@ const secure = {
 		useVaultGuards,
 		useFormatUpgrade,
 		useCheckBreaches,
+		usePasswordStrength,
 		useVaultAudit,
 		useMarkPasswordUsed,
 		useUnlockVault,

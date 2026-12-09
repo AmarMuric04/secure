@@ -1,4 +1,6 @@
-const GUESSES_PER_SECOND = 10_000_000_000;
+import { translations } from "@zxcvbn-ts/language-en";
+
+const GUESSES_PER_SECOND = 10_000;
 const CRACK_TIME_THRESHOLDS = [
 	{ seconds: 1, label: "instantly" },
 	{ seconds: 60, label: "seconds" },
@@ -9,32 +11,23 @@ const CRACK_TIME_THRESHOLDS = [
 	{ seconds: 3_153_600_000, label: "years" },
 	{ seconds: 3_153_600_000_000, label: "centuries" },
 ] as const;
-const COMMON_PATTERNS = [
-	/^123/,
-	/321$/,
-	/abc/i,
-	/qwerty/i,
-	/password/i,
-	/(.)\1{2,}/,
-	/^[a-z]+$/i,
-	/^\d+$/,
-];
 const STRENGTH_LABELS = ["Very weak", "Weak", "Fair", "Strong", "Very strong"];
 
-const scoreLength = (length: number) => {
-	if (length < 8) {
-		return 0;
-	}
+const createEstimator = async () => {
+	const [{ ZxcvbnFactory }, common] = await Promise.all([
+		import("@zxcvbn-ts/core"),
+		import("@zxcvbn-ts/language-common"),
+	]);
 
-	if (length < 12) {
-		return 1;
-	}
-
-	return length < 16 ? 2 : 3;
+	return new ZxcvbnFactory({
+		translations,
+		graphs: common.adjacencyGraphs,
+		dictionary: common.dictionary,
+	});
 };
 
-const estimateCrackTime = (entropy: number) => {
-	const seconds = 2 ** entropy / GUESSES_PER_SECOND / 2;
+const estimateCrackTime = (guessesLog10: number) => {
+	const seconds = 10 ** guessesLog10 / GUESSES_PER_SECOND / 2;
 
 	return (
 		CRACK_TIME_THRESHOLDS.find((threshold) => seconds < threshold.seconds)
@@ -42,50 +35,30 @@ const estimateCrackTime = (entropy: number) => {
 	);
 };
 
-const calculatePasswordStrength = (password: string) => {
-	const classes = {
-		lowercase: /[a-z]/.test(password),
-		uppercase: /[A-Z]/.test(password),
-		numbers: /\d/.test(password),
-		symbols: /[^\dA-Za-z]/.test(password),
-	};
-	const varietyCount = Object.values(classes).filter(Boolean).length;
-	const hasCommonPattern = COMMON_PATTERNS.some((pattern) =>
-		pattern.test(password),
-	);
-	const rawScore = Math.max(
-		0,
-		scoreLength(password.length) +
-			varietyCount -
-			(hasCommonPattern ? 1 : 0),
-	);
-	const score = Math.min(4, Math.floor(rawScore / 2));
-	const charsetSize =
-		(classes.lowercase ? 26 : 0) +
-		(classes.uppercase ? 26 : 0) +
-		(classes.numbers ? 10 : 0) +
-		(classes.symbols ? 32 : 0);
-	const entropy = password.length * Math.log2(charsetSize || 1);
-	const feedback = [
-		password.length < 8 ? "Use at least 8 characters" : null,
-		password.length >= 8 && password.length < 12
-			? "Consider using 12+ characters for better security"
-			: null,
-		classes.lowercase ? null : "Add lowercase letters",
-		classes.uppercase ? null : "Add uppercase letters",
-		classes.numbers ? null : "Add numbers",
-		classes.symbols ? null : "Add special characters",
-		hasCommonPattern ? "Avoid common patterns" : null,
-	].filter((message) => message !== null);
+const toStrength = (
+	result: ReturnType<Awaited<ReturnType<typeof createEstimator>>["check"]>,
+) => ({
+	score: Number(result.score),
+	label: STRENGTH_LABELS[result.score] ?? "Very weak",
+	entropy: Math.round(result.guessesLog10 * Math.log2(10)),
+	crackTime: estimateCrackTime(result.guessesLog10),
+	feedback: [result.feedback.warning, ...result.feedback.suggestions]
+		.filter((message) => !!message)
+		.slice(0, 3),
+	isWeak: result.score <= 1,
+});
 
-	return {
-		score,
-		label: STRENGTH_LABELS[score] ?? "Very weak",
-		entropy: Math.round(entropy),
-		crackTime: estimateCrackTime(entropy),
-		feedback: feedback.slice(0, 3),
-		isWeak: score <= 1,
-	};
+let estimator: ReturnType<typeof createEstimator> | null = null;
+
+const loadPasswordStrength = async () => {
+	estimator ??= createEstimator().catch((error: unknown) => {
+		estimator = null;
+
+		throw error;
+	});
+	const loaded = await estimator;
+
+	return (password: string) => toStrength(loaded.check(password));
 };
 
-export { calculatePasswordStrength, STRENGTH_LABELS };
+export { loadPasswordStrength, STRENGTH_LABELS };

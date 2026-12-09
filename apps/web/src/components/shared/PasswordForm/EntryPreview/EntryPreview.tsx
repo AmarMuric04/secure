@@ -1,5 +1,4 @@
 import {
-	calculatePasswordStrength,
 	secure,
 	toWebsiteLink,
 	type toPasswordFormValues,
@@ -17,12 +16,12 @@ const EntryPreview: React.FC<{
 	values: ReturnType<typeof toPasswordFormValues>;
 }> = ({ values }) => {
 	const { data: vault } = secure.vault.useVault({ includeDeleted: false });
+	const { strength } = secure.vault.usePasswordStrength(values.password);
 
 	const category = vault?.categories.find(
 		(candidate) => candidate.id === values.categoryId,
 	);
 	const website = toWebsiteLink(values.url.trim() || undefined);
-	const strength = calculatePasswordStrength(values.password);
 	const maskLength = Math.min(values.password.length, MAX_MASK_DOTS);
 
 	return (
@@ -76,7 +75,7 @@ const EntryPreview: React.FC<{
 							</span>
 						)}
 					</span>
-					{values.password && (
+					{strength && (
 						<VaultStrengthBars
 							strength={strength.score}
 							isStacked
