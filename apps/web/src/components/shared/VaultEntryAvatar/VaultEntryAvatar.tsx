@@ -4,9 +4,18 @@ import { SiteIcon } from "@/components/shared/SiteIcon";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-	xs: { box: "size-3.5 rounded-[4px] text-[7px]", image: "size-2.5" },
-	md: { box: "size-9 rounded-[11px] text-sm", image: "size-5" },
-	lg: { box: "size-15 rounded-[17px] text-[22px]", image: "size-8" },
+	xs: {
+		box: "size-3.5 rounded-[4px] text-[7px]",
+		image: "size-2.5 rounded-[2px]",
+	},
+	md: {
+		box: "size-9 rounded-[11px] text-sm",
+		image: "size-5 rounded-[5px] shadow-sm",
+	},
+	lg: {
+		box: "size-15 rounded-[17px] text-[22px]",
+		image: "size-8.5 rounded-[9px] shadow-md",
+	},
 };
 
 const VaultEntryAvatar: React.FC<{
@@ -27,7 +36,6 @@ const VaultEntryAvatar: React.FC<{
 				title={entry.title}
 				url={entry.url}
 				imageClassName={cn("relative", SIZES[size].image)}
-				fillImageClassName="relative size-full object-cover"
 				backdropClassName="absolute inset-0 size-full scale-150 object-cover blur-md brightness-50 saturate-150"
 			/>
 		</span>
