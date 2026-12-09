@@ -3,17 +3,10 @@ import type { buildHomeGrid, decryptVault } from "business-logic-secure";
 
 import { FolderTile } from "../FolderTile";
 import { HomeTile } from "../HomeTile";
+import { TileSlot } from "../TileSlot";
 
 const GRID_CLASS_NAME =
 	"grid animate-reveal grid-cols-4 gap-x-3 gap-y-6 px-4 pb-10 sm:grid-cols-6 sm:px-6 lg:grid-cols-8";
-
-const readDropSide = ({
-	target,
-	id,
-}: {
-	target: { id: string; zone: "before" | "after" | "center" } | null;
-	id: string;
-}) => (target?.id === id && target.zone !== "center" ? target.zone : null);
 
 const HomeGrid: React.FC<{
 	grid: ReturnType<
@@ -73,7 +66,6 @@ const HomeGrid: React.FC<{
 						entry={entry}
 						categories={categories}
 						isArmed={false}
-						dropSide={null}
 						isDragDisabled
 						onOpen={onOpenEntry}
 						onMove={onMove}
@@ -86,43 +78,35 @@ const HomeGrid: React.FC<{
 
 	return (
 		<div ref={setNodeRef} className={GRID_CLASS_NAME}>
-			{grid.tiles.map((tile) =>
-				tile.kind === "folder" ? (
-					<FolderTile
-						key={tile.id}
-						category={tile.folder.category}
-						entries={tile.folder.entries}
-						isDragDisabled={isDragDisabled}
-						isDimmed={!!dimmedIds?.has(tile.id)}
-						isTargeted={
-							target?.id === `folder:${tile.id}` &&
-							target.zone === "center"
-						}
-						dropSide={readDropSide({
-							target,
-							id: `folder:${tile.id}`,
-						})}
-						onOpen={onOpenFolder}
-						onRename={onRenameFolder}
-						onDelete={onDeleteFolder}
-					/>
-				) : (
-					<HomeTile
-						key={tile.id}
-						entry={tile.entry}
-						categories={categories}
-						isArmed={armedId === `entry:${tile.id}`}
-						dropSide={readDropSide({
-							target,
-							id: `entry:${tile.id}`,
-						})}
-						isDragDisabled={isDragDisabled}
-						onOpen={onOpenEntry}
-						onMove={onMove}
-						onTrash={onTrash}
-					/>
-				),
-			)}
+			{grid.tiles.map((tile) => (
+				<TileSlot key={tile.id}>
+					{tile.kind === "folder" ? (
+						<FolderTile
+							category={tile.folder.category}
+							entries={tile.folder.entries}
+							isDragDisabled={isDragDisabled}
+							isDimmed={!!dimmedIds?.has(tile.id)}
+							isTargeted={
+								target?.id === `folder:${tile.id}` &&
+								target.zone === "center"
+							}
+							onOpen={onOpenFolder}
+							onRename={onRenameFolder}
+							onDelete={onDeleteFolder}
+						/>
+					) : (
+						<HomeTile
+							entry={tile.entry}
+							categories={categories}
+							isArmed={armedId === `entry:${tile.id}`}
+							isDragDisabled={isDragDisabled}
+							onOpen={onOpenEntry}
+							onMove={onMove}
+							onTrash={onTrash}
+						/>
+					)}
+				</TileSlot>
+			))}
 		</div>
 	);
 };

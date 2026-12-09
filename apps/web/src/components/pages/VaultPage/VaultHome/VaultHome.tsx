@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
 	buildHomeGrid,
 	narrowHomeGrid,
+	previewHomeGrid,
 	type decryptVault,
 	filterVaultEntries,
 	secure,
@@ -25,6 +26,7 @@ import { VaultHomeSkeleton } from "./VaultHomeSkeleton";
 
 const ENTRY_PREFIX = "entry:";
 const FOLDER_PREFIX = "folder:";
+const toTileId = (dropId: string) => dropId.slice(dropId.indexOf(":") + 1);
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
 const VaultHome: React.FC<{
@@ -85,6 +87,19 @@ const VaultHome: React.FC<{
 		onLeaveFolder: () => handleCloseFolder(),
 		isPlacementOff: !!query,
 	});
+
+	const previewGrid = previewHomeGrid({
+		grid: shownGrid,
+		entries: passwords,
+		activeId: drag.activeId ? toTileId(drag.activeId) : null,
+		placement: drag.placement
+			? {
+					targetId: toTileId(drag.placement.id),
+					side: drag.placement.side,
+				}
+			: null,
+	});
+	const shownOpenFolder = findOpenFolder(previewGrid.folders);
 
 	const activeEntry = passwords.find(
 		(entry) => `${ENTRY_PREFIX}${entry.id}` === drag.activeId,
@@ -204,7 +219,7 @@ const VaultHome: React.FC<{
 					onDragCancel={drag.handleDragCancel}
 				>
 					<HomeGrid
-						grid={shownGrid}
+						grid={previewGrid}
 						dimmedIds={narrowed?.dimmedIds}
 						flatEntries={flatEntries}
 						categories={categories}
@@ -219,14 +234,13 @@ const VaultHome: React.FC<{
 						onDeleteFolder={handleDeleteFolder}
 					/>
 
-					{openFolder && (
+					{shownOpenFolder && (
 						<FolderView
-							key={`${openFolder.category.id}-${openFolder.category.name}`}
-							category={openFolder.category}
-							entries={openFolder.entries}
+							key={`${shownOpenFolder.category.id}-${shownOpenFolder.category.name}`}
+							category={shownOpenFolder.category}
+							entries={shownOpenFolder.entries}
 							categories={categories}
 							isDragging={!!drag.activeId}
-							target={drag.target}
 							onOpenEntry={handleOpenEntry}
 							onMove={drop.handleMove}
 							onRename={handleRename}
