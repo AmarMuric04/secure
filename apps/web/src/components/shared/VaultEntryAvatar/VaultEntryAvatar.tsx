@@ -17,7 +17,7 @@ const VaultEntryAvatar: React.FC<{
 	return (
 		<span
 			className={cn(
-				"grid shrink-0 place-items-center overflow-hidden bg-muted font-semibold text-muted-foreground ring-1 ring-border ring-inset",
+				"relative isolate grid shrink-0 place-items-center overflow-hidden bg-muted font-semibold text-muted-foreground ring-1 ring-border ring-inset",
 				SIZES[size].box,
 				className,
 			)}
@@ -26,8 +26,9 @@ const VaultEntryAvatar: React.FC<{
 				key={entry.id}
 				title={entry.title}
 				url={entry.url}
-				imageClassName={SIZES[size].image}
-				fillImageClassName="size-full bg-white object-cover"
+				imageClassName={cn("relative", SIZES[size].image)}
+				fillImageClassName="relative size-full object-cover"
+				backdropClassName="absolute inset-0 size-full scale-150 object-cover blur-md brightness-50 saturate-150"
 			/>
 		</span>
 	);
