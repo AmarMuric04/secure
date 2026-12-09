@@ -8,6 +8,7 @@ import {
 	writeOfflineCopyEnabled,
 } from "../../offlineCopy";
 import { clearOfflineRecords } from "../../offlineStore";
+import { fetchLatestVaultKeys } from "../vault/fetchLatestVaultKeys";
 
 const SAVED_QUERY_ROOTS = new Set<unknown>(["session", "vaultKeys", "vault"]);
 
@@ -34,9 +35,13 @@ const useSetOfflineCopy = () => {
 				return;
 			}
 
-			await queryClient.invalidateQueries({
-				predicate: (query) => SAVED_QUERY_ROOTS.has(query.queryKey[0]),
-			});
+			await Promise.all([
+				queryClient.invalidateQueries({
+					predicate: (query) =>
+						SAVED_QUERY_ROOTS.has(query.queryKey[0]),
+				}),
+				fetchLatestVaultKeys(queryClient),
+			]);
 		},
 	});
 };
