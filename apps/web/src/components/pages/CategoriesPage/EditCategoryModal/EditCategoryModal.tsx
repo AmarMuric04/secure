@@ -17,7 +17,12 @@ const EditCategoryModal: React.FC<{
 		color: string;
 	}) => {
 		updateCategory.mutate(
-			{ ...category, ...values },
+			{
+				...category,
+				...values,
+				isAutoNamed:
+					category.isAutoNamed && values.name === category.name,
+			},
 			{
 				onSuccess: () => {
 					onClose();

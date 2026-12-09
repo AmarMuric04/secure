@@ -153,6 +153,7 @@ const settingsSchema = z
 			z.literal(365),
 		]),
 		requirePasskeyToReveal: z.boolean(),
+		vaultLayout: z.enum(["list", "home"]),
 		passkeyGraceMinutes: z.union([
 			z.literal(0),
 			z.literal(1),

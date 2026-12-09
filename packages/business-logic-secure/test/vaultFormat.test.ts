@@ -160,7 +160,12 @@ describe("decrypting a vault in both formats", () => {
 			encryptionVersion: 2,
 			...(await sealCategory({
 				id: categoryId,
-				details: { name: "Private", icon: "🔒", color: "#000000" },
+				details: {
+					name: "Private",
+					icon: "🔒",
+					color: "#000000",
+					isAutoNamed: false,
+				},
 			})),
 		});
 		const vault = await decryptVault({

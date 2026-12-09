@@ -101,6 +101,12 @@ export {
 	suggestWebsite,
 } from "./websiteSuggestions";
 export {
+	buildHomeGrid,
+	NEW_FOLDER_NAME,
+	readFolderNaming,
+	suggestFolder,
+} from "./vaultHome";
+export {
 	buildVaultAnalytics,
 	countPasswordsByCategory,
 	filterCategories,

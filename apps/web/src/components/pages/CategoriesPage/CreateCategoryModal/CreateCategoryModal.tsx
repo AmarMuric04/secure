@@ -17,16 +17,19 @@ const CreateCategoryModal: React.FC<{ onClose: () => void }> = ({
 		icon: string;
 		color: string;
 	}) => {
-		createCategory.mutate(values, {
-			onSuccess: () => {
-				onClose();
-				addToast({
-					type: "success",
-					title: "Category created",
-					message: `${values.name} is ready to use`,
-				});
+		createCategory.mutate(
+			{ ...values, isAutoNamed: false },
+			{
+				onSuccess: () => {
+					onClose();
+					addToast({
+						type: "success",
+						title: "Category created",
+						message: `${values.name} is ready to use`,
+					});
+				},
 			},
-		});
+		);
 	};
 
 	return (

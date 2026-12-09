@@ -10,6 +10,7 @@ interface Toast {
 	title: string;
 	message?: string;
 	duration?: number;
+	action?: { label: string; onClick: () => void };
 }
 
 interface ToastContextType {
@@ -107,6 +108,18 @@ function ToastItem({
 						<p className="mt-0.5 text-sm text-muted-foreground">
 							{toast.message}
 						</p>
+					)}
+					{toast.action && (
+						<button
+							type="button"
+							onClick={() => {
+								toast.action?.onClick();
+								onRemove(toast.id);
+							}}
+							className="mt-1.5 text-sm font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] hover:decoration-foreground"
+						>
+							{toast.action.label}
+						</button>
 					)}
 				</div>
 				<button

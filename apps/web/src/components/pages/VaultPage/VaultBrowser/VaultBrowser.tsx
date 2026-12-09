@@ -16,12 +16,14 @@ const VaultBrowser: React.FC<{
 	isFavoritesOnly: boolean;
 	selectedId: string | null;
 	hasKeyboardShortcuts: boolean;
+	layoutToggle?: React.ReactNode;
 }> = ({
 	vault,
 	categoryId,
 	isFavoritesOnly,
 	selectedId,
 	hasKeyboardShortcuts,
+	layoutToggle,
 }) => {
 	const isMobile = useIsMobile();
 
@@ -36,7 +38,12 @@ const VaultBrowser: React.FC<{
 			isFavoritesOnly={isFavoritesOnly}
 			selectedId={selectedId}
 			hasKeyboardShortcuts={hasKeyboardShortcuts}
-			headerActions={headerActions}
+			headerActions={
+				<>
+					{layoutToggle}
+					{headerActions}
+				</>
+			}
 		/>
 	);
 

@@ -47,7 +47,7 @@ const useImportEntries = () => {
 						encryptionVersion: 2,
 						...(await sealCategory({
 							id,
-							details: { name, icon, color },
+							details: { name, icon, color, isAutoNamed: false },
 						})),
 					});
 
