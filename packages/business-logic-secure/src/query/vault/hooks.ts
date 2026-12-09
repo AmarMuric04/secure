@@ -256,6 +256,7 @@ const useUpdateCategory = () =>
 			name,
 			icon,
 			color,
+			isAutoNamed,
 		}: Parameters<typeof sealCategory>[0]["details"] & {
 			id: string;
 			revision: number;
@@ -265,7 +266,7 @@ const useUpdateCategory = () =>
 				encryptionVersion: 2,
 				payload: await sealCategory({
 					id,
-					details: { name, icon, color },
+					details: { name, icon, color, isAutoNamed },
 				}),
 				expectedRevision: revision,
 			}),

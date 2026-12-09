@@ -4,6 +4,7 @@ import { SiteIcon } from "@/components/shared/SiteIcon";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
+	xs: { box: "size-3.5 rounded-[4px] text-[7px]", image: "size-2.5" },
 	md: { box: "size-9 rounded-[11px] text-sm", image: "size-5" },
 	lg: { box: "size-15 rounded-[17px] text-[22px]", image: "size-8" },
 };

@@ -38,14 +38,23 @@ const buildFormatMigration = async (
 		Promise.all(
 			vault.categories
 				.filter(isOutdated)
-				.map(async ({ id, revision, name, icon, color }) => ({
-					id,
-					expectedRevision: revision,
-					...(await sealCategory({
+				.map(
+					async ({
 						id,
-						details: { name, icon, color },
-					})),
-				})),
+						revision,
+						name,
+						icon,
+						color,
+						isAutoNamed,
+					}) => ({
+						id,
+						expectedRevision: revision,
+						...(await sealCategory({
+							id,
+							details: { name, icon, color, isAutoNamed },
+						})),
+					}),
+				),
 		),
 	]);
 

@@ -104,7 +104,11 @@ component only calls `mutate`.
   `useRestorePassword()` (id),
   `useCreateCategory()` (`{ name, icon, color }`), `useUpdateCategory()`
   (the full category: `{ id, revision, name, icon, color }`),
-  `useDeleteCategory()` (`{ id, moveTo? }`), `useFormatUpgrade()` (called
+  `useDeleteCategory()` (`{ id, moveTo? }`), `useMoveEntries()`
+  (`[{ id, categoryId }]` → `{ previous, deletedIds }`; renames folders whose
+  name was never chosen by hand and deletes them once empty),
+  `useCreateFolder()` (entry ids → `{ name, previous, deletedIds }`),
+  `useRenameFolder()` (`{ category, name, isAutoNamed }`), `useFormatUpgrade()` (called
   once in the unlocked vault layout). Every vault mutation invalidates the
   vault queries.
 - `secure.user`: `useUpdateProfile()` (`{ name?, settings? }`),
@@ -149,7 +153,9 @@ component only calls `mutate`.
 The user's settings come from `secure.auth.useSession().data.settings`
 (`theme`, `autoLockMinutes`, `clearClipboardSeconds`, `showPasswordStrength`,
 `defaultView`, `defaultSort`, `showFavicons`, `requirePasskeyToReveal`,
-`passkeyGraceMinutes`, email preferences).
+`passkeyGraceMinutes`, `vaultLayout` (`"list"` or `"home"`, the opt-in
+home-screen grid), email preferences). Categories carry `isAutoNamed` (sealed):
+true while the name came from `suggestFolder`, false once the user names it.
 
 Derivations (filtering, sorting, security reports, chart data, stats) go in
 `business-logic-secure/src/service/<topic>.ts` as pure functions exported from

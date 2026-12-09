@@ -29,6 +29,11 @@ const MAX_AGE_OPTIONS = PASSWORD_MAX_AGE_OPTIONS.map((days) => ({
 	label: formatMaxAgeOption(days),
 }));
 
+const LAYOUT_OPTIONS = [
+	{ value: "list", label: "List" },
+	{ value: "home", label: "Home screen" },
+] as const;
+
 const SORT_OPTIONS = [
 	{ value: "name", label: "Name" },
 	{ value: "updated", label: "Last updated" },
@@ -52,6 +57,14 @@ const VaultPreferences: React.FC<{
 
 	const handleSave = (changes: Partial<typeof settings>) => {
 		updateProfile.mutate({ settings: changes });
+	};
+
+	const handleLayoutChange = (value: string) => {
+		const option = LAYOUT_OPTIONS.find((layout) => layout.value === value);
+
+		if (option) {
+			handleSave({ vaultLayout: option.value });
+		}
 	};
 
 	const handleSortChange = (value: string) => {
@@ -101,6 +114,13 @@ const VaultPreferences: React.FC<{
 				title="Vault"
 				description="How your passwords are shown"
 			>
+				<PreferenceSelect
+					label="Layout"
+					description="Home screen shows entries as icons you can drag into folders"
+					value={settings.vaultLayout}
+					options={LAYOUT_OPTIONS}
+					onChange={handleLayoutChange}
+				/>
 				<PreferenceSelect
 					label="Default sort"
 					description="Order of entries in your vault list"

@@ -13,6 +13,7 @@ const settingsSchema = z.object({
 	showFavicons: z.boolean().catch(false),
 	passwordMaxAgeDays: z.number().catch(90),
 	requirePasskeyToReveal: z.boolean().catch(false),
+	vaultLayout: z.enum(["list", "home"]).catch("list"),
 	passkeyGraceMinutes: z.number().catch(5),
 });
 
