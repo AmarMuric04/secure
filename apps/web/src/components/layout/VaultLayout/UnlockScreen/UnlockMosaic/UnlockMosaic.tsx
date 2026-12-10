@@ -11,6 +11,7 @@ const SHADES = [
 	{ idle: "opacity-[0.12]", open: "opacity-95" },
 ];
 const WAVE_STEP_MS = 22;
+const GLINT_STEP_MS = 14;
 
 const toShade = ({ column, row }: { column: number; row: number }) =>
 	SHADES[(column * 7 + row * 13 + column * row) % SHADES.length];
@@ -29,6 +30,7 @@ const TILES = Array.from({ length: COLUMNS * ROWS }, (_, index) => ({
 			x: column * STEP,
 			y: row * STEP,
 			shade: toShade({ column, row }),
+			diagonal: column + row,
 			distance: Math.hypot(offsetX, offsetY),
 			angle: Math.atan2(offsetY, offsetX),
 		};
@@ -47,6 +49,7 @@ const UnlockMosaic: React.FC<{
 	className?: string;
 }> = ({ length, status, className }) => {
 	const isOpen = status === "open";
+	const isComplete = !isOpen && status !== "error" && length >= TILES.length;
 
 	return (
 		<div
@@ -76,6 +79,7 @@ const UnlockMosaic: React.FC<{
 								transitionDelay: isOpen
 									? `${Math.round(tile.distance * WAVE_STEP_MS)}ms`
 									: "0ms",
+								animationDelay: `${tile.diagonal * GLINT_STEP_MS}ms`,
 							}}
 							className={cn(
 								"motion-safe:transition-[fill,opacity] motion-safe:duration-300 motion-safe:ease-out-quint",
@@ -89,6 +93,7 @@ const UnlockMosaic: React.FC<{
 									"fill-band-accent",
 								!isOpen && !isLaid && "fill-band-foreground",
 								!isOpen && !isLaid && tile.shade?.idle,
+								isComplete && "motion-safe:animate-glint",
 							)}
 						/>
 					);
@@ -102,17 +107,24 @@ const UnlockMosaic: React.FC<{
 					style={{ transformOrigin: `${CENTER_X}px ${CENTER_Y}px` }}
 					className={cn(
 						"motion-safe:transition-[transform,fill] motion-safe:duration-700 motion-safe:ease-out-expo",
-						isOpen
-							? "scale-[1.0909] rotate-0 fill-band-foreground"
-							: "rotate-45 fill-band-accent",
+						isOpen &&
+							"scale-[1.0909] rotate-0 fill-band-foreground",
+						!isOpen && "fill-band-accent",
+						!isOpen &&
+							(isComplete ? "rotate-[405deg]" : "rotate-45"),
 					)}
 				/>
 			</svg>
 
 			<div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-band to-transparent" />
 
-			<p className="absolute bottom-6 left-7 font-mono text-[11px] tracking-wide text-band-muted max-sm:hidden">
-				AES-256-GCM · sealed on this device
+			<p
+				key={isComplete ? "complete" : "sealed"}
+				className="absolute bottom-6 left-7 font-mono text-[11px] tracking-wide text-band-muted motion-safe:animate-[hint-in_0.4s_var(--ease-out-quint)] max-sm:hidden"
+			>
+				{isComplete
+					? "Every tile in place. That's a long password."
+					: "AES-256-GCM · sealed on this device"}
 			</p>
 		</div>
 	);
