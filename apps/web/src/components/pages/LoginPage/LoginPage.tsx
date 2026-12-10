@@ -122,7 +122,7 @@ const LoginPage: React.FC = () => {
 					</form>
 
 					<p className="text-sm text-muted-foreground">
-						New to Sealed?{" "}
+						New to Tessera?{" "}
 						<Link
 							to="/register"
 							className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground"

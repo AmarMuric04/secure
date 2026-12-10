@@ -139,7 +139,7 @@ const RegisterPage: React.FC = () => {
 							/>
 							<span className="leading-relaxed text-muted-foreground">
 								I understand my master password encrypts my
-								vault on this device, and that Sealed can’t
+								vault on this device, and that Tessera can’t
 								reset it if I forget it.
 							</span>
 						</label>

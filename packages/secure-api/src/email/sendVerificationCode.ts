@@ -10,9 +10,9 @@ const sendVerificationCode = ({
 }) =>
 	sendEmail({
 		to: email,
-		subject: "Your verification code - Sealed",
+		subject: "Your verification code - Tessera",
 		html: verificationEmailHtml({ code }),
-		text: `Your Sealed verification code is: ${code}\n\nIt expires in 15 minutes. Never share this code with anyone.\n\nIf you didn't request this code, ignore this email.`,
+		text: `Your Tessera verification code is: ${code}\n\nIt expires in 15 minutes. Never share this code with anyone.\n\nIf you didn't request this code, ignore this email.`,
 		developmentLog: `Verification code for ${email}: ${code}`,
 	});
 

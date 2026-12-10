@@ -83,7 +83,7 @@ const DataSettingsPage: React.FC = () => {
 		>,
 	) => {
 		setImportSource({
-			label: `${backupFile?.name ?? "Backup file"} (Sealed backup)`,
+			label: `${backupFile?.name ?? "Backup file"} (Tessera backup)`,
 			isPlaintextFile: false,
 			entries: payload.entries,
 			invalid: [],
@@ -117,7 +117,7 @@ const DataSettingsPage: React.FC = () => {
 						/>
 					</SettingsRow>
 					<SettingsRow
-						label="From a Sealed backup"
+						label="From a Tessera backup"
 						description={`A ${BACKUP_FILE_EXTENSION} file you downloaded earlier`}
 					>
 						<FilePickerButton

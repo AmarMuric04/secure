@@ -51,7 +51,7 @@ const UnlockScreen: React.FC<{
 				)}
 			>
 				<VaultMark size="sm" />
-				Sealed
+				Tessera
 			</div>
 
 			<div

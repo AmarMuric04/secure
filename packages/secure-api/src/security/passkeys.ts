@@ -13,7 +13,7 @@ import type {
 	passkeyRegistrationSchema,
 } from "../http/schemas";
 
-const RELYING_PARTY_NAME = "Sealed";
+const RELYING_PARTY_NAME = "Tessera";
 const KNOWN_TRANSPORTS = new Set([
 	"ble",
 	"cable",
