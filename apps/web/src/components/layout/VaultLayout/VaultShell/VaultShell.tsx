@@ -2,6 +2,7 @@ import type { useLocation } from "@tanstack/react-router";
 import { motion } from "motion/react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui";
 import { EASE_OUT } from "@/lib/motion";
 import { PAGE_SCROLL_ID } from "@/lib/scroll";
@@ -32,9 +33,7 @@ const VaultShell: React.FC<{
 				<header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 md:hidden">
 					<SidebarTrigger className="size-9" />
 					<VaultMark size="sm" />
-					<span className="text-[15px] font-semibold tracking-tight">
-						Tessera
-					</span>
+					<Wordmark />
 				</header>
 
 				<OfflineBanner />

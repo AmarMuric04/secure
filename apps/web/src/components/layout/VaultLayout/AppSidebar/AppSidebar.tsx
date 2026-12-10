@@ -8,6 +8,7 @@ import { BarChart3, LayoutGrid, ShieldAlert, Star, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 import {
 	Sidebar,
 	SidebarContent,
@@ -53,12 +54,10 @@ const AppSidebar: React.FC<{
 				<Link
 					to="/vault"
 					aria-label="Tessera"
-					className="flex min-w-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight"
+					className="flex min-w-0 items-center gap-3"
 				>
 					<VaultMark size="sm" />
-					<span className="truncate group-data-[collapsible=icon]:hidden">
-						Tessera
-					</span>
+					<Wordmark className="truncate group-data-[collapsible=icon]:hidden" />
 				</Link>
 				<SidebarTrigger
 					aria-label={toggleLabel}

@@ -3,6 +3,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 
 const AuthHeader: React.FC = () => {
 	const { resolvedTheme, setTheme } = useTheme();
@@ -15,12 +16,9 @@ const AuthHeader: React.FC = () => {
 
 	return (
 		<header className="mx-auto flex h-18 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-			<Link
-				to="/"
-				className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
-			>
+			<Link to="/" className="flex items-center gap-3">
 				<VaultMark size="sm" />
-				Tessera
+				<Wordmark />
 			</Link>
 
 			<button

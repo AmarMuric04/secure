@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 import { EASE_OUT } from "@/lib/motion";
 
 const StandalonePage: React.FC<{
@@ -11,12 +12,9 @@ const StandalonePage: React.FC<{
 	return (
 		<div className="flex min-h-svh flex-col bg-background">
 			<header className="mx-auto flex h-18 w-full max-w-6xl items-center px-5 sm:px-8">
-				<Link
-					to="/"
-					className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
-				>
+				<Link to="/" className="flex items-center gap-3">
 					<VaultMark size="sm" />
-					Tessera
+					<Wordmark />
 				</Link>
 			</header>
 
