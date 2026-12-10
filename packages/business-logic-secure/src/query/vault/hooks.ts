@@ -217,6 +217,7 @@ const useUpdatePassword = () => {
 					entryId: id,
 					baseRevision: entry.revision,
 					payload,
+					conflictCopyId: createRecordId(),
 				}),
 			});
 		},

@@ -1,4 +1,4 @@
-import { createRecordId, decryptEntry, encryptEntry } from "crypto-service";
+import { decryptEntry, encryptEntry } from "crypto-service";
 import type { getVault } from "secure-service";
 import { z } from "zod";
 
@@ -253,10 +253,12 @@ const sealEntry = async ({
 
 const sealEntryCopy = async ({
 	entryId,
+	copyId,
 	sealed,
 	toTitle,
 }: {
 	entryId: string;
+	copyId: string;
 	sealed: {
 		keyEpoch: number;
 		encryptedData: string;
@@ -277,7 +279,7 @@ const sealEntryCopy = async ({
 	return {
 		title: opened.title,
 		copy: await sealEntry({
-			id: createRecordId(),
+			id: copyId,
 			entry: {
 				...opened,
 				title: toTitle(opened.title),

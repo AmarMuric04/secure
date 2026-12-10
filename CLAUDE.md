@@ -332,7 +332,10 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
     "create" | "update" | "trash", entryId, baseRevision, payload,
     createdAt }`, where `payload` is the sealed body exactly as the API
     receives it (`encryptionVersion`, `keyEpoch`, `encryptedData`, `iv`,
-    `categoryId`) or `null` for trash. Sealed at queue time with the
+    `categoryId`) or `null` for trash. An update also carries
+    `conflictCopyId` (made at queue time, the earliest kept through
+    coalescing): the id of its "(edited offline)" copy, so a repeated sync
+    hits `ID_TAKEN` instead of making a second copy. Sealed at queue time with the
     in-memory vault key; never plaintext. Coalescing: an edit of a queued
     create folds into it, repeated edits keep the earliest `baseRevision`
     and the latest payload, a trash of a queued create drops both.

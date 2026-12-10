@@ -61,17 +61,32 @@ const sendAsQueued = async ({
 	return null;
 };
 
-const createCopy = async (
+const sendCopy = async (
 	copy: Awaited<ReturnType<typeof sealEntryCopy>>["copy"],
 ) => {
 	try {
 		await createPasswordEntry(copy);
+
+		return "applied";
 	} catch (error) {
-		if (readErrorCause(error)?.code !== "INVALID_CATEGORY") {
+		const outcome = toSyncOutcome({
+			kind: "create",
+			code: readErrorCause(error)?.code ?? "UNKNOWN",
+		});
+
+		if (outcome === "failed") {
 			throw error;
 		}
 
-		await createPasswordEntry({ ...copy, categoryId: null });
+		return outcome;
+	}
+};
+
+const createCopy = async (
+	copy: Awaited<ReturnType<typeof sealEntryCopy>>["copy"],
+) => {
+	if ((await sendCopy(copy)) === "retryWithoutCategory") {
+		await sendCopy({ ...copy, categoryId: null });
 	}
 };
 
@@ -87,6 +102,7 @@ const keepOfflineCopy = async ({
 }) => {
 	const { title, copy } = await sealEntryCopy({
 		entryId: operation.entryId,
+		copyId: operation.conflictCopyId,
 		sealed: operation.payload,
 		toTitle: toOfflineCopyTitle,
 	});

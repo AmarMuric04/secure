@@ -28,6 +28,7 @@ const operationSchema = z.discriminatedUnion("kind", [
 		kind: z.literal("update"),
 		baseRevision: z.number(),
 		payload: sealedPayloadSchema,
+		conflictCopyId: z.string(),
 	}),
 	operationBaseSchema.extend({
 		kind: z.literal("trash"),

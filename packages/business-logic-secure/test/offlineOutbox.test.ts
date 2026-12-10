@@ -44,6 +44,7 @@ const toUpdate = ({
 	entryId,
 	baseRevision,
 	payload: toPayload(`${id}-sealed`),
+	conflictCopyId: `${id}-copy`,
 	createdAt: "2026-12-01T11:00:00.000Z",
 });
 
@@ -191,6 +192,71 @@ describe("settling a synced change", () => {
 		});
 
 		expect(settled).toEqual(queued.slice(1));
+	});
+});
+
+describe("copies kept after a conflict", () => {
+	test("keep the copy id of the first edit through coalescing", () => {
+		const [queued] = queueAll([
+			toUpdate({ id: "a", entryId: "github", baseRevision: 3 }),
+			toUpdate({ id: "b", entryId: "github", baseRevision: 4 }),
+		]);
+
+		expect(queued?.kind === "update" && queued.conflictCopyId).toBe(
+			"a-copy",
+		);
+	});
+
+	test("are created once when the same conflict is settled twice", () => {
+		const [queued] = queueAll([
+			toUpdate({ id: "a", entryId: "github", baseRevision: 3 }),
+		]);
+		const serverIds = new Set<string>();
+
+		const settleConflict = () => {
+			if (queued?.kind !== "update") {
+				throw new Error("Expected a queued edit");
+			}
+
+			const code = serverIds.has(queued.conflictCopyId)
+				? "ID_TAKEN"
+				: null;
+
+			serverIds.add(queued.conflictCopyId);
+
+			return {
+				edit: toSyncOutcome({
+					kind: "update",
+					code: "REVISION_CONFLICT",
+				}),
+				copy: toSyncOutcome({ kind: "create", code }),
+			};
+		};
+
+		expect([settleConflict(), settleConflict()]).toEqual([
+			{ edit: "keepBothChanged", copy: "applied" },
+			{ edit: "keepBothChanged", copy: "applied" },
+		]);
+		expect([...serverIds]).toEqual(["a-copy"]);
+	});
+
+	test("are required on every queued edit", () => {
+		const withoutCopyId = {
+			id: "a",
+			userId: USER_ID,
+			kind: "update",
+			entryId: "github",
+			baseRevision: 3,
+			payload: toPayload("a-sealed"),
+			createdAt: "2026-12-01T11:00:00.000Z",
+		};
+
+		expect(() =>
+			readOutboxOperations({
+				record: { userId: USER_ID, operations: [withoutCopyId] },
+				userId: USER_ID,
+			}),
+		).toThrow();
 	});
 });
 
