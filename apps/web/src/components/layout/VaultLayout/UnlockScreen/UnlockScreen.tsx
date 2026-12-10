@@ -1,6 +1,7 @@
 import { secure } from "business-logic-secure";
 import { useState } from "react";
 
+import { UnsyncedChangesDialog } from "@/components/shared/UnsyncedChangesDialog";
 import { VaultMark } from "@/components/shared/VaultMark";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const UnlockScreen: React.FC<{
 	const session = secure.auth.useSession();
 	const vaultKeys = secure.vault.useVaultKeys({ enabled: !!session.data });
 	const logout = secure.auth.useLogout();
+	const { pendingCount } = secure.app.useOutbox();
 
 	const email = session.data?.email ?? null;
 	const failedQuery = [session, vaultKeys].find(
@@ -34,6 +36,17 @@ const UnlockScreen: React.FC<{
 
 	const [isFading, setIsFading] = useState(false);
 	const [isPendingOnMount] = useState(!account && !failedQuery);
+	const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false);
+
+	const handleSignOut = () => {
+		if (pendingCount > 0) {
+			setIsConfirmingSignOut(true);
+
+			return;
+		}
+
+		logout.mutate();
+	};
 
 	const handleOpened = () => {
 		window.setTimeout(() => setIsFading(true), FADE_DELAY);
@@ -86,10 +99,20 @@ const UnlockScreen: React.FC<{
 					<button
 						type="button"
 						className="mt-3 text-sm text-muted-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
-						onClick={() => logout.mutate()}
+						onClick={handleSignOut}
 					>
 						Sign out
 					</button>
+				)}
+
+				{isConfirmingSignOut && (
+					<UnsyncedChangesDialog
+						pendingCount={pendingCount}
+						confirmText="Sign out"
+						isLoading={logout.isPending}
+						onClose={() => setIsConfirmingSignOut(false)}
+						onConfirm={() => logout.mutate()}
+					/>
 				)}
 			</div>
 

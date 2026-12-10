@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { secure } from "business-logic-secure";
 import { RefreshCw } from "lucide-react";
+import { useState } from "react";
 
 import { PreferenceSwitch } from "@/components/shared/PreferenceSwitch";
 import { SettingsRow } from "@/components/shared/SettingsSection";
+import { UnsyncedChangesDialog } from "@/components/shared/UnsyncedChangesDialog";
 import { Button, useToast } from "@/components/ui";
 
 const LINK_CLASS =
@@ -44,13 +46,17 @@ const OfflineCopySetting: React.FC = () => {
 	const offlineCopy = secure.app.useOfflineCopy();
 	const setOfflineCopy = secure.app.useSetOfflineCopy();
 	const passkeys = secure.user.usePasskeys({ enabled: !isOffline });
+	const { pendingCount } = secure.app.useOutbox();
 	const { addToast } = useToast();
+
+	const [isConfirmingOff, setIsConfirmingOff] = useState(false);
 
 	const hasPasskey = passkeys.data ? passkeys.data.length > 0 : null;
 	const canTurnOn = !isOffline && !!hasPasskey;
 
-	const handleChange = (isEnabled: boolean) => {
+	const updateOfflineCopy = (isEnabled: boolean) => {
 		setOfflineCopy.mutate(isEnabled, {
+			onSuccess: () => setIsConfirmingOff(false),
 			onError: (error) =>
 				addToast({
 					type: "error",
@@ -58,6 +64,16 @@ const OfflineCopySetting: React.FC = () => {
 					message: error.message,
 				}),
 		});
+	};
+
+	const handleChange = (isEnabled: boolean) => {
+		if (!isEnabled && pendingCount > 0) {
+			setIsConfirmingOff(true);
+
+			return;
+		}
+
+		updateOfflineCopy(isEnabled);
 	};
 
 	return (
@@ -94,6 +110,16 @@ const OfflineCopySetting: React.FC = () => {
 						Refresh
 					</Button>
 				</SettingsRow>
+			)}
+
+			{isConfirmingOff && (
+				<UnsyncedChangesDialog
+					pendingCount={pendingCount}
+					confirmText="Turn off"
+					isLoading={setOfflineCopy.isPending}
+					onClose={() => setIsConfirmingOff(false)}
+					onConfirm={() => updateOfflineCopy(false)}
+				/>
 			)}
 		</>
 	);

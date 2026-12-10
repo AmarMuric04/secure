@@ -10,7 +10,9 @@ import {
 	User,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useState } from "react";
 
+import { UnsyncedChangesDialog } from "@/components/shared/UnsyncedChangesDialog";
 import {
 	Avatar,
 	AvatarFallback,
@@ -75,9 +77,22 @@ const NavUser: React.FC = () => {
 	const { isMobile } = useSidebar();
 	const { data: user } = secure.auth.useSession();
 	const logout = secure.auth.useLogout();
+	const { pendingCount } = secure.app.useOutbox();
 	const { resolvedTheme, setTheme } = useTheme();
 
+	const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false);
+
 	const isDark = resolvedTheme === "dark";
+
+	const handleSignOut = () => {
+		if (pendingCount > 0) {
+			setIsConfirmingSignOut(true);
+
+			return;
+		}
+
+		logout.mutate();
+	};
 
 	if (!user) {
 		return null;
@@ -139,7 +154,7 @@ const NavUser: React.FC = () => {
 						<DropdownMenuSeparator />
 						<DropdownMenuItem
 							className="text-destructive"
-							onClick={() => logout.mutate()}
+							onClick={handleSignOut}
 						>
 							<LogOut />
 							Log out
@@ -156,6 +171,16 @@ const NavUser: React.FC = () => {
 					{isDark ? <Sun /> : <Moon />}
 				</Button>
 			</SidebarMenuItem>
+
+			{isConfirmingSignOut && (
+				<UnsyncedChangesDialog
+					pendingCount={pendingCount}
+					confirmText="Log out"
+					isLoading={logout.isPending}
+					onClose={() => setIsConfirmingSignOut(false)}
+					onConfirm={() => logout.mutate()}
+				/>
+			)}
 		</SidebarMenu>
 	);
 };
