@@ -69,7 +69,7 @@ const useCopySecret = () => {
 		addToast({
 			type: "success",
 			title: "Copied",
-			message: `${label} copied. It's cleared after ${clearAfterSeconds}s, the next time you click or type in Sealed.`,
+			message: `${label} copied. It's cleared after ${clearAfterSeconds}s, the next time you click or type in Tessera.`,
 		});
 
 		return true;

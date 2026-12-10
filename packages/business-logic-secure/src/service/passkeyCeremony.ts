@@ -13,7 +13,7 @@ const PASSKEY_ERRORS = {
 	},
 	InvalidStateError: {
 		code: "PASSKEY_EXISTS",
-		message: "This device already has a passkey for Sealed.",
+		message: "This device already has a passkey for Tessera.",
 	},
 };
 

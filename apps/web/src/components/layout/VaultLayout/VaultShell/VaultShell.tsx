@@ -33,7 +33,7 @@ const VaultShell: React.FC<{
 					<SidebarTrigger className="size-9" />
 					<VaultMark size="sm" />
 					<span className="text-[15px] font-semibold tracking-tight">
-						Sealed
+						Tessera
 					</span>
 				</header>
 

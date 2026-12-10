@@ -38,7 +38,7 @@ const VaultPreview: React.FC = () => {
 	return (
 		<figure>
 			<figcaption className="sr-only">
-				The Sealed vault with sample logins: one is weak and reused, and
+				The Tessera vault with sample logins: one is weak and reused, and
 				the GitHub entry is open with its password and one-time code.
 			</figcaption>
 

@@ -35,7 +35,7 @@ const sendEmail = async ({
 	});
 
 	await transporter.sendMail({
-		from: `"Sealed" <${env.SMTP_FROM ?? env.SMTP_USER}>`,
+		from: `"Tessera" <${env.SMTP_FROM ?? env.SMTP_USER}>`,
 		to,
 		subject,
 		html,

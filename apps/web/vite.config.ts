@@ -27,8 +27,8 @@ export default defineConfig(({ mode }) => {
 				registerType: "prompt",
 				injectRegister: false,
 				manifest: {
-					name: "Sealed",
-					short_name: "Sealed",
+					name: "Tessera",
+					short_name: "Tessera",
 					description:
 						"A password manager that encrypts every entry in your browser before anything is uploaded.",
 					start_url: "/vault",

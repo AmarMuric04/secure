@@ -31,7 +31,7 @@ const AuthLayout: React.FC = () => {
 					<div className="flex flex-col gap-3 border-t border-foreground/15 py-8 text-sm text-subtle sm:flex-row sm:items-center sm:justify-between">
 						<span className="flex items-center gap-2.5 font-medium text-foreground">
 							<VaultMark size="sm" />
-							Sealed
+							Tessera
 						</span>
 						<span>
 							Encrypted in your browser, stored as ciphertext.

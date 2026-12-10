@@ -16,7 +16,7 @@ const StandalonePage: React.FC<{
 					className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
 				>
 					<VaultMark size="sm" />
-					Sealed
+					Tessera
 				</Link>
 			</header>
 

@@ -35,7 +35,7 @@ const assertRotatingClient = (header: string | undefined) => {
 		throw apiError({
 			status: 409,
 			code: "CLIENT_OUTDATED",
-			message: "Sealed was updated. Reload the page to continue.",
+			message: "Tessera was updated. Reload the page to continue.",
 		});
 	}
 };
