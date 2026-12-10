@@ -11,7 +11,6 @@
 	--animate-reveal: rise-in 0.4s var(--ease-out-quint) both;
 	--animate-skeleton: skeleton-sheen 1.8s linear infinite;
 	--animate-spinner-tick: spinner-tick 0.8s linear infinite;
-	--animate-backdrop-turn: backdrop-turn 240s linear infinite;
 	--animate-shake: shake 0.45s var(--ease-out-quint);
 }
 
@@ -70,6 +69,8 @@
 	--color-band: var(--band);
 	--color-band-foreground: var(--band-foreground);
 	--color-band-muted: var(--band-muted);
+	--color-band-accent: var(--band-accent);
+	--color-band-danger: var(--band-danger);
 	--shadow-panel: var(--panel-shadow);
 	--shadow-pop: var(--pop-shadow);
 	--radius-sm: calc(var(--radius) - 4px);
@@ -109,6 +110,8 @@
 	--band: #3a2a1f;
 	--band-foreground: #f3eadc;
 	--band-muted: #c9b29a;
+	--band-accent: #d4a373;
+	--band-danger: #e5826c;
 	--border: #e7e1d6;
 	--input: #dad2c4;
 	--ring: #7b4a2c;
@@ -161,6 +164,8 @@
 	--band: #2a1f17;
 	--band-foreground: #efe6d8;
 	--band-muted: #c2a688;
+	--band-accent: #d4a373;
+	--band-danger: #e5826c;
 	--border: #302c26;
 	--input: #3f3a32;
 	--ring: #d4a373;
@@ -279,11 +284,5 @@
 	}
 	80% {
 		transform: translateX(2px);
-	}
-}
-
-@keyframes backdrop-turn {
-	to {
-		transform: rotate(360deg);
 	}
 }

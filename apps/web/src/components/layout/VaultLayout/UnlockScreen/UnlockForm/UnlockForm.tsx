@@ -10,19 +10,26 @@ import { FieldChecklist } from "@/components/shared/FieldChecklist";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
-import { TesseraLock } from "@/components/shared/TesseraLock";
 import { cn } from "@/lib/utils";
 
 import { UnlockFormSkeleton } from "./UnlockFormSkeleton";
 import { UnlockHeading } from "./UnlockHeading";
 
 const UnlockForm: React.FC<{
-	account: { email: string; isSetup: boolean } | null;
+	account: { email: string; name: string | null; isSetup: boolean } | null;
 	isUnlocked: boolean;
 	isRevealed: boolean;
 	loadError: { message: string | undefined; onRetry: () => void } | null;
+	onProgressChange: (progress: { length: number; isError: boolean }) => void;
 	onOpened: () => void;
-}> = ({ account, isUnlocked, isRevealed, loadError, onOpened }) => {
+}> = ({
+	account,
+	isUnlocked,
+	isRevealed,
+	loadError,
+	onProgressChange,
+	onOpened,
+}) => {
 	const unlockVault = secure.vault.useUnlockVault();
 	const createMasterPassword = secure.vault.useCreateMasterPassword();
 
@@ -43,7 +50,6 @@ const UnlockForm: React.FC<{
 		strength,
 	});
 	const isReady = isSetup ? areChecksMet(checks) : password.length > 0;
-	const dialStatus = errorMessage || loadError ? "error" : "idle";
 	const hint = isCapsLockOn ? "Caps Lock is on" : "";
 
 	useEffect(() => {
@@ -57,6 +63,7 @@ const UnlockForm: React.FC<{
 	const handlePasswordChange = (value: string) => {
 		setPassword(value);
 		setErrorMessage(null);
+		onProgressChange({ length: value.length, isError: false });
 	};
 
 	const handleConfirmationChange = (value: string) => {
@@ -72,22 +79,15 @@ const UnlockForm: React.FC<{
 		}
 
 		mutation.mutate(password, {
-			onError: (error) => setErrorMessage(error.message),
+			onError: (error) => {
+				setErrorMessage(error.message);
+				onProgressChange({ length: password.length, isError: true });
+			},
 		});
 	};
 
 	return (
-		<form
-			className="flex w-full flex-col items-center"
-			onSubmit={handleSubmit}
-		>
-			<div className="mb-9">
-				<TesseraLock
-					length={password.length}
-					status={isUnlocked ? "open" : dialStatus}
-				/>
-			</div>
-
+		<form className="flex w-full flex-col" onSubmit={handleSubmit}>
 			{loadError && (
 				<QueryErrorState
 					title="Couldn't open your vault"
@@ -101,13 +101,17 @@ const UnlockForm: React.FC<{
 			{!loadError && account && (
 				<div
 					className={cn(
-						"flex w-full flex-col items-center",
+						"flex w-full flex-col",
 						isRevealed && "animate-reveal",
 					)}
 				>
-					<UnlockHeading isSetup={isSetup} email={account.email} />
+					<UnlockHeading
+						isSetup={isSetup}
+						email={account.email}
+						name={account.name}
+					/>
 
-					<div className="mt-7 flex w-full flex-col gap-3">
+					<div className="mt-8 flex w-full flex-col gap-3">
 						<MasterPasswordField
 							value={password}
 							label="Master password"
@@ -164,7 +168,7 @@ const UnlockForm: React.FC<{
 						key={errorMessage ?? hint}
 						aria-live="polite"
 						className={cn(
-							"mt-3 min-h-10 text-center text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
+							"mt-3 min-h-10 text-sm motion-safe:animate-[hint-in_0.25s_var(--ease-out-quint)]",
 							errorMessage ? "text-destructive" : "text-subtle",
 						)}
 					>
