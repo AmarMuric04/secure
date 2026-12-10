@@ -15,7 +15,7 @@ import {
 	toImportedEntry,
 } from "../../service/vaultImport";
 import { openWithPassword } from "../../service/vaultKeys";
-import { fetchLatestVaultKeys } from "../vault/fetchLatestVaultKeys";
+import { fetchUnlockableVaultKeys } from "../vault/fetchLatestVaultKeys";
 
 const WRONG_BACKUP_PASSWORD_MESSAGE = "That password does not open this backup";
 
@@ -113,7 +113,7 @@ const useExportBackup = () => {
 		} & Parameters<typeof buildBackupPayload>[0]) => {
 			await openWithPassword({
 				password: masterPassword,
-				keys: await fetchLatestVaultKeys(queryClient),
+				keys: await fetchUnlockableVaultKeys(queryClient),
 			});
 
 			const sealed = await sealBackup({

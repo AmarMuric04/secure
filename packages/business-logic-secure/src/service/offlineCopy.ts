@@ -18,19 +18,18 @@ const toVaultCopyKey = (includeDeleted: boolean) =>
 		? OFFLINE_COPY_KEYS.fullVault
 		: OFFLINE_COPY_KEYS.activeVault;
 
-const resolveOfflineCopyEnabled = ({
+const resolveOfflineCopyEnabled = (storedValue: string | null) =>
+	storedValue === "on";
+
+const mayHoldOfflineCopy = ({
 	storedValue,
-	isStandalone,
+	isInstalledApp,
 }: {
 	storedValue: string | null;
-	isStandalone: boolean;
-}) => {
-	if (storedValue === "on" || storedValue === "off") {
-		return storedValue === "on";
-	}
-
-	return isStandalone;
-};
+	isInstalledApp: boolean;
+}) =>
+	resolveOfflineCopyEnabled(storedValue) ||
+	(storedValue === null && isInstalledApp);
 
 const readSavedResponse = <Schema extends z.ZodType>({
 	record,
@@ -93,7 +92,9 @@ const loadWithOfflineCopy = async <Response>({
 };
 
 export {
+	fetchUnlessOffline,
 	loadWithOfflineCopy,
+	mayHoldOfflineCopy,
 	OFFLINE_COPY_KEYS,
 	readSavedResponse,
 	resolveOfflineCopyEnabled,

@@ -43,7 +43,7 @@ import {
 } from "../../vaultSession";
 import { lockVault } from "../lock/purgeSensitiveState";
 import { useIsOffline } from "../offline/hooks";
-import { fetchLatestVaultKeys } from "./fetchLatestVaultKeys";
+import { fetchUnlockableVaultKeys } from "./fetchLatestVaultKeys";
 import { vaultKeysQueryOptions, vaultQueryOptions } from "./queryOptions";
 
 const VAULT_QUERY_KEY = ["vault"];
@@ -101,7 +101,7 @@ const useUnlockVault = () => {
 			openVault(
 				await openWithPassword({
 					password,
-					keys: await fetchLatestVaultKeys(queryClient),
+					keys: await fetchUnlockableVaultKeys(queryClient),
 				}),
 			);
 		},
@@ -202,6 +202,11 @@ const useRecoverEntries = () => {
 			entries: Awaited<ReturnType<typeof decryptVault>>["undecryptable"];
 		}) => {
 			const keys = await queryClient.fetchQuery(vaultKeysQueryOptions());
+
+			if (keys.isSavedCopy) {
+				throw new Error("Connect to the internet to recover entries.");
+			}
+
 			const recovered = await recoverEntries({
 				password,
 				salts: readRecoverySalts({ email, accountSalt: keys.salt }),
