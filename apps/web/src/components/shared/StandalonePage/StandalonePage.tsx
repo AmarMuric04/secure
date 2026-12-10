@@ -24,7 +24,7 @@ const StandalonePage: React.FC<{
 				transition={{ duration: 0.7, ease: EASE_OUT }}
 				className="mx-auto w-full max-w-6xl flex-1 px-5 pt-14 pb-20 sm:px-8 sm:pt-20 lg:pt-24"
 			>
-				<h1 className="max-w-4xl text-[2.6rem] leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl">
+				<h1 className="max-w-4xl font-brand text-[1.9rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance sm:text-[2.75rem]">
 					{title}
 				</h1>
 

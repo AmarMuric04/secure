@@ -6,11 +6,11 @@ import {
 import { useEffect, useState } from "react";
 
 import { BreachCheckNote } from "@/components/shared/BreachCheckNote";
-import { CombinationDial } from "@/components/shared/CombinationDial";
 import { FieldChecklist } from "@/components/shared/FieldChecklist";
 import { MasterPasswordField } from "@/components/shared/MasterPasswordField";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { TesseraLock } from "@/components/shared/TesseraLock";
 import { cn } from "@/lib/utils";
 
 import { UnlockFormSkeleton } from "./UnlockFormSkeleton";
@@ -82,7 +82,7 @@ const UnlockForm: React.FC<{
 			onSubmit={handleSubmit}
 		>
 			<div className="mb-9">
-				<CombinationDial
+				<TesseraLock
 					length={password.length}
 					status={isUnlocked ? "open" : dialStatus}
 				/>

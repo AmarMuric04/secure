@@ -21,7 +21,7 @@ const HeroSection: React.FC<{ isAuthenticated: boolean }> = ({
 				initial={{ opacity: 0, y: 12 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.7, ease: EASE_OUT }}
-				className="max-w-5xl text-[2.6rem] leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl lg:text-[5.25rem]"
+				className="max-w-5xl font-brand text-[1.9rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance sm:text-[2.75rem] lg:text-[3.6rem]"
 			>
 				A password manager that can’t read your passwords.
 			</motion.h1>

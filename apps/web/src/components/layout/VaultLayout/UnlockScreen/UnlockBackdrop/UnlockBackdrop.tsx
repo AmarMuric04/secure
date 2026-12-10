@@ -3,23 +3,23 @@ import { cn } from "@/lib/utils";
 const SIZE = 1_088;
 const CENTER = SIZE / 2;
 const RINGS = [
-	{ radius: 150, count: 60, seconds: 180, isReversed: false, opacity: 0.09 },
-	{ radius: 250, count: 90, seconds: 240, isReversed: true, opacity: 0.07 },
-	{ radius: 370, count: 120, seconds: 300, isReversed: false, opacity: 0.05 },
+	{ radius: 150, count: 24, seconds: 180, isReversed: false, opacity: 0.06 },
+	{ radius: 250, count: 36, seconds: 240, isReversed: true, opacity: 0.05 },
+	{ radius: 370, count: 48, seconds: 300, isReversed: false, opacity: 0.04 },
 ];
 
-const toTicks = ({ radius, count }: { radius: number; count: number }) =>
+const toTiles = ({ radius, count }: { radius: number; count: number }) =>
 	Array.from({ length: count }, (_, index) => {
-		const angle = (index * 2 * Math.PI) / count;
-		const innerRadius = radius - (index % 5 === 0 ? 10 : 5);
+		const degrees = (index * 360) / count;
+		const radians = (degrees * Math.PI) / 180;
+		const size = index % 4 === 0 ? 12 : 8;
 
 		return {
 			index,
-			isMajor: index % 5 === 0,
-			x1: CENTER + radius * Math.sin(angle),
-			y1: CENTER - radius * Math.cos(angle),
-			x2: CENTER + innerRadius * Math.sin(angle),
-			y2: CENTER - innerRadius * Math.cos(angle),
+			size,
+			degrees,
+			x: CENTER + radius * Math.sin(radians),
+			y: CENTER - radius * Math.cos(radians),
 		};
 	});
 
@@ -51,16 +51,16 @@ const UnlockBackdrop: React.FC<{ isOpen: boolean }> = ({ isOpen }) => {
 							}}
 							className="animate-backdrop-turn motion-reduce:animate-none"
 						>
-							{toTicks(ring).map((tick) => (
-								<line
-									key={tick.index}
-									x1={tick.x1}
-									y1={tick.y1}
-									x2={tick.x2}
-									y2={tick.y2}
-									strokeWidth={tick.isMajor ? 1.6 : 1}
-									strokeLinecap="round"
-									className="stroke-foreground"
+							{toTiles(ring).map((tile) => (
+								<rect
+									key={tile.index}
+									x={tile.x - tile.size / 2}
+									y={tile.y - tile.size / 2}
+									width={tile.size}
+									height={tile.size}
+									rx={tile.size / 4}
+									transform={`rotate(${tile.degrees} ${tile.x} ${tile.y})`}
+									className="fill-foreground"
 								/>
 							))}
 						</g>

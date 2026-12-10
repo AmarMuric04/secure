@@ -1,19 +1,19 @@
 const PALETTES = {
 	light: {
-		background: "#f3f2ee",
-		card: "#ffffff",
-		line: "#e3e1da",
-		strong: "#c9c6bd",
-		primary: "#1f5c4f",
-		ink: "#1c1b18",
+		background: "#efe8dc",
+		card: "#faf6ef",
+		line: "#e3d8c7",
+		strong: "#cdbca5",
+		primary: "#7b4a2c",
+		ink: "#2b2019",
 	},
 	dark: {
-		background: "#0f100f",
-		card: "#181917",
-		line: "#2a2b28",
-		strong: "#4a4945",
-		primary: "#76c2ac",
-		ink: "#ecebe6",
+		background: "#16110d",
+		card: "#1f1813",
+		line: "#33281f",
+		strong: "#4e3f32",
+		primary: "#d4a373",
+		ink: "#efe6d8",
 	},
 };
 

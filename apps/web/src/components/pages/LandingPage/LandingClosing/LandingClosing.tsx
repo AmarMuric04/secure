@@ -33,7 +33,7 @@ const LandingClosing: React.FC<{ isAuthenticated: boolean }> = ({
 		<footer className="mx-auto max-w-6xl px-5 pt-28 sm:px-8 lg:pt-40">
 			<div className="flex flex-col gap-8 rounded-[1.75rem] bg-band px-7 py-12 text-band-foreground sm:px-12 sm:py-16 lg:flex-row lg:items-end lg:justify-between">
 				<div className="max-w-xl">
-					<p className="text-[2rem] leading-[1.1] font-medium tracking-[-0.035em] text-balance sm:text-5xl">
+					<p className="font-brand text-[1.5rem] leading-[1.15] font-bold tracking-[-0.02em] text-balance sm:text-[2.25rem]">
 						{isAuthenticated
 							? "Your vault is waiting."
 							: "Start with one password."}

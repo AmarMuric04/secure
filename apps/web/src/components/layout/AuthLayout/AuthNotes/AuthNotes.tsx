@@ -59,7 +59,7 @@ const AuthNotes: React.FC = () => {
 			transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.1 }}
 			className="border-t border-foreground/15 pt-10 lg:border-t-0 lg:border-l lg:pt-2 lg:pl-16 xl:pl-20"
 		>
-			<h2 className="max-w-xl text-[1.75rem] leading-[1.1] font-medium tracking-[-0.035em] text-balance sm:text-4xl">
+			<h2 className="max-w-xl font-brand text-[1.3rem] leading-[1.2] font-bold tracking-[-0.02em] text-balance sm:text-[1.65rem]">
 				{notes.title}
 			</h2>
 

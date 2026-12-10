@@ -61,7 +61,7 @@ const UserSummary: React.FC<{
 					{toInitials({ name, email })}
 				</AvatarFallback>
 			</Avatar>
-			<div className="grid flex-1 text-left text-sm leading-tight">
+			<div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
 				<span className="truncate font-medium">{name ?? email}</span>
 				<span className="truncate text-xs text-muted-foreground">
 					{email}
@@ -85,12 +85,12 @@ const NavUser: React.FC = () => {
 
 	return (
 		<SidebarMenu>
-			<SidebarMenuItem className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
+			<SidebarMenuItem className="flex items-center gap-1">
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<SidebarMenuButton
 							size="lg"
-							className="h-11 flex-1 rounded-lg group-data-[collapsible=icon]:flex-none data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground [&>span:first-child]:shrink-0"
+							className="h-11 flex-1 rounded-lg transition-[padding] duration-300 ease-out-quint group-data-[collapsible=icon]:h-11! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:p-[5px]! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground [&>:not(:first-child)]:transition-opacity [&>:not(:first-child)]:delay-100 [&>:not(:first-child)]:duration-200 group-data-[collapsible=icon]:[&>:not(:first-child)]:opacity-0 group-data-[collapsible=icon]:[&>:not(:first-child)]:delay-0 group-data-[collapsible=icon]:[&>:not(:first-child)]:duration-75 [&>span:first-child]:shrink-0"
 						>
 							<UserSummary
 								name={user.name}
