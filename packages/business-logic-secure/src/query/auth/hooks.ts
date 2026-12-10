@@ -15,7 +15,7 @@ import {
 	verifyMfa,
 } from "secure-service";
 
-import { signWithPasskey } from "../../service/passkeyCeremony";
+import type { signWithPasskey } from "../../service/passkeyCeremony";
 import { assertStrongMasterPassword } from "../../service/passwordStrength";
 import { openWithMasterKeys, toFreshKeyring } from "../../service/vaultKeys";
 import { writeSessionHint } from "../../sessionHint";
@@ -91,7 +91,7 @@ const toMfaRequest = async (
 		| { method: "totp" | "backup"; code: string; mfaToken?: string }
 		| {
 				method: "passkey";
-				passkeyOptions: Parameters<typeof signWithPasskey>[0];
+				passkeyResponse: ReturnType<typeof signWithPasskey>;
 				mfaToken?: string;
 		  },
 ) => {
@@ -99,11 +99,11 @@ const toMfaRequest = async (
 		return verification;
 	}
 
-	const { passkeyOptions, mfaToken } = verification;
+	const { passkeyResponse, mfaToken } = verification;
 
 	return {
 		method: "passkey" as const,
-		response: await signWithPasskey(passkeyOptions),
+		response: await passkeyResponse,
 		mfaToken,
 	};
 };

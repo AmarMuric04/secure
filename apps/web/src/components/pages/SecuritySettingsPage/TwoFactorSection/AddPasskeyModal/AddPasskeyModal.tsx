@@ -1,4 +1,9 @@
-import { readDeviceLabel, readErrorCause, secure } from "business-logic-secure";
+import {
+	createPasskey,
+	readDeviceLabel,
+	readErrorCause,
+	secure,
+} from "business-logic-secure";
 import { useState } from "react";
 
 import { FormError } from "@/components/shared/FormError";
@@ -56,7 +61,7 @@ const AddPasskeyForm: React.FC<{
 		}
 
 		addPasskey.mutate(
-			{ name: name.trim(), options },
+			{ name: name.trim(), passkey: createPasskey(options) },
 			{
 				onError: handleAddError,
 				onSuccess: ({ backupCodes }) => onAdded(backupCodes),
