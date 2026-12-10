@@ -58,7 +58,8 @@ Packages:
 - `crypto-service` — browser crypto, one folder per function:
   `deriveMasterKeys`, `createVaultKey`, `unlockVaultKey`, `sealLegacyVaultKey`,
   `encryptEntry`, `decryptEntry`, `createSalt`, `generatePassword`,
-  `generatePassphrase` (EFF large wordlist).
+  `generatePassphrase` (EFF large wordlist), `deriveOfflineLockKey`
+  (HKDF-SHA-256 from a passkey PRF output), `hashSha256`.
 - `formatting-service` — `formatDate`, `formatRelativeTime`.
 - `business-logic-secure` — the layer the app consumes: the `secure`
   namespace of hooks (`src/secure.ts`), query options (`src/query/<group>/`),
@@ -88,9 +89,11 @@ component only calls `mutate`.
 
 - `secure.app`: `useIsOffline()` (`navigator.onLine` is false, or the last
   session, keys or vault load came from the offline copy), `useOfflineCopy()`
-  (the "Keep an offline copy on this device" preference),
-  `useSetOfflineCopy()` (boolean; turning it off deletes the copy at once,
-  turning it on refetches so the copy is written).
+  (`{ isEnabled, needsRefresh, isInstalledApp }` for the "Keep an offline
+  copy on this device" preference), `useSetOfflineCopy()` (boolean; turning
+  it off deletes the copy at once; turning it on, or on again to refresh,
+  runs the passkey PRF prompt inside `mutate`, so call it from a click, then
+  locks the keys and refetches so the copy is written).
 - `secure.auth`: `useSession()` (user or `null`), `useLogin()`
   (`{ email, password }` → `{ status: "authenticated", user }` or
   `{ status: "mfa", mfaToken }`; unlocks the vault on success),
@@ -266,24 +269,50 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   (`LimitsSection`): see category ids, timestamps, entry count and ciphertext
   sizes; hide or trash entries; move them between categories; roll one back
   to an older copy of itself. Keep public copy in line with this list.
-- Offline copy: with the per-device preference on (localStorage
-  `secure:offline-copy`; default on when running installed, off in a browser
-  tab), the raw `GET /api/auth/session`, `GET /api/vault/keys` and both
-  `GET /api/vault` variants are saved to IndexedDB (`sealed-offline`), tagged
-  with the user id. Only those server responses: ciphertext, the wrapped
-  vault key, salts and plain metadata. Never decrypted entries, keys, master
-  passwords or derived hashes. The session, vault and keys queries
-  (`networkMode: "always"`) try the network first and read the saved copy
-  only on an `OFFLINE` error; 401, 403 and 5xx propagate as before. The copy
-  is deleted on sign-out (every tab), when the session check answers 401,
-  on account deletion, when another account signs in, and when the
-  preference is turned off. Locking keeps it. Offline, unlock opens the
-  saved wrapped key (a stale copy just fails as a wrong password) and skips
-  the format claim; `useFormatUpgrade`, the passkey list and mark-used don't
-  start, the breach check refuses, and `VaultShell` shows `OfflineBanner`.
-  Legacy (`keyVersion` 1) accounts can't unlock offline. The copy lets
-  someone holding the device guess master passwords without the server's
-  rate limit; the Data settings toggle says so.
+- Offline copy: off by default on every device; the per-device preference
+  (localStorage `secure:offline-copy`) can only be turned on online, from a
+  click, by an account with a passkey ("Add a passkey in Security first."
+  otherwise; the installed app shows a one-line nudge). It is protected by
+  the passkey's WebAuthn PRF output and the master password together:
+  - Enrolment runs `navigator.credentials.get` limited to the account's
+    passkeys, with a local random challenge (the assertion never goes to the
+    server) and `extensions.prf.eval.first` set to 32 random bytes (the PRF
+    salt). No PRF result refuses with "This passkey can't protect an offline
+    copy…" and leaves the preference off. HKDF-SHA-256 (info
+    `sealed:offline-keys:v1`) turns the PRF output into a non-extractable
+    AES-GCM key held only for that call, which seals the
+    `GET /api/vault/keys` response with additional data
+    `sealed:offline-keys:v1:<userId>`. IndexedDB (`sealed-offline`, key
+    `vaultKeys`) stores only `{ userId, credentialId, prfSalt, iv,
+    ciphertext, digest }`, where `digest` is the SHA-256 of the keys JSON.
+    Never the PRF output or the derived key.
+  - The raw `GET /api/auth/session` and both `GET /api/vault` variants are
+    saved as before (`{ userId, response }`): ciphertext and plain metadata
+    only, never decrypted entries, keys, master passwords or derived hashes.
+  - Online, the keys query never prompts: it compares the server's keys with
+    `digest` and, when they differ (master password changed, keys rotated),
+    deletes the locked record. The preference stays on and Data settings
+    shows "Offline unlock needs a refresh" with a Refresh button that reruns
+    the passkey step. Session and vault records keep saving without prompts.
+  - The session, vault and keys queries (`networkMode: "always"`) try the
+    network first and read the saved copy only on an `OFFLINE` error; 401,
+    403 and 5xx propagate as before. Offline, the keys query returns the
+    locked record (`isSavedCopy: true`, `lockedKeys`), or fails with "Offline
+    unlock needs a refresh…" when there is none. Unlocking (and the backup
+    export's password check) then runs the PRF prompt for the stored
+    `credentialId` and `prfSalt` first ("Confirm with your passkey to unlock
+    offline." if it fails), opens the keys, then the master password works
+    as online. A wrong master password shows the normal error. Offline
+    unlock skips the format claim; `useFormatUpgrade`, the passkey list and
+    mark-used don't start, the breach check refuses, and `VaultShell` shows
+    `OfflineBanner`. Legacy (`keyVersion` 1) accounts can't unlock offline.
+  - A keys record without the locked shape (plaintext from before the
+    passkey lock, or another account's) is deleted unread; a device that
+    had the old installed-app default keeps the preference on, needing a
+    refresh.
+  - The copy is deleted on sign-out (every tab), when the session check
+    answers 401, on account deletion, when another account signs in, and
+    when the preference is turned off. Locking keeps it.
 - Render user content as text only. No `dangerouslySetInnerHTML`.
 - The CSP in `apps/web/vercel.json` allows scripts from `'self'` only; no
   inline scripts (theme bootstrapping lives in `public/theme-init.js`).
