@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-	sm: { box: "size-7 rounded-[9px]", icon: 17 },
-	lg: { box: "size-12 rounded-[15px]", icon: 28 },
+	sm: "size-7",
+	lg: "size-12",
 };
 
 const TILE_SIZE = 24;
@@ -18,41 +18,32 @@ const VaultMark: React.FC<{ size: keyof typeof SIZES; className?: string }> = ({
 	className,
 }) => {
 	return (
-		<span
-			className={cn(
-				"grid shrink-0 place-items-center bg-black text-white",
-				SIZES[size].box,
-				className,
-			)}
+		<svg
+			viewBox="7 7 86 86"
+			fill="currentColor"
+			aria-hidden="true"
+			className={cn("shrink-0 text-foreground", SIZES[size], className)}
 		>
-			<svg
-				width={SIZES[size].icon}
-				height={SIZES[size].icon}
-				viewBox="0 0 100 100"
-				fill="currentColor"
-				aria-hidden="true"
-			>
-				{OUTER_TILES.map(({ x, y }) => (
-					<rect
-						key={`${x}-${y}`}
-						x={x}
-						y={y}
-						width={TILE_SIZE}
-						height={TILE_SIZE}
-						rx="5"
-						opacity="0.5"
-					/>
-				))}
+			{OUTER_TILES.map(({ x, y }) => (
 				<rect
-					x="39"
-					y="39"
-					width="22"
-					height="22"
-					rx="4"
-					transform="rotate(45 50 50)"
+					key={`${x}-${y}`}
+					x={x}
+					y={y}
+					width={TILE_SIZE}
+					height={TILE_SIZE}
+					rx="5"
+					opacity="0.5"
 				/>
-			</svg>
-		</span>
+			))}
+			<rect
+				x="39"
+				y="39"
+				width="22"
+				height="22"
+				rx="4"
+				transform="rotate(45 50 50)"
+			/>
+		</svg>
 	);
 };
 
