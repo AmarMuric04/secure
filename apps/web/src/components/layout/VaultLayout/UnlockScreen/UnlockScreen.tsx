@@ -2,6 +2,7 @@ import { secure } from "business-logic-secure";
 import { useState } from "react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 import { cn } from "@/lib/utils";
 
 import { UnlockBackdrop } from "./UnlockBackdrop";
@@ -46,12 +47,12 @@ const UnlockScreen: React.FC<{
 
 			<div
 				className={cn(
-					"absolute top-5 left-5 flex items-center gap-2.5 text-[15px] font-semibold tracking-tight sm:left-8",
+					"absolute top-5 left-5 flex items-center gap-3 sm:left-8",
 					isPendingOnMount && "animate-pending",
 				)}
 			>
 				<VaultMark size="sm" />
-				Tessera
+				<Wordmark />
 			</div>
 
 			<div

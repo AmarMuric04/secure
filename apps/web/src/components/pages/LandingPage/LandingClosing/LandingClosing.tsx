@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 import { Button } from "@/components/ui";
 
 const ClosingNote: React.FC<{ isAuthenticated: boolean }> = ({
@@ -56,9 +57,9 @@ const LandingClosing: React.FC<{ isAuthenticated: boolean }> = ({
 			</div>
 
 			<div className="flex flex-col gap-3 py-10 text-sm text-subtle sm:flex-row sm:items-center sm:justify-between">
-				<span className="flex items-center gap-2.5 font-medium text-foreground">
+				<span className="flex items-center gap-3">
 					<VaultMark size="sm" />
-					Tessera
+					<Wordmark />
 				</span>
 				<span>Encrypted in your browser, stored as ciphertext.</span>
 			</div>

@@ -3,6 +3,7 @@ import { readSessionHint, secure } from "business-logic-secure";
 import { MotionConfig } from "motion/react";
 
 import { VaultMark } from "@/components/shared/VaultMark";
+import { Wordmark } from "@/components/shared/Wordmark";
 
 import { AuthHeader } from "./AuthHeader";
 import { AuthNotes } from "./AuthNotes";
@@ -29,9 +30,9 @@ const AuthLayout: React.FC = () => {
 
 				<footer className="mx-auto w-full max-w-6xl px-5 sm:px-8">
 					<div className="flex flex-col gap-3 border-t border-foreground/15 py-8 text-sm text-subtle sm:flex-row sm:items-center sm:justify-between">
-						<span className="flex items-center gap-2.5 font-medium text-foreground">
+						<span className="flex items-center gap-3">
 							<VaultMark size="sm" />
-							Tessera
+							<Wordmark />
 						</span>
 						<span>
 							Encrypted in your browser, stored as ciphertext.
