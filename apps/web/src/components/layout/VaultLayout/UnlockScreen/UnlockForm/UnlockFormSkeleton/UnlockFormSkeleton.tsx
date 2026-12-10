@@ -5,22 +5,27 @@ const UnlockFormSkeleton: React.FC = () => {
 	return (
 		<PendingState
 			label="Opening your vault"
-			className="flex w-full flex-col items-center"
+			className="flex w-full flex-col"
 		>
-			<div className="flex h-[2.625rem] items-center sm:h-[3.15rem]">
-				<Skeleton className="h-8 w-56 rounded-lg sm:h-9 sm:w-64" />
+			<div className="flex h-4 items-center">
+				<Skeleton className="h-3 w-24 rounded-full" />
+			</div>
+			<div className="mt-4 flex h-[2.035rem] items-center sm:h-[2.75rem]">
+				<Skeleton className="h-8 w-64 max-w-full rounded-lg sm:h-10 sm:w-80" />
 			</div>
 			<div className="mt-4 flex h-6 items-center">
 				<Skeleton className="h-3.5 w-72 max-w-full rounded-full" />
 			</div>
+			<div className="mt-6 flex h-6 items-center gap-2.5">
+				<Skeleton className="size-6 rounded-md" />
+				<Skeleton className="h-3.5 w-44 rounded-full" />
+			</div>
 
-			<Skeleton className="mt-6 h-9 w-72 max-w-full rounded-full" />
-
-			<div className="mt-7 w-full">
+			<div className="mt-8 w-full">
 				<Skeleton className="h-14.5 w-full rounded-[18px]" />
 			</div>
 
-			<div className="mt-3 h-5" />
+			<div className="mt-3 h-10" />
 		</PendingState>
 	);
 };
