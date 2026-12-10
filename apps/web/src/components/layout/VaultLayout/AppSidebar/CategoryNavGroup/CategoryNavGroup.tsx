@@ -48,12 +48,12 @@ const CategoryNavGroup: React.FC<{
 						{SKELETON_NAME_WIDTHS.map((width) => (
 							<div
 								key={width}
-								className="flex h-9 items-center gap-2 px-2.5 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-2"
+								className="flex h-9 items-center gap-2 px-2.5 group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2.5"
 							>
 								<Skeleton className="mx-[3px] size-2 shrink-0 rounded-full" />
 								<Skeleton
 									className={cn(
-										"h-3 rounded-full group-data-[collapsible=icon]:hidden",
+										"h-3 rounded-full group-data-[collapsible=icon]:opacity-0",
 										width,
 									)}
 								/>

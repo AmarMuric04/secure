@@ -50,19 +50,22 @@ const AppSidebar: React.FC<{
 
 	return (
 		<Sidebar variant="inset" collapsible="icon">
-			<SidebarHeader className="flex-row items-center gap-1 px-3 pt-3 pb-4 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2">
+			<SidebarHeader className="group/header relative flex-row items-center gap-1 overflow-hidden px-3 pt-3 pb-4">
 				<Link
 					to="/vault"
 					aria-label="Tessera"
-					className="flex min-w-0 items-center gap-3"
+					className="flex min-w-0 items-center gap-3 group-data-[collapsible=icon]:pointer-events-none"
 				>
-					<VaultMark size="sm" />
-					<Wordmark className="truncate group-data-[collapsible=icon]:hidden" />
+					<VaultMark
+						size="sm"
+						className="transition-opacity duration-150 group-data-[collapsible=icon]:group-focus-within/header:opacity-0 group-data-[collapsible=icon]:group-hover/header:opacity-0"
+					/>
+					<Wordmark className="whitespace-nowrap transition-opacity delay-100 duration-200 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75" />
 				</Link>
 				<SidebarTrigger
 					aria-label={toggleLabel}
 					title={`${toggleLabel} (Ctrl+B)`}
-					className="ml-auto size-7 rounded-md text-subtle group-data-[collapsible=icon]:mt-2 group-data-[collapsible=icon]:ml-0 hover:text-foreground"
+					className="ml-auto size-7 shrink-0 rounded-md text-subtle group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:left-3 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:group-focus-within/header:opacity-100 group-data-[collapsible=icon]:group-hover/header:opacity-100 hover:text-foreground"
 				/>
 			</SidebarHeader>
 

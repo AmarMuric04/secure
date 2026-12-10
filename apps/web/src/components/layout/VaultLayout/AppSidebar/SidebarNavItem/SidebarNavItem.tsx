@@ -30,15 +30,16 @@ const SidebarNavItem: React.FC<{
 			{isActive && (
 				<motion.span
 					layoutId="sidebar-active-item"
+					layoutDependency={label}
 					transition={{ duration: 0.3, ease: EASE_OUT }}
-					className="absolute inset-0 rounded-lg bg-sidebar-accent group-data-[collapsible=icon]:size-8"
+					className="absolute inset-0 rounded-lg bg-sidebar-accent group-data-[collapsible=icon]:size-9"
 				/>
 			)}
 			<SidebarMenuButton
 				asChild
 				isActive={isActive}
 				tooltip={label}
-				className="relative h-9 rounded-lg px-2.5 text-muted-foreground transition-[background-color,color,width,height,padding] duration-200 hover:bg-sidebar-accent/60 hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground"
+				className="relative h-9 rounded-lg px-2.5 text-muted-foreground transition-[background-color,color] duration-200 group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:p-2.5! hover:bg-sidebar-accent/60 hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-foreground [&>span:last-child]:transition-opacity [&>span:last-child]:delay-100 [&>span:last-child]:duration-200 group-data-[collapsible=icon]:[&>span:last-child]:[text-overflow:clip] group-data-[collapsible=icon]:[&>span:last-child]:opacity-0 group-data-[collapsible=icon]:[&>span:last-child]:delay-0 group-data-[collapsible=icon]:[&>span:last-child]:duration-75"
 			>
 				{children}
 			</SidebarMenuButton>
