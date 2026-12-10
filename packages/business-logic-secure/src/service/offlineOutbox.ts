@@ -1,4 +1,4 @@
-import type { getVault } from "secure-service";
+import { type getVault, settingsSchema } from "secure-service";
 import { z } from "zod";
 
 const OFFLINE_COPY_SUFFIX = " (edited offline)";
@@ -37,12 +37,15 @@ const operationSchema = z.discriminatedUnion("kind", [
 	}),
 ]);
 
+const settingsChangesSchema = settingsSchema.partial();
+
 const outboxRecordSchema = z.object({
 	userId: z.string(),
 	operations: z.array(operationSchema),
+	settings: settingsChangesSchema.optional(),
 });
 
-const readOutboxOperations = ({
+const parseOutboxRecord = ({
 	record,
 	userId,
 }: {
@@ -50,13 +53,45 @@ const readOutboxOperations = ({
 	userId: string;
 }) => {
 	if (record === undefined) {
-		return [];
+		return { operations: [], settings: {} };
 	}
 
 	const outbox = outboxRecordSchema.parse(record);
 
-	return outbox.userId === userId ? outbox.operations : [];
+	if (outbox.userId !== userId) {
+		return { operations: [], settings: {} };
+	}
+
+	return { operations: outbox.operations, settings: outbox.settings ?? {} };
 };
+
+const readOutboxOperations = (source: { record: unknown; userId: string }) =>
+	parseOutboxRecord(source).operations;
+
+const readOutboxSettings = (source: { record: unknown; userId: string }) =>
+	parseOutboxRecord(source).settings;
+
+const hasSettingsChanges = (settings: z.infer<typeof settingsChangesSchema>) =>
+	Object.keys(settings).length > 0;
+
+const countOutboxChanges = ({
+	operations,
+	settings,
+}: ReturnType<typeof parseOutboxRecord>) =>
+	operations.length + (hasSettingsChanges(settings) ? 1 : 0);
+
+const applyQueuedSettings = <
+	User extends { settings: z.infer<typeof settingsSchema> },
+>({
+	user,
+	settings,
+}: {
+	user: User;
+	settings: z.infer<typeof settingsChangesSchema>;
+}) =>
+	hasSettingsChanges(settings)
+		? { ...user, settings: { ...user.settings, ...settings } }
+		: user;
 
 const findLastForEntry = ({
 	operations,
@@ -264,9 +299,14 @@ const applyOutbox = ({
 
 export {
 	applyOutbox,
+	applyQueuedSettings,
+	countOutboxChanges,
+	hasSettingsChanges,
 	outboxRecordSchema,
 	queueOperation,
 	readOutboxOperations,
+	parseOutboxRecord,
+	readOutboxSettings,
 	settleOperation,
 	toOfflineCopyTitle,
 	toSyncOutcome,

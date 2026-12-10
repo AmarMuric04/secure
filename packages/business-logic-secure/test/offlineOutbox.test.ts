@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import { settingsSchema } from "secure-service";
 
 import {
 	applyOutbox,
+	applyQueuedSettings,
+	countOutboxChanges,
+	parseOutboxRecord,
 	queueOperation,
 	readOutboxOperations,
+	readOutboxSettings,
 	settleOperation,
 	toOfflineCopyTitle,
 	toSyncOutcome,
@@ -395,5 +400,58 @@ describe("reading the outbox", () => {
 				userId: USER_ID,
 			}),
 		).toThrow();
+	});
+});
+
+describe("queued settings", () => {
+	test("an outbox saved before settings could queue reads as no settings", () => {
+		expect(
+			readOutboxSettings({
+				record: { userId: USER_ID, operations: [] },
+				userId: USER_ID,
+			}),
+		).toEqual({});
+	});
+
+	test("another account's settings are ignored", () => {
+		expect(
+			readOutboxSettings({
+				record: {
+					userId: "someone-else",
+					operations: [],
+					settings: { vaultLayout: "home" },
+				},
+				userId: USER_ID,
+			}),
+		).toEqual({});
+	});
+
+	test("settings count as one change next to the queued entries", () => {
+		const outbox = parseOutboxRecord({
+			record: {
+				userId: USER_ID,
+				operations: [toCreate({ id: "op-1", entryId: "new" })],
+				settings: { vaultLayout: "home", theme: "dark" },
+			},
+			userId: USER_ID,
+		});
+
+		expect(countOutboxChanges(outbox)).toBe(2);
+		expect(countOutboxChanges({ operations: [], settings: {} })).toBe(0);
+	});
+
+	test("queued settings show over the saved account settings", () => {
+		const user = {
+			id: USER_ID,
+			settings: settingsSchema.parse({ theme: "light" }),
+		};
+		const shown = applyQueuedSettings({
+			user,
+			settings: { vaultLayout: "home" },
+		});
+
+		expect(shown.settings.vaultLayout).toBe("home");
+		expect(shown.settings.theme).toBe("light");
+		expect(shown.id).toBe(USER_ID);
 	});
 });
