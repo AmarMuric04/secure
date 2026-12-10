@@ -5,6 +5,7 @@ import { toVaultCopyKey } from "../../service/offlineCopy";
 import { decryptVault } from "../../service/vaultEntries";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { loadVaultKeys } from "../offline/lockedKeys";
+import { withQueuedChanges } from "../offline/outbox";
 import { loadUserCopy } from "../offline/savedCopy";
 
 const vaultQueryOptions = ({
@@ -17,16 +18,22 @@ const vaultQueryOptions = ({
 	queryOptions({
 		queryKey: ["vault", generation, includeDeleted],
 		queryFn: async ({ client }) => {
+			const userId =
+				client.getQueryData(sessionQueryOptions().queryKey)?.id ?? null;
 			const { response } = await loadUserCopy({
 				key: toVaultCopyKey(includeDeleted),
-				userId:
-					client.getQueryData(sessionQueryOptions().queryKey)?.id ??
-					null,
+				userId,
 				schema: vaultSchema,
 				fetchLatest: () => getVault({ includeDeleted }),
 			});
 
-			return decryptVault(response);
+			return decryptVault(
+				await withQueuedChanges({
+					vault: response,
+					userId,
+					includeDeleted,
+				}),
+			);
 		},
 		staleTime: 30_000,
 		networkMode: "always",

@@ -14,6 +14,7 @@ import { sessionQueryOptions } from "../auth/queryOptions";
 import { usePasskeys } from "../user/hooks";
 import { fetchLatestVaultKeys } from "../vault/fetchLatestVaultKeys";
 import { lockOfflineKeys, OFFLINE_SETUP_MESSAGE } from "./lockedKeys";
+import { refreshOutbox } from "./outbox";
 
 const SAVED_QUERY_ROOTS = new Set<unknown>(["session", "vaultKeys", "vault"]);
 
@@ -79,6 +80,7 @@ const useSetOfflineCopy = () => {
 
 			writeOfflineCopyEnabled(false);
 			await clearOfflineRecords();
+			await refreshOutbox(queryClient);
 		},
 	});
 };
