@@ -3,6 +3,7 @@ import { vaultKeysSchema } from "secure-service";
 
 import {
 	loadWithOfflineCopy,
+	mayHoldOfflineCopy,
 	OFFLINE_COPY_KEYS,
 	readSavedResponse,
 	resolveOfflineCopyEnabled,
@@ -35,40 +36,26 @@ const createSavedStore = (saved: string | null) => {
 };
 
 describe("keeping an offline copy", () => {
-	test("is on by default only when the app runs installed", () => {
-		expect(
-			resolveOfflineCopyEnabled({
-				storedValue: null,
-				isStandalone: true,
-			}),
-		).toBe(true);
-		expect(
-			resolveOfflineCopyEnabled({
-				storedValue: null,
-				isStandalone: false,
-			}),
-		).toBe(false);
+	test("is off until it is turned on on this device", () => {
+		expect(resolveOfflineCopyEnabled(null)).toBe(false);
+		expect(resolveOfflineCopyEnabled("off")).toBe(false);
+		expect(resolveOfflineCopyEnabled("maybe")).toBe(false);
+		expect(resolveOfflineCopyEnabled("on")).toBe(true);
 	});
 
-	test("follows the choice made on this device", () => {
+	test("looks for a copy an installed app kept before it was opt-in", () => {
 		expect(
-			resolveOfflineCopyEnabled({
-				storedValue: "off",
-				isStandalone: true,
-			}),
-		).toBe(false);
-		expect(
-			resolveOfflineCopyEnabled({
-				storedValue: "on",
-				isStandalone: false,
-			}),
+			mayHoldOfflineCopy({ storedValue: null, isInstalledApp: true }),
 		).toBe(true);
 		expect(
-			resolveOfflineCopyEnabled({
-				storedValue: "maybe",
-				isStandalone: false,
-			}),
+			mayHoldOfflineCopy({ storedValue: null, isInstalledApp: false }),
 		).toBe(false);
+		expect(
+			mayHoldOfflineCopy({ storedValue: "off", isInstalledApp: true }),
+		).toBe(false);
+		expect(
+			mayHoldOfflineCopy({ storedValue: "on", isInstalledApp: false }),
+		).toBe(true);
 	});
 
 	test("stores each vault variant under its own key", () => {

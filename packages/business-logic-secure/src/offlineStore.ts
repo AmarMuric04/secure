@@ -38,7 +38,20 @@ const runInStore = async <Result>({
 const readOfflineRecord = (key: string) =>
 	runInStore<unknown>({ mode: "readonly", run: (store) => store.get(key) });
 
-const writeOfflineRecord = async ({
+const putOfflineRecord = async ({
+	key,
+	record,
+}: {
+	key: string;
+	record: unknown;
+}) => {
+	await runInStore({
+		mode: "readwrite",
+		run: (store) => store.put(record, key),
+	});
+};
+
+const writeOfflineRecord = ({
 	key,
 	userId,
 	response,
@@ -46,15 +59,20 @@ const writeOfflineRecord = async ({
 	key: string;
 	userId: string;
 	response: unknown;
-}) => {
-	await runInStore({
-		mode: "readwrite",
-		run: (store) => store.put({ userId, response }, key),
-	});
+}) => putOfflineRecord({ key, record: { userId, response } });
+
+const deleteOfflineRecord = async (key: string) => {
+	await runInStore({ mode: "readwrite", run: (store) => store.delete(key) });
 };
 
 const clearOfflineRecords = async () => {
 	await runInStore({ mode: "readwrite", run: (store) => store.clear() });
 };
 
-export { clearOfflineRecords, readOfflineRecord, writeOfflineRecord };
+export {
+	clearOfflineRecords,
+	deleteOfflineRecord,
+	putOfflineRecord,
+	readOfflineRecord,
+	writeOfflineRecord,
+};

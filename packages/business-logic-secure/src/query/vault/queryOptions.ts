@@ -1,14 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
-import {
-	getVault,
-	getVaultKeys,
-	vaultKeysSchema,
-	vaultSchema,
-} from "secure-service";
+import { getVault, vaultSchema } from "secure-service";
 
-import { OFFLINE_COPY_KEYS, toVaultCopyKey } from "../../service/offlineCopy";
+import { toVaultCopyKey } from "../../service/offlineCopy";
 import { decryptVault } from "../../service/vaultEntries";
 import { sessionQueryOptions } from "../auth/queryOptions";
+import { loadVaultKeys } from "../offline/lockedKeys";
 import { loadUserCopy } from "../offline/savedCopy";
 
 const vaultQueryOptions = ({
@@ -40,18 +36,10 @@ const vaultQueryOptions = ({
 const vaultKeysQueryOptions = () =>
 	queryOptions({
 		queryKey: ["vaultKeys"],
-		queryFn: async ({ client }) => {
-			const { response, isSavedCopy } = await loadUserCopy({
-				key: OFFLINE_COPY_KEYS.vaultKeys,
-				userId:
-					client.getQueryData(sessionQueryOptions().queryKey)?.id ??
-					null,
-				schema: vaultKeysSchema,
-				fetchLatest: getVaultKeys,
-			});
-
-			return { ...response, isSavedCopy };
-		},
+		queryFn: ({ client }) =>
+			loadVaultKeys(
+				client.getQueryData(sessionQueryOptions().queryKey)?.id ?? null,
+			),
 		staleTime: 5 * 60_000,
 		networkMode: "always",
 	});

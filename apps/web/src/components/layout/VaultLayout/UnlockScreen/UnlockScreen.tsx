@@ -24,7 +24,12 @@ const UnlockScreen: React.FC<{
 	);
 	const account =
 		email && vaultKeys.data
-			? { email, isSetup: vaultKeys.data.salt === null }
+			? {
+					email,
+					isSetup:
+						!vaultKeys.data.isSavedCopy &&
+						vaultKeys.data.salt === null,
+				}
 			: null;
 
 	const [isFading, setIsFading] = useState(false);

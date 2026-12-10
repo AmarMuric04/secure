@@ -1,9 +1,13 @@
-import { resolveOfflineCopyEnabled } from "./service/offlineCopy";
+import {
+	mayHoldOfflineCopy,
+	resolveOfflineCopyEnabled,
+} from "./service/offlineCopy";
 
 const PREFERENCE_KEY = "secure:offline-copy";
 const STANDALONE_QUERY = "(display-mode: standalone)";
 
 let isSavedCopyInUse = false;
+let hasLockedKeys: boolean | null = null;
 
 const listeners = new Set<() => void>();
 
@@ -28,15 +32,40 @@ const subscribeToOfflineState = (listener: () => void) => {
 };
 
 const readOfflineCopyEnabled = () =>
-	resolveOfflineCopyEnabled({
+	resolveOfflineCopyEnabled(window.localStorage.getItem(PREFERENCE_KEY));
+
+const readIsInstalledApp = () => window.matchMedia(STANDALONE_QUERY).matches;
+
+const readMayHoldOfflineCopy = () =>
+	mayHoldOfflineCopy({
 		storedValue: window.localStorage.getItem(PREFERENCE_KEY),
-		isStandalone: window.matchMedia(STANDALONE_QUERY).matches,
+		isInstalledApp: readIsInstalledApp(),
 	});
 
 const writeOfflineCopyEnabled = (isEnabled: boolean) => {
 	window.localStorage.setItem(PREFERENCE_KEY, isEnabled ? "on" : "off");
 	notify();
 };
+
+const keepLegacyOfflineCopyOn = () => {
+	if (window.localStorage.getItem(PREFERENCE_KEY) !== null) {
+		return;
+	}
+
+	writeOfflineCopyEnabled(true);
+};
+
+const markLockedKeysSaved = (isSaved: boolean) => {
+	if (hasLockedKeys === isSaved) {
+		return;
+	}
+
+	hasLockedKeys = isSaved;
+	notify();
+};
+
+const readNeedsRefresh = () =>
+	readOfflineCopyEnabled() && hasLockedKeys === false;
 
 const markSavedCopyInUse = (isInUse: boolean) => {
 	if (isSavedCopyInUse === isInUse) {
@@ -50,8 +79,13 @@ const markSavedCopyInUse = (isInUse: boolean) => {
 const readIsOffline = () => !navigator.onLine || isSavedCopyInUse;
 
 export {
+	keepLegacyOfflineCopyOn,
+	markLockedKeysSaved,
 	markSavedCopyInUse,
+	readIsInstalledApp,
 	readIsOffline,
+	readMayHoldOfflineCopy,
+	readNeedsRefresh,
 	readOfflineCopyEnabled,
 	subscribeToOfflineState,
 	writeOfflineCopyEnabled,
