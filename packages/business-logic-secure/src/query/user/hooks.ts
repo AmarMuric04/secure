@@ -15,7 +15,7 @@ import {
 	updateProfile,
 } from "secure-service";
 
-import { createPasskey } from "../../service/passkeyCeremony";
+import type { createPasskey } from "../../service/passkeyCeremony";
 import { deriveAuthHash } from "../../service/vaultKeys";
 import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { sessionQueryOptions } from "../auth/queryOptions";
@@ -164,11 +164,11 @@ const useAddPasskey = () => {
 	return useMutation({
 		mutationFn: async ({
 			name,
-			options,
+			passkey,
 		}: {
 			name: string;
-			options: Parameters<typeof createPasskey>[0];
-		}) => addPasskey({ name, response: await createPasskey(options) }),
+			passkey: ReturnType<typeof createPasskey>;
+		}) => addPasskey({ name, response: await passkey }),
 		onSuccess: () => refreshTwoFactor(queryClient),
 	});
 };

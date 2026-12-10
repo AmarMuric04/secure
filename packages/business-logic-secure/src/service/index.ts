@@ -5,6 +5,7 @@ export {
 } from "./accountSecurity";
 export { DEMO_SELECTED_ENTRY_ID } from "./demoVault";
 export { toFaviconUrls } from "./faviconUrl";
+export { createPasskey, signWithPasskey } from "./passkeyCeremony";
 export {
 	MIN_MASTER_PASSWORD_LENGTH,
 	readMasterPasswordChecks,

@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { secure } from "business-logic-secure";
+import { secure, signWithPasskey } from "business-logic-secure";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
@@ -42,7 +42,11 @@ const MfaStep: React.FC<{ mfaToken?: string }> = ({ mfaToken }) => {
 		}
 
 		verifyMfa.mutate(
-			{ method: "passkey", passkeyOptions, mfaToken },
+			{
+				method: "passkey",
+				passkeyResponse: signWithPasskey(passkeyOptions),
+				mfaToken,
+			},
 			{ onSuccess: handleVerified },
 		);
 	};
