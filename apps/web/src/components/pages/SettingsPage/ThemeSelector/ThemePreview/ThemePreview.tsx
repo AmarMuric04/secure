@@ -1,16 +1,16 @@
 const PALETTES = {
 	light: {
-		background: "#efe8dc",
-		card: "#faf6ef",
-		line: "#e3d8c7",
+		background: "#f4f1eb",
+		card: "#fdfcf9",
+		line: "#e7e1d6",
 		strong: "#cdbca5",
 		primary: "#7b4a2c",
 		ink: "#2b2019",
 	},
 	dark: {
-		background: "#16110d",
-		card: "#1f1813",
-		line: "#33281f",
+		background: "#141311",
+		card: "#1c1a17",
+		line: "#302c26",
 		strong: "#4e3f32",
 		primary: "#d4a373",
 		ink: "#efe6d8",
