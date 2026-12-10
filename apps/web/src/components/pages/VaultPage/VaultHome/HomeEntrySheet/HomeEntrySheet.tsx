@@ -39,6 +39,10 @@ const HomeEntrySheet: React.FC<{
 		}
 	};
 
+	const handleFocusOutside = (event: Event) => {
+		event.preventDefault();
+	};
+
 	const handleEscapeKeyDown = (event: KeyboardEvent) => {
 		if (document.querySelector('[data-slot="modal"]')) {
 			event.preventDefault();
@@ -60,6 +64,7 @@ const HomeEntrySheet: React.FC<{
 					isClosedByHistory && "data-[state=closed]:animate-none!",
 				)}
 				onInteractOutside={handleInteractOutside}
+				onFocusOutside={handleFocusOutside}
 				onEscapeKeyDown={handleEscapeKeyDown}
 			>
 				<SheetTitle className="sr-only">
