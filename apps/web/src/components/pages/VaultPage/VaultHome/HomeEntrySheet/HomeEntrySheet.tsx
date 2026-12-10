@@ -1,6 +1,8 @@
 import type { decryptVault } from "business-logic-secure";
+import { useState } from "react";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 import { VaultEntryDetail } from "../../VaultEntryDetail";
 
@@ -9,8 +11,21 @@ const HomeEntrySheet: React.FC<{
 	categories: Awaited<ReturnType<typeof decryptVault>>["categories"];
 	onClose: () => void;
 }> = ({ entry, categories, onClose }) => {
-	const handleOpenChange = (isOpen: boolean) => {
-		if (!isOpen) {
+	const isOpen = entry !== null;
+
+	const [wasOpen, setWasOpen] = useState(isOpen);
+	const [isClosingHere, setIsClosingHere] = useState(false);
+
+	if (isOpen !== wasOpen) {
+		setWasOpen(isOpen);
+		setIsClosingHere(isClosingHere && !isOpen);
+	}
+
+	const isClosedByHistory = !isOpen && !isClosingHere;
+
+	const handleOpenChange = (isNowOpen: boolean) => {
+		if (!isNowOpen) {
+			setIsClosingHere(true);
 			onClose();
 		}
 	};
@@ -31,11 +46,7 @@ const HomeEntrySheet: React.FC<{
 	};
 
 	return (
-		<Sheet
-			open={entry !== null}
-			modal={false}
-			onOpenChange={handleOpenChange}
-		>
+		<Sheet open={isOpen} modal={false} onOpenChange={handleOpenChange}>
 			{entry && (
 				<div
 					aria-hidden="true"
@@ -44,7 +55,10 @@ const HomeEntrySheet: React.FC<{
 			)}
 			<SheetContent
 				side="right"
-				className="w-full overflow-y-auto p-0 sm:max-w-xl"
+				className={cn(
+					"w-full overflow-y-auto p-0 sm:max-w-xl",
+					isClosedByHistory && "data-[state=closed]:animate-none!",
+				)}
 				onInteractOutside={handleInteractOutside}
 				onEscapeKeyDown={handleEscapeKeyDown}
 			>
