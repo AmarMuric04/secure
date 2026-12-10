@@ -66,7 +66,9 @@ Packages:
   the in-memory vault session (`src/vaultSession.ts`), the offline copy
   (`src/offlineStore.ts` for IndexedDB, `src/offlineCopy.ts` for the device
   preference and offline state, `src/query/offline/savedCopy.ts` for the
-  loaders), and derivations (`src/service/`).
+  loaders), the offline outbox (`src/query/offline/outbox.ts` queues,
+  `outboxSync.ts` replays, rules in `src/service/offlineOutbox.ts`), and
+  derivations (`src/service/`).
 - `apps/web` is an installable PWA (`vite-plugin-pwa`, `generateSW`, prompt
   mode, registered from `AppUpdatePrompt` in `AppLayout`, no inline script).
   The service worker precaches the built app shell and falls back to
@@ -94,6 +96,12 @@ component only calls `mutate`.
   it off deletes the copy at once; turning it on, or on again to refresh,
   runs the passkey PRF prompt inside `mutate`, so call it from a click, then
   locks the keys and refetches so the copy is written).
+  `useOutbox()` (`{ pendingCount, isSyncing }`: queued offline changes for
+  the signed-in account, readable while locked), `useOutboxSync({ onSynced,
+  onError })` (mounted once in `VaultShell` by `OutboxSync`; replays the
+  outbox while unlocked and online and calls `onSynced({ syncedCount,
+  notices })`, each notice `{ reason: "changed" | "deleted" |
+  "trashSkipped", title, copyTitle }`).
 - `secure.auth`: `useSession()` (user or `null`), `useLogin()`
   (`{ email, password }` → `{ status: "authenticated", user }` or
   `{ status: "mfa", mfaToken }`; unlocks the vault on success),
@@ -126,7 +134,10 @@ component only calls `mutate`.
   `id`, `revision`, `lastUsedAt` and `passwordChangedAt` — spread the
   existing entry and override what changed; a stale `revision` fails with
   `REVISION_CONFLICT` and the vault refetches),
-  `useDeletePassword()` (`{ id, isPermanent }`), `useDeleteUndecryptable()`
+  `useDeletePassword()` (`{ id, isPermanent }`; with the offline copy on,
+  create, update and a non-permanent delete queue in the outbox instead of
+  failing while offline or while the outbox is non-empty, and resolve once
+  queued), `useDeleteUndecryptable()`
   (the vault's `undecryptable` list; deletes them permanently),
   `useRestorePassword()` (id),
   `useCreateCategory()` (`{ name, icon, color, isAutoNamed, isPrivate }`),
@@ -313,6 +324,38 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
   - The copy is deleted on sign-out (every tab), when the session check
     answers 401, on account deletion, when another account signs in, and
     when the preference is turned off. Locking keeps it.
+  - Offline edits (only with the copy on): adding an entry, editing one
+    (favourites included) and moving one to Trash. Everything else stays
+    online-only with the `OFFLINE` error; a permanent delete is never
+    queued. The `outbox` object store (database version 2) holds one record
+    per user, `{ userId, operations }`, each operation `{ id, userId, kind:
+    "create" | "update" | "trash", entryId, baseRevision, payload,
+    createdAt }`, where `payload` is the sealed body exactly as the API
+    receives it (`encryptionVersion`, `keyEpoch`, `encryptedData`, `iv`,
+    `categoryId`) or `null` for trash. Sealed at queue time with the
+    in-memory vault key; never plaintext. Coalescing: an edit of a queued
+    create folds into it, repeated edits keep the earliest `baseRevision`
+    and the latest payload, a trash of a queued create drops both.
+  - The vault query replays the outbox's payloads over whichever response
+    it loaded (network or saved copy) before decrypting, so queued changes
+    show at once and survive a reload. The saved copy itself stays the raw
+    server response.
+  - Sync runs while unlocked and online: on unlock, on app start, when the
+    saved copy stops being used (a request reached the server), and when the
+    outbox changes. A `navigator.locks` lock (`secure:outbox-sync`) keeps
+    one run at a time across tabs; each step holds `secure:outbox-write`
+    (which queueing also takes), sends the oldest operation with its
+    revision check, and removes it only after the server accepted or
+    resolved it. A stale edit (`REVISION_CONFLICT`) or an edit of an entry
+    deleted on the server (404) keeps the server untouched and creates a new
+    entry from the offline version titled "<title> (edited offline)"; a
+    trash sends `DELETE …?expectedRevision=` and is skipped on 409. The
+    vault refetches after a run, `OfflineBanner` shows "N changes waiting
+    to sync" / "Syncing N changes…", and `OutboxSync` toasts the result.
+  - The outbox is wiped with the rest of the copy; signing out and turning
+    the preference off ask first ("N changes haven't synced and will be
+    lost") through `UnsyncedChangesDialog`. A 401 or account deletion wipes
+    without asking.
 - Render user content as text only. No `dangerouslySetInnerHTML`.
 - The CSP in `apps/web/vercel.json` allows scripts from `'self'` only; no
   inline scripts (theme bootstrapping lives in `public/theme-init.js`).
