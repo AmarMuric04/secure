@@ -4,7 +4,7 @@ import {
 } from "@simplewebauthn/browser";
 import type { getPasskeys } from "secure-service";
 
-import { isUserVerified, toBase64Url } from "./passkeyGate";
+import { isUserVerified, readPrfOutput, toBase64Url } from "./passkeyGate";
 
 const PASSKEY_ERRORS = {
 	NotAllowedError: {
@@ -47,18 +47,34 @@ const signWithPasskey = (
 		throw toPasskeyError(error);
 	});
 
-const confirmWithPasskey = async (
-	passkeys: Awaited<ReturnType<typeof getPasskeys>>["passkeys"],
-) => {
+const toPasskeyRequest = (
+	passkeys: {
+		credentialId: string;
+		transports?: Awaited<
+			ReturnType<typeof getPasskeys>
+		>["passkeys"][number]["transports"];
+	}[],
+) => ({
+	challenge: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+	allowCredentials: passkeys.map(({ credentialId, transports }) => ({
+		id: credentialId,
+		type: "public-key" as const,
+		transports,
+	})),
+	userVerification: "required" as const,
+	timeout: 60_000,
+});
+
+const signWithOwnPasskey = async ({
+	passkeys,
+	extensions,
+}: {
+	passkeys: Parameters<typeof toPasskeyRequest>[0];
+	extensions?: AuthenticationExtensionsClientInputs;
+}) => {
 	const response = await signWithPasskey({
-		challenge: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
-		allowCredentials: passkeys.map(({ credentialId, transports }) => ({
-			id: credentialId,
-			type: "public-key",
-			transports,
-		})),
-		userVerification: "required",
-		timeout: 60_000,
+		...toPasskeyRequest(passkeys),
+		extensions,
 	});
 	const isOwnPasskey = passkeys.some(
 		({ credentialId }) => credentialId === response.id,
@@ -70,6 +86,42 @@ const confirmWithPasskey = async (
 			{ cause: { status: 0, code: "PASSKEY_NOT_VERIFIED" } },
 		);
 	}
+
+	return response;
 };
 
-export { confirmWithPasskey, createPasskey, signWithPasskey };
+const confirmWithPasskey = async (
+	passkeys: Awaited<ReturnType<typeof getPasskeys>>["passkeys"],
+) => {
+	await signWithOwnPasskey({ passkeys });
+};
+
+const evaluatePasskeyPrf = async ({
+	passkeys,
+	prfSalt,
+}: {
+	passkeys: Parameters<typeof toPasskeyRequest>[0];
+	prfSalt: Uint8Array<ArrayBuffer>;
+}) => {
+	const response = await signWithOwnPasskey({
+		passkeys,
+		extensions: { prf: { eval: { first: prfSalt } } },
+	});
+	const prfOutput = readPrfOutput(response.clientExtensionResults);
+
+	if (!prfOutput) {
+		throw new Error(
+			"This passkey can't protect an offline copy. Use a passkey saved in iCloud Keychain or Google Password Manager on an up-to-date browser.",
+			{ cause: { status: 0, code: "PASSKEY_PRF_UNSUPPORTED" } },
+		);
+	}
+
+	return { credentialId: response.id, prfOutput };
+};
+
+export {
+	confirmWithPasskey,
+	createPasskey,
+	evaluatePasskeyPrf,
+	signWithPasskey,
+};

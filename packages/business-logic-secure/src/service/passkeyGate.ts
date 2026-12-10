@@ -1,6 +1,7 @@
 const CONFIRMATION_FLOOR_MS = 15_000;
 const USER_VERIFIED_FLAG = 0x04;
 const FLAGS_OFFSET = 32;
+const PRF_OUTPUT_LENGTH = 32;
 
 const toBase64Url = (bytes: Uint8Array) =>
 	btoa(String.fromCodePoint(...bytes))
@@ -18,6 +19,24 @@ const isUserVerified = (authenticatorData: string) =>
 	((fromBase64Url(authenticatorData)[FLAGS_OFFSET] ?? 0) &
 		USER_VERIFIED_FLAG) !==
 	0;
+
+const readPrfOutput = (
+	clientExtensionResults: AuthenticationExtensionsClientOutputs,
+) => {
+	const first = clientExtensionResults.prf?.results?.first;
+
+	if (first === undefined) {
+		return null;
+	}
+
+	const output = Uint8Array.from(
+		ArrayBuffer.isView(first)
+			? new Uint8Array(first.buffer, first.byteOffset, first.byteLength)
+			: new Uint8Array(first),
+	);
+
+	return output.length === PRF_OUTPUT_LENGTH ? output : null;
+};
 
 const isConfirmationFresh = ({
 	confirmedAt,
@@ -39,4 +58,11 @@ const isPasskeyRequired = ({
 	entry?: { requiresPasskey: boolean };
 }) => requireForAll || (entry?.requiresPasskey ?? false);
 
-export { isConfirmationFresh, isPasskeyRequired, isUserVerified, toBase64Url };
+export {
+	fromBase64Url,
+	isConfirmationFresh,
+	isPasskeyRequired,
+	isUserVerified,
+	readPrfOutput,
+	toBase64Url,
+};
