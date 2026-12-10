@@ -325,10 +325,15 @@ which keeps only web concerns (`cn`, `useAutoLock`, clipboard).
     answers 401, on account deletion, when another account signs in, and
     when the preference is turned off. Locking keeps it.
   - Offline edits (only with the copy on): adding an entry, editing one
-    (favourites included) and moving one to Trash. Everything else stays
-    online-only with the `OFFLINE` error; a permanent delete is never
-    queued. The `outbox` object store (database version 2) holds one record
-    per user, `{ userId, operations }`, each operation `{ id, userId, kind:
+    (favourites included), moving one to Trash, and settings changes
+    (`useUpdateProfile` with `settings` only; a name change stays online).
+    Everything else stays online-only with the `OFFLINE` error; a permanent
+    delete is never queued. The `outbox` object store (database version 2)
+    holds one record per user, `{ userId, operations, settings? }`.
+    `settings` is the merged partial of queued settings changes (later
+    values win), shown over the session's settings until synced, sent as
+    one `PUT /api/user/profile` after the entry operations, and counted as
+    one change. Each operation `{ id, userId, kind:
     "create" | "update" | "trash", entryId, baseRevision, payload,
     createdAt }`, where `payload` is the sealed body exactly as the API
     receives it (`encryptionVersion`, `keyEpoch`, `encryptedData`, `iv`,
