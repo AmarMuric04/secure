@@ -20,6 +20,7 @@ import {
 	passwordEntryCreateBodySchema,
 	passwordEntryUpdateBodySchema,
 	payloadChangesBodySchema,
+	revisionSchema,
 } from "../../http/schemas";
 import { toCategory, toPasswordEntry } from "../../http/serializers";
 import {
@@ -315,10 +316,14 @@ const entryRoutes = factory
 	})
 	.delete("/passwords/:id", async (context) => {
 		const id = readEntryId(context.req.param("id"));
-		const { permanent } = readQuery({
+		const { permanent, expectedRevision } = readQuery({
 			context,
 			schema: z.object({
 				permanent: z.enum(["true", "false"]).optional(),
+				expectedRevision: z.coerce
+					.number()
+					.pipe(revisionSchema)
+					.optional(),
 			}),
 		});
 		const { userId } = context.var.auth;
@@ -328,12 +333,25 @@ const entryRoutes = factory
 					({ deletedCount }) => ({ matchedCount: deletedCount }),
 				)
 			: await PasswordEntryModel.updateOne(
-					{ _id: id, userId, deletedAt: null },
+					{
+						_id: id,
+						userId,
+						deletedAt: null,
+						...matchRevision(expectedRevision),
+					},
 					{ $set: { deletedAt: new Date() }, $inc: NEXT_REVISION },
 				);
 
 		if (matchedCount === 0) {
-			throw notFound("Password entry not found");
+			throw !isPermanent &&
+				expectedRevision !== undefined &&
+				(await PasswordEntryModel.exists({
+					_id: id,
+					userId,
+					deletedAt: null,
+				}))
+				? revisionConflict()
+				: notFound("Password entry not found");
 		}
 
 		await recordAudit({

@@ -44,6 +44,8 @@ const getKeyring = () => {
 	return keyring;
 };
 
+const isVaultOpen = () => keyring !== null;
+
 const getVaultKey = () => getKeyring().vaultKey;
 
 const getKeyEpoch = () => getKeyring().keyEpoch;
@@ -156,6 +158,7 @@ export {
 	getVaultGeneration,
 	getVaultKey,
 	hasPreviousKeys,
+	isVaultOpen,
 	markIdentityConfirmed,
 	openVault,
 	readIdentityConfirmedAt,

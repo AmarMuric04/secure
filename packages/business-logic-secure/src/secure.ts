@@ -22,6 +22,8 @@ import { useChangeMasterPassword } from "./query/masterPassword";
 import {
 	useIsOffline,
 	useOfflineCopy,
+	useOutbox,
+	useOutboxSync,
 	useSetOfflineCopy,
 } from "./query/offline";
 import {
@@ -71,6 +73,8 @@ const secure = {
 		useIsOffline,
 		useOfflineCopy,
 		useSetOfflineCopy,
+		useOutbox,
+		useOutboxSync,
 	},
 	auth: {
 		useSession,

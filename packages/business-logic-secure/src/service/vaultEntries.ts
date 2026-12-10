@@ -251,6 +251,46 @@ const sealEntry = async ({
 	};
 };
 
+const sealEntryCopy = async ({
+	entryId,
+	copyId,
+	sealed,
+	toTitle,
+}: {
+	entryId: string;
+	copyId: string;
+	sealed: {
+		keyEpoch: number;
+		encryptedData: string;
+		iv: string;
+		categoryId: string | null;
+	};
+	toTitle: (title: string) => string;
+}) => {
+	const opened = sealedEntrySchema.parse(
+		await decryptEntry({
+			vaultKey: getKeyForEpoch(sealed.keyEpoch),
+			encryptedData: sealed.encryptedData,
+			iv: sealed.iv,
+			additionalData: toEntryContext(entryId),
+		}),
+	);
+
+	return {
+		title: opened.title,
+		copy: await sealEntry({
+			id: copyId,
+			entry: {
+				...opened,
+				title: toTitle(opened.title),
+				categoryId: sealed.categoryId,
+			},
+			lastUsedAt: opened.lastUsedAt,
+			passwordChangedAt: opened.passwordChangedAt,
+		}),
+	};
+};
+
 const sealCategory = async ({
 	id,
 	details,
@@ -271,5 +311,6 @@ export {
 	SEALED_FORMAT,
 	sealCategory,
 	sealEntry,
+	sealEntryCopy,
 	secretFieldsSchema,
 };

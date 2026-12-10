@@ -43,6 +43,7 @@ import {
 } from "../../vaultSession";
 import { lockVault } from "../lock/purgeSensitiveState";
 import { useIsOffline } from "../offline/hooks";
+import { sendOrQueue } from "../offline/outbox";
 import { fetchUnlockableVaultKeys } from "./fetchLatestVaultKeys";
 import { vaultKeysQueryOptions, vaultQueryOptions } from "./queryOptions";
 
@@ -135,18 +136,46 @@ const useInvalidatingMutation = <Variables, Result>(
 	});
 };
 
-const useCreatePassword = () =>
-	useInvalidatingMutation(
-		async (entry: Parameters<typeof sealEntry>[0]["entry"]) =>
-			createPasswordEntry(
-				await sealEntry({
-					id: createRecordId(),
-					entry,
-					lastUsedAt: null,
-					passwordChangedAt: new Date().toISOString(),
+const useCreatePassword = () => {
+	const queryClient = useQueryClient();
+
+	return useInvalidatingMutation(
+		async (entry: Parameters<typeof sealEntry>[0]["entry"]) => {
+			const { id, ...payload } = await sealEntry({
+				id: createRecordId(),
+				entry,
+				lastUsedAt: null,
+				passwordChangedAt: new Date().toISOString(),
+			});
+
+			await sendOrQueue({
+				queryClient,
+				send: () => createPasswordEntry({ id, ...payload }),
+				toOperation: (base) => ({
+					...base,
+					kind: "create",
+					entryId: id,
+					baseRevision: null,
+					payload,
 				}),
-			),
+			});
+		},
 	);
+};
+
+const readCachedEntry = ({
+	queryClient,
+	id,
+}: {
+	queryClient: ReturnType<typeof useQueryClient>;
+	id: string;
+}) =>
+	queryClient
+		.getQueriesData<Awaited<ReturnType<typeof decryptVault>>>({
+			queryKey: VAULT_QUERY_KEY,
+		})
+		.flatMap(([, data]) => data?.passwords ?? [])
+		.find((candidate) => candidate.id === id);
 
 const useUpdatePassword = () => {
 	const queryClient = useQueryClient();
@@ -161,26 +190,35 @@ const useUpdatePassword = () => {
 				passwordChangedAt: string | null;
 			},
 		) => {
-			const previous = queryClient
-				.getQueriesData<Awaited<ReturnType<typeof decryptVault>>>({
-					queryKey: VAULT_QUERY_KEY,
-				})
-				.flatMap(([, data]) => data?.passwords ?? [])
-				.find((candidate) => candidate.id === entry.id);
+			const previous = readCachedEntry({ queryClient, id: entry.id });
 
 			const isPasswordChanged =
 				!previous || previous.password !== entry.password;
+			const { id, ...payload } = await sealEntry({
+				id: entry.id,
+				entry,
+				lastUsedAt: entry.lastUsedAt,
+				passwordChangedAt: isPasswordChanged
+					? new Date().toISOString()
+					: entry.passwordChangedAt,
+			});
 
-			return updatePasswordEntry({
-				...(await sealEntry({
-					id: entry.id,
-					entry,
-					lastUsedAt: entry.lastUsedAt,
-					passwordChangedAt: isPasswordChanged
-						? new Date().toISOString()
-						: entry.passwordChangedAt,
-				})),
-				expectedRevision: entry.revision,
+			await sendOrQueue({
+				queryClient,
+				send: () =>
+					updatePasswordEntry({
+						id,
+						...payload,
+						expectedRevision: entry.revision,
+					}),
+				toOperation: (base) => ({
+					...base,
+					kind: "update",
+					entryId: id,
+					baseRevision: entry.revision,
+					payload,
+					conflictCopyId: createRecordId(),
+				}),
 			});
 		},
 		onSettled: () =>
@@ -260,7 +298,33 @@ const useRecoverEntries = () => {
 	);
 };
 
-const useDeletePassword = () => useInvalidatingMutation(deletePasswordEntry);
+const useDeletePassword = () => {
+	const queryClient = useQueryClient();
+
+	return useInvalidatingMutation(
+		async ({ id, isPermanent }: { id: string; isPermanent: boolean }) => {
+			const revision = readCachedEntry({ queryClient, id })?.revision;
+
+			if (isPermanent || revision === undefined) {
+				await deletePasswordEntry({ id, isPermanent });
+
+				return;
+			}
+
+			await sendOrQueue({
+				queryClient,
+				send: () => deletePasswordEntry({ id, isPermanent }),
+				toOperation: (base) => ({
+					...base,
+					kind: "trash",
+					entryId: id,
+					baseRevision: revision,
+					payload: null,
+				}),
+			});
+		},
+	);
+};
 
 const useDeleteUndecryptable = () => {
 	const queryClient = useQueryClient();

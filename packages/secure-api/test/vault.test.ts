@@ -288,6 +288,32 @@ describe("revisions", () => {
 		expect(await readStatus(rename(0))).toBe(200);
 		expect(await readStatus(rename(0))).toBe(409);
 	});
+
+	test("a move to trash from a stale revision is refused", async () => {
+		const { cookie } = await createSignedInUser("e@sealed.test");
+
+		await claimFormat(cookie);
+
+		const entry = await createSealedEntry({ cookie });
+		const trash = (expectedRevision: number) =>
+			callApi({
+				method: "DELETE",
+				path: `/vault/passwords/${entry.id}?expectedRevision=${expectedRevision}`,
+				cookie,
+				clientVersion: CURRENT_CLIENT,
+			});
+
+		await updateSealedEntry({ cookie, id: entry.id, expectedRevision: 0 });
+
+		const stale = await trash(0);
+		const untouched = await readStoredEntry(entry.id);
+
+		expect(stale.status).toBe(409);
+		expect(await readErrorCode(stale)).toBe("REVISION_CONFLICT");
+		expect(untouched?.deletedAt).toBeFalsy();
+		expect(await readStatus(trash(1))).toBe(204);
+		expect(await readStatus(trash(2))).toBe(404);
+	});
 });
 
 describe("records stored before revisions existed", () => {
