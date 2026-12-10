@@ -7,8 +7,8 @@ const UnlockFormSkeleton: React.FC = () => {
 			label="Opening your vault"
 			className="flex w-full flex-col"
 		>
-			<div className="flex h-4 items-center">
-				<Skeleton className="h-3 w-24 rounded-full" />
+			<div className="flex h-5 items-center">
+				<Skeleton className="h-3.5 w-24 rounded-full" />
 			</div>
 			<div className="mt-4 flex h-[2.035rem] items-center sm:h-[2.75rem]">
 				<Skeleton className="h-8 w-64 max-w-full rounded-lg sm:h-10 sm:w-80" />

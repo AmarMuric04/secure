@@ -13,7 +13,7 @@ const UnlockHeading: React.FC<{
 }> = ({ isSetup, email, name }) => {
 	return (
 		<>
-			<p className="flex items-center gap-2 font-mono text-xs tracking-wide text-subtle uppercase">
+			<p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
 				<span
 					aria-hidden="true"
 					className="size-1.5 rotate-45 rounded-[1px] bg-primary"
