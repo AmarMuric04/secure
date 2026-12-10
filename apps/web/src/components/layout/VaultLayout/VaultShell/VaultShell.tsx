@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { AppSidebar } from "../AppSidebar";
 import { OfflineBanner } from "../OfflineBanner";
+import { OutboxSync } from "../OutboxSync";
 
 const VaultShell: React.FC<{
 	lockAtRef: React.RefObject<number>;
@@ -38,6 +39,7 @@ const VaultShell: React.FC<{
 				</header>
 
 				<OfflineBanner />
+				<OutboxSync />
 
 				<motion.div
 					key={contentKey}
