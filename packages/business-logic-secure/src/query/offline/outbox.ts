@@ -35,8 +35,23 @@ const outboxQueryOptions = (userId: string | null) =>
 const refreshOutbox = (queryClient: QueryClient) =>
 	queryClient.invalidateQueries({ queryKey: [OUTBOX_QUERY_ROOT] });
 
+const withLock = <Result>({
+	name,
+	run,
+}: {
+	name: string;
+	run: () => Promise<Result>;
+}) =>
+	new Promise<Result>(($resolve, $reject) => {
+		navigator.locks
+			.request(name, async () => {
+				$resolve(await run());
+			})
+			.catch($reject);
+	});
+
 const withOutboxLock = <Result>(run: () => Promise<Result>) =>
-	navigator.locks.request(OUTBOX_WRITE_LOCK, run);
+	withLock({ name: OUTBOX_WRITE_LOCK, run });
 
 const writeOutbox = async ({
 	queryClient,
@@ -154,6 +169,7 @@ export {
 	readQueuedOperations,
 	refreshOutbox,
 	sendOrQueue,
+	withLock,
 	withOutboxLock,
 	withQueuedChanges,
 	writeOutbox,
