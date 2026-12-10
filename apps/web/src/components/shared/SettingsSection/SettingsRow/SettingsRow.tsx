@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 const SettingsRow: React.FC<{
 	label: string;
 	description?: string;
+	note?: React.ReactNode;
 	labelId?: string;
 	htmlFor?: string;
 	isStacked?: boolean;
@@ -10,6 +11,7 @@ const SettingsRow: React.FC<{
 }> = ({
 	label,
 	description,
+	note,
 	labelId,
 	htmlFor,
 	isStacked = false,
@@ -39,6 +41,11 @@ const SettingsRow: React.FC<{
 				{description && (
 					<p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
 						{description}
+					</p>
+				)}
+				{note && (
+					<p className="mt-1.5 text-[13px] leading-relaxed text-foreground">
+						{note}
 					</p>
 				)}
 			</div>

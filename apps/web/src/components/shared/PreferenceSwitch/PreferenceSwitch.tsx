@@ -7,14 +7,27 @@ import { cn } from "@/lib/utils";
 const PreferenceSwitch: React.FC<{
 	label: string;
 	description: string;
+	note?: React.ReactNode;
 	isChecked: boolean;
 	isDisabled?: boolean;
 	onChange: (isChecked: boolean) => void;
-}> = ({ label, description, isChecked, isDisabled = false, onChange }) => {
+}> = ({
+	label,
+	description,
+	note,
+	isChecked,
+	isDisabled = false,
+	onChange,
+}) => {
 	const switchId = useId();
 
 	return (
-		<SettingsRow label={label} description={description} htmlFor={switchId}>
+		<SettingsRow
+			label={label}
+			description={description}
+			note={note}
+			htmlFor={switchId}
+		>
 			<button
 				id={switchId}
 				type="button"
