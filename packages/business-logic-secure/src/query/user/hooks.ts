@@ -17,6 +17,7 @@ import {
 
 import { createPasskey } from "../../service/passkeyCeremony";
 import { deriveAuthHash } from "../../service/vaultKeys";
+import { sendOrQueueSettings } from "../offline/outbox";
 import { signOutEverywhere } from "../lock/purgeSensitiveState";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { mfaSetupQueryOptions, passkeysQueryOptions } from "./queryOptions";
@@ -42,7 +43,14 @@ const useUpdateProfile = ({
 	return useMutation({
 		mutationKey: [UPDATE_PROFILE_SCOPE],
 		scope: { id: UPDATE_PROFILE_SCOPE },
-		mutationFn: updateProfile,
+		mutationFn: (changes: Parameters<typeof updateProfile>[0]) =>
+			changes.name === undefined && changes.settings
+				? sendOrQueueSettings({
+						queryClient,
+						changes: changes.settings,
+						send: () => updateProfile(changes),
+					})
+				: updateProfile(changes),
 		onMutate: async (changes) => {
 			const user = queryClient.getQueryData(queryKey);
 
@@ -86,7 +94,13 @@ const useUpdateProfile = ({
 
 			void queryClient.invalidateQueries({ queryKey });
 		},
-		onSuccess: async ({ user }) => {
+		onSuccess: async (result) => {
+			if (result === null) {
+				return;
+			}
+
+			const { user } = result;
+
 			confirmedUsers.set(queryClient, user);
 
 			if (

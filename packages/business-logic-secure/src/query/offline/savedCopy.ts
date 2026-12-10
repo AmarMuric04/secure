@@ -5,6 +5,7 @@ import { markSavedCopyInUse, readOfflineCopyEnabled } from "../../offlineCopy";
 import {
 	clearOfflineRecords,
 	readOfflineRecord,
+	readOutboxRecord,
 	writeOfflineRecord,
 } from "../../offlineStore";
 import {
@@ -12,6 +13,10 @@ import {
 	OFFLINE_COPY_KEYS,
 	readSavedResponse,
 } from "../../service/offlineCopy";
+import {
+	applyQueuedSettings,
+	readOutboxSettings,
+} from "../../service/offlineOutbox";
 
 const readSavedUser = async () =>
 	readSavedResponse({
@@ -59,7 +64,17 @@ const loadSession = async () => {
 
 	markSavedCopyInUse(isSavedCopy);
 
-	return response;
+	if (response === null || !readOfflineCopyEnabled()) {
+		return response;
+	}
+
+	return applyQueuedSettings({
+		user: response,
+		settings: readOutboxSettings({
+			record: await readOutboxRecord(response.id),
+			userId: response.id,
+		}),
+	});
 };
 
 const loadUserCopy = async <Response>({

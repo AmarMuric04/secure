@@ -6,8 +6,12 @@ import { readOfflineCopyEnabled } from "../../offlineCopy";
 import { readOutboxRecord, updateOutboxRecord } from "../../offlineStore";
 import {
 	applyOutbox,
+	countOutboxChanges,
+	hasSettingsChanges,
+	parseOutboxRecord,
 	queueOperation,
 	readOutboxOperations,
+	readOutboxSettings,
 } from "../../service/offlineOutbox";
 import { sessionQueryOptions } from "../auth/queryOptions";
 import { announceOutboxChange } from "./outboxChannel";
@@ -18,16 +22,24 @@ const OUTBOX_WRITE_LOCK = "secure:outbox-write";
 const readQueuedOperations = async (userId: string) =>
 	readOutboxOperations({ record: await readOutboxRecord(userId), userId });
 
+const readQueuedSettings = async (userId: string) =>
+	readOutboxSettings({ record: await readOutboxRecord(userId), userId });
+
 const countQueuedOperations = async (userId: string) => {
 	const operations = await readQueuedOperations(userId);
 
 	return operations.length;
 };
 
+const countQueuedChanges = async (userId: string) =>
+	countOutboxChanges(
+		parseOutboxRecord({ record: await readOutboxRecord(userId), userId }),
+	);
+
 const outboxQueryOptions = (userId: string | null) =>
 	queryOptions({
 		queryKey: [OUTBOX_QUERY_ROOT, userId],
-		queryFn: () => (userId === null ? 0 : countQueuedOperations(userId)),
+		queryFn: () => (userId === null ? 0 : countQueuedChanges(userId)),
 		networkMode: "always",
 		staleTime: Infinity,
 	});
@@ -53,7 +65,29 @@ const withLock = <Result>({
 const withOutboxLock = <Result>(run: () => Promise<Result>) =>
 	withLock({ name: OUTBOX_WRITE_LOCK, run });
 
-const writeOutbox = async ({
+const writeOutboxRecord = async ({
+	queryClient,
+	userId,
+	change,
+}: {
+	queryClient: QueryClient;
+	userId: string;
+	change: (
+		outbox: ReturnType<typeof parseOutboxRecord>,
+	) => ReturnType<typeof parseOutboxRecord>;
+}) => {
+	await updateOutboxRecord({
+		userId,
+		update: (record) => ({
+			userId,
+			...change(parseOutboxRecord({ record, userId })),
+		}),
+	});
+	announceOutboxChange();
+	await refreshOutbox(queryClient);
+};
+
+const writeOutbox = ({
 	queryClient,
 	userId,
 	change,
@@ -63,17 +97,32 @@ const writeOutbox = async ({
 	change: (
 		operations: ReturnType<typeof readOutboxOperations>,
 	) => ReturnType<typeof readOutboxOperations>;
-}) => {
-	await updateOutboxRecord({
+}) =>
+	writeOutboxRecord({
+		queryClient,
 		userId,
-		update: (record) => ({
-			userId,
-			operations: change(readOutboxOperations({ record, userId })),
+		change: (outbox) => ({
+			...outbox,
+			operations: change(outbox.operations),
 		}),
 	});
-	announceOutboxChange();
-	await refreshOutbox(queryClient);
-};
+
+const writeQueuedSettings = ({
+	queryClient,
+	userId,
+	change,
+}: {
+	queryClient: QueryClient;
+	userId: string;
+	change: (
+		settings: ReturnType<typeof readOutboxSettings>,
+	) => ReturnType<typeof readOutboxSettings>;
+}) =>
+	writeOutboxRecord({
+		queryClient,
+		userId,
+		change: (outbox) => ({ ...outbox, settings: change(outbox.settings) }),
+	});
 
 const readQueueUserId = (queryClient: QueryClient) => {
 	const userId = queryClient.getQueryData(sessionQueryOptions().queryKey)?.id;
@@ -164,13 +213,56 @@ const sendOrQueue = async ({
 	await queueChange({ queryClient, userId, toOperation });
 };
 
+const sendOrQueueSettings = async <Sent>({
+	queryClient,
+	changes,
+	send,
+}: {
+	queryClient: QueryClient;
+	changes: ReturnType<typeof readOutboxSettings>;
+	send: () => Promise<Sent>;
+}) => {
+	const userId = readQueueUserId(queryClient);
+
+	if (userId === null) {
+		return send();
+	}
+
+	const hasQueuedSettings = hasSettingsChanges(
+		await readQueuedSettings(userId),
+	);
+
+	if (navigator.onLine && !hasQueuedSettings) {
+		try {
+			return await send();
+		} catch (error) {
+			if (!isOfflineError(error)) {
+				throw error;
+			}
+		}
+	}
+
+	await withOutboxLock(() =>
+		writeQueuedSettings({
+			queryClient,
+			userId,
+			change: (settings) => ({ ...settings, ...changes }),
+		}),
+	);
+
+	return null;
+};
+
 export {
 	outboxQueryOptions,
 	readQueuedOperations,
+	readQueuedSettings,
 	refreshOutbox,
 	sendOrQueue,
+	sendOrQueueSettings,
 	withLock,
 	withOutboxLock,
 	withQueuedChanges,
 	writeOutbox,
+	writeQueuedSettings,
 };

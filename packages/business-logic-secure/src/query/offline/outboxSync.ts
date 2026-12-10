@@ -5,21 +5,26 @@ import {
 	isOfflineError,
 	readErrorCause,
 	updatePasswordEntry,
+	updateProfile,
 } from "secure-service";
 
 import {
+	hasSettingsChanges,
 	settleOperation,
 	toOfflineCopyTitle,
 	toSyncOutcome,
 } from "../../service/offlineOutbox";
 import { sealEntryCopy } from "../../service/vaultEntries";
 import { getVaultGeneration, isVaultOpen } from "../../vaultSession";
+import { sessionQueryOptions } from "../auth/queryOptions";
 import { vaultQueryOptions } from "../vault/queryOptions";
 import {
 	readQueuedOperations,
+	readQueuedSettings,
 	withLock,
 	withOutboxLock,
 	writeOutbox,
+	writeQueuedSettings,
 } from "./outbox";
 
 const OUTBOX_SYNC_LOCK = "secure:outbox-sync";
@@ -242,6 +247,28 @@ const sendNext = async ({
 	return { notice };
 };
 
+const sendSettings = async ({
+	queryClient,
+	userId,
+}: {
+	queryClient: QueryClient;
+	userId: string;
+}) => {
+	const settings = await readQueuedSettings(userId);
+
+	if (!hasSettingsChanges(settings) || !navigator.onLine) {
+		return false;
+	}
+
+	await updateProfile({ settings });
+	await writeQueuedSettings({ queryClient, userId, change: () => ({}) });
+	await queryClient.invalidateQueries({
+		queryKey: sessionQueryOptions().queryKey,
+	});
+
+	return true;
+};
+
 const sendQueued = async ({
 	queryClient,
 	userId,
@@ -269,6 +296,10 @@ const sendQueued = async ({
 			if (step.notice) {
 				notices.push(step.notice);
 			}
+		}
+
+		if (await withOutboxLock(() => sendSettings({ queryClient, userId }))) {
+			syncedCount += 1;
 		}
 	} catch (error) {
 		if (!isOfflineError(error)) {
