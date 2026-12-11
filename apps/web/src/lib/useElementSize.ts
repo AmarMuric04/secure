@@ -11,6 +11,8 @@ const useElementSize = <TElement extends HTMLElement>() => {
 			return;
 		}
 
+		setSize({ width: element.clientWidth, height: element.clientHeight });
+
 		const observer = new ResizeObserver(([entry]) => {
 			if (!entry) {
 				return;

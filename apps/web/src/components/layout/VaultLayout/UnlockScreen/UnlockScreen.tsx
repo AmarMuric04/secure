@@ -54,7 +54,7 @@ const UnlockScreen: React.FC<{
 				<UnlockMosaic
 					length={progress.length}
 					status={isUnlocked ? "open" : mosaicStatus}
-					className="order-2 mx-3 mt-5 h-36 shrink-0 rounded-[1.75rem] sm:h-52 lg:order-last lg:m-3 lg:h-auto"
+					className="order-2 mt-5 h-36 shrink-0 sm:h-52 lg:order-last lg:mt-0 lg:h-auto"
 				/>
 
 				<div className="contents lg:flex lg:flex-col lg:px-16 lg:pt-10 lg:pb-8 xl:px-24">
