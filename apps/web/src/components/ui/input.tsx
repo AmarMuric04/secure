@@ -181,12 +181,17 @@ function PasswordInput({
 		onBlur?.(event);
 	};
 
+	const handleClipboard = (event: React.ClipboardEvent<HTMLInputElement>) => {
+		if (!showPassword) {
+			event.preventDefault();
+		}
+	};
+
 	const inputElement = (
 		<div className="space-y-2">
 			<div className="relative" onBlur={handleFieldBlur}>
 				<Input
 					id={inputId}
-					type={showPassword ? "text" : "password"}
 					spellCheck={false}
 					autoCorrect="off"
 					autoCapitalize="none"
@@ -201,7 +206,10 @@ function PasswordInput({
 					onFocus={handleFocus}
 					onBlur={handleBlur}
 					onSelect={handleSelect}
+					onCopy={handleClipboard}
+					onCut={handleClipboard}
 					{...props}
+					autoComplete="off"
 				/>
 				{!showPassword && (
 					<PasswordDots

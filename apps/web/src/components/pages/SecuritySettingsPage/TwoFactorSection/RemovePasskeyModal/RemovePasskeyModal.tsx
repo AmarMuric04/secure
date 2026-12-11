@@ -33,7 +33,6 @@ const RemovePasskeyForm: React.FC<{ id: string; onDone: () => void }> = ({
 		<form className="space-y-5" onSubmit={handleSubmit}>
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				required
 				disabled={removePasskey.isPending}

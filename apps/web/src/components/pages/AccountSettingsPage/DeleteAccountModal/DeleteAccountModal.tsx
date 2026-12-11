@@ -55,7 +55,6 @@ const DeleteAccountForm: React.FC<{ onCancel: () => void }> = ({
 
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				required
 				disabled={deleteAccount.isPending}

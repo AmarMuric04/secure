@@ -100,7 +100,6 @@ const LoginPage: React.FC = () => {
 						/>
 						<PasswordInput
 							label="Master password"
-							autoComplete="current-password"
 							placeholder="Your master password"
 							required
 							value={password}

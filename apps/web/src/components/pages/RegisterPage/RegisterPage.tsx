@@ -108,7 +108,6 @@ const RegisterPage: React.FC = () => {
 						/>
 						<PasswordInput
 							label="Master password"
-							autoComplete="new-password"
 							placeholder={`At least ${MIN_MASTER_PASSWORD_LENGTH} characters`}
 							required
 							minLength={MIN_MASTER_PASSWORD_LENGTH}
@@ -121,7 +120,6 @@ const RegisterPage: React.FC = () => {
 						/>
 						<PasswordInput
 							label="Confirm master password"
-							autoComplete="new-password"
 							placeholder="Type it again"
 							required
 							minLength={MIN_MASTER_PASSWORD_LENGTH}
