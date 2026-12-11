@@ -67,7 +67,6 @@ const ExportBackupForm: React.FC<{
 
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				required
 				autoFocus

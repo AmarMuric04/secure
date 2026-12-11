@@ -39,7 +39,6 @@ const DisableMfaForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 		<form className="space-y-5" onSubmit={handleSubmit}>
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				required
 				disabled={disableMfa.isPending}

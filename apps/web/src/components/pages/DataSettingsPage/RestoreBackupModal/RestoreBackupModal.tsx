@@ -45,7 +45,6 @@ const RestoreBackupForm: React.FC<{
 
 			<PasswordInput
 				label="Backup password"
-				autoComplete="off"
 				placeholder="The master password it was made with"
 				required
 				autoFocus

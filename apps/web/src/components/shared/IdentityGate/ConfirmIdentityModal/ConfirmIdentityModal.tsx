@@ -72,7 +72,6 @@ const ConfirmIdentityForm: React.FC<{
 
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				autoFocus={!hasPasskey}
 				disabled={isBusy}

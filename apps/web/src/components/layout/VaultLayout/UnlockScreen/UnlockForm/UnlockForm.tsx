@@ -115,9 +115,6 @@ const UnlockForm: React.FC<{
 						<MasterPasswordField
 							value={password}
 							label="Master password"
-							autoComplete={
-								isSetup ? "new-password" : "current-password"
-							}
 							isInvalid={!!errorMessage}
 							isDisabled={mutation.isPending || isUnlocked}
 							autoFocus
@@ -140,7 +137,6 @@ const UnlockForm: React.FC<{
 							<MasterPasswordField
 								value={confirmation}
 								label="Confirm master password"
-								autoComplete="new-password"
 								isInvalid={!!errorMessage}
 								isDisabled={mutation.isPending || isUnlocked}
 								submit={{

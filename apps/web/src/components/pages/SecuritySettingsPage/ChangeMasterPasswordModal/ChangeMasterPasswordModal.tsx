@@ -87,14 +87,12 @@ const ChangeMasterPasswordForm: React.FC<{
 			<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 				<PasswordInput
 					label="Current master password"
-					autoComplete="current-password"
 					disabled={changeMasterPassword.isPending}
 					value={currentPassword}
 					onChange={handleCurrentPasswordChange}
 				/>
 				<PasswordInput
 					label="New master password"
-					autoComplete="new-password"
 					placeholder={`At least ${MIN_MASTER_PASSWORD_LENGTH} characters`}
 					disabled={changeMasterPassword.isPending}
 					value={nextPassword}
@@ -106,7 +104,6 @@ const ChangeMasterPasswordForm: React.FC<{
 				/>
 				<PasswordInput
 					label="Confirm new master password"
-					autoComplete="new-password"
 					disabled={changeMasterPassword.isPending}
 					value={confirmation}
 					onChange={handleConfirmationChange}

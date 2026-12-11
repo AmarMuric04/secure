@@ -116,7 +116,6 @@ const AddPasskeyForm: React.FC<{
 
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Enter your master password"
 				required
 				disabled={isBusy}

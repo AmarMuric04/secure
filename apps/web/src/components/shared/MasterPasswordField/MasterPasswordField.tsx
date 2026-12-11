@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 const MasterPasswordField: React.FC<{
 	value: string;
 	label: string;
-	autoComplete: string;
 	isInvalid: boolean;
 	isDisabled: boolean;
 	autoFocus?: boolean;
@@ -25,7 +24,6 @@ const MasterPasswordField: React.FC<{
 }> = ({
 	value,
 	label,
-	autoComplete,
 	isInvalid,
 	isDisabled,
 	autoFocus = false,
@@ -50,6 +48,12 @@ const MasterPasswordField: React.FC<{
 		inputRef.current?.select();
 	}, [isSelectedOnInvalid, isInvalid, isDisabled]);
 
+	const handleClipboard = (event: React.ClipboardEvent) => {
+		if (!isRevealed) {
+			event.preventDefault();
+		}
+	};
+
 	const handleKeyUp = (event: React.KeyboardEvent) => {
 		onCapsLockChange(event.getModifierState("CapsLock"));
 	};
@@ -61,10 +65,11 @@ const MasterPasswordField: React.FC<{
 		>
 			<input
 				ref={inputRef}
-				type={isRevealed ? "text" : "password"}
 				aria-label={label}
 				placeholder={label}
-				autoComplete={autoComplete}
+				autoComplete="off"
+				autoCorrect="off"
+				autoCapitalize="none"
 				autoFocus={autoFocus}
 				spellCheck={false}
 				disabled={isDisabled}
@@ -74,6 +79,8 @@ const MasterPasswordField: React.FC<{
 				onFocus={() => setIsFocused(true)}
 				onBlur={() => setIsFocused(false)}
 				onSelect={handleSelect}
+				onCopy={handleClipboard}
+				onCut={handleClipboard}
 				className={cn(
 					"h-14.5 w-full rounded-[18px] bg-card pl-5 font-mono text-[17px] ring-1 ring-input transition-[box-shadow] duration-250 ease-out-quint outline-none placeholder:font-sans placeholder:text-[15px] placeholder:text-subtle focus:ring-2 focus:ring-primary focus:placeholder:opacity-60 disabled:opacity-70",
 					submit ? "pr-26" : "pr-14",

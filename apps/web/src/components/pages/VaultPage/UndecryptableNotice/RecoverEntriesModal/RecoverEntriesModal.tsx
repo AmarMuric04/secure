@@ -61,7 +61,6 @@ const RecoverEntriesForm: React.FC<{
 		<form onSubmit={handleSubmit} className="space-y-4">
 			<PasswordInput
 				label="Master password"
-				autoComplete="current-password"
 				placeholder="Current or a previous master password"
 				autoFocus
 				disabled={recoverEntries.isPending}
