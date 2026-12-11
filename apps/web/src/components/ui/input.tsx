@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 
+import { useTimedReveal } from "@/lib/useTimedReveal";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends React.ComponentProps<"input"> {
@@ -138,7 +139,12 @@ function PasswordInput({
 	onSelect,
 	...props
 }: PasswordInputProps) {
-	const [showPassword, setShowPassword] = React.useState(false);
+	const {
+		isRevealed: showPassword,
+		handleToggle,
+		handleToggleMouseDown,
+		handleFieldBlur,
+	} = useTimedReveal({ isDisabled: !!props.disabled });
 	const [isFocused, setIsFocused] = React.useState(false);
 	const [uncontrolledLength, setUncontrolledLength] = React.useState(0);
 	const [selection, setSelection] = React.useState({ start: 0, end: 0 });
@@ -177,7 +183,7 @@ function PasswordInput({
 
 	const inputElement = (
 		<div className="space-y-2">
-			<div className="relative">
+			<div className="relative" onBlur={handleFieldBlur}>
 				<Input
 					id={inputId}
 					type={showPassword ? "text" : "password"}
@@ -210,7 +216,8 @@ function PasswordInput({
 					aria-label={
 						showPassword ? "Hide password" : "Show password"
 					}
-					onClick={() => setShowPassword(!showPassword)}
+					onMouseDown={handleToggleMouseDown}
+					onClick={handleToggle}
 					className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
 				>
 					{showPassword ? (
