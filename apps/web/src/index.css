@@ -12,6 +12,7 @@
 	--animate-skeleton: skeleton-sheen 1.8s linear infinite;
 	--animate-spinner-tick: spinner-tick 0.8s linear infinite;
 	--animate-shake: shake 0.45s var(--ease-out-quint);
+	--animate-glint: glint 0.9s ease-in-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -269,6 +270,12 @@
 	}
 	to {
 		background-position: -100vw 0;
+	}
+}
+
+@keyframes glint {
+	50% {
+		opacity: 0.45;
 	}
 }
 
