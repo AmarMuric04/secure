@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PasswordDots, Spinner } from "@/components/ui";
 import { useInputSelection } from "@/lib/useInputSelection";
+import { useTimedReveal } from "@/lib/useTimedReveal";
 import { cn } from "@/lib/utils";
 
 const MasterPasswordField: React.FC<{
@@ -34,11 +35,12 @@ const MasterPasswordField: React.FC<{
 	onCapsLockChange,
 }) => {
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [isRevealed, setIsRevealed] = useState(false);
 	const [isFocused, setIsFocused] = useState(false);
 	const { selection, handleSelect } = useInputSelection();
 
 	const isSubmitLocked = !!submit && (submit.isBusy || submit.isDone);
+	const { isRevealed, handleToggle, handleToggleMouseDown, handleFieldBlur } =
+		useTimedReveal({ isDisabled: isDisabled || isSubmitLocked });
 
 	useEffect(() => {
 		if (!isSelectedOnInvalid || !isInvalid || isDisabled) {
@@ -53,7 +55,10 @@ const MasterPasswordField: React.FC<{
 	};
 
 	return (
-		<div className="relative w-full transition-transform duration-300 ease-out-quint focus-within:-translate-y-0.5 motion-reduce:transition-none">
+		<div
+			onBlur={handleFieldBlur}
+			className="relative w-full transition-transform duration-300 ease-out-quint focus-within:-translate-y-0.5 motion-reduce:transition-none"
+		>
 			<input
 				ref={inputRef}
 				type={isRevealed ? "text" : "password"}
@@ -92,7 +97,8 @@ const MasterPasswordField: React.FC<{
 			<button
 				type="button"
 				aria-label={isRevealed ? `Hide ${label}` : `Show ${label}`}
-				onClick={() => setIsRevealed(!isRevealed)}
+				onMouseDown={handleToggleMouseDown}
+				onClick={handleToggle}
 				className={cn(
 					"absolute top-3 grid size-8.5 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
 					submit ? "right-14.5" : "right-3",
