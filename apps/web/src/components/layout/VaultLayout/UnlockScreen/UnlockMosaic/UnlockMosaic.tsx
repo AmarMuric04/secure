@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import { useElementSize } from "@/lib/useElementSize";
 import { cn } from "@/lib/utils";
 
-const TILE_SIZE = 24;
 const STEP = 31;
-const GAP = STEP - TILE_SIZE;
+const GAP = 7;
+const DIAMOND_SCALE = 22 / 24;
 const SHADES = [
 	{ idle: "opacity-[0.05]", open: "opacity-55" },
 	{ idle: "opacity-[0.08]", open: "opacity-75" },
@@ -17,30 +17,56 @@ const GLINT_STEP_MS = 14;
 const toShade = ({ column, row }: { column: number; row: number }) =>
 	SHADES[(column * 7 + row * 13 + column * row) % SHADES.length];
 
-const toOddCount = (length: number) => {
-	const count = Math.max(1, Math.floor((length + GAP) / STEP));
+const toOddCount = (length: number) =>
+	Math.max(1, 2 * Math.round(((length + GAP) / STEP - 1) / 2) + 1);
 
-	return count % 2 === 0 ? count - 1 : count;
+const toPositions = ({
+	count,
+	length,
+	tileSize,
+}: {
+	count: number;
+	length: number;
+	tileSize: number;
+}) => {
+	if (count === 1) {
+		return [(length - tileSize) / 2];
+	}
+
+	const step = (length - tileSize) / (count - 1);
+
+	return Array.from({ length: count }, (_, index) => index * step);
 };
 
-const toTiles = ({ columns, rows }: { columns: number; rows: number }) => {
+const toGrid = ({ width, height }: { width: number; height: number }) => {
+	const columns = toOddCount(width);
+	const rows = toOddCount(height);
+	const tileSize =
+		Math.min((width + GAP) / columns, (height + GAP) / rows) - GAP;
+	const xs = toPositions({ count: columns, length: width, tileSize });
+	const ys = toPositions({ count: rows, length: height, tileSize });
 	const center = { column: (columns - 1) / 2, row: (rows - 1) / 2 };
 
-	return Array.from({ length: columns * rows }, (_, index) => ({
-		column: index % columns,
-		row: Math.floor(index / columns),
-	}))
+	const tiles = xs
+		.flatMap(($x, $column) =>
+			ys.map(($y, $row) => ({
+				x: $x,
+				y: $y,
+				column: $column,
+				row: $row,
+			})),
+		)
 		.filter(
 			({ column, row }) => column !== center.column || row !== center.row,
 		)
-		.map(({ column, row }) => {
+		.map(({ x, y, column, row }) => {
 			const offsetX = column - center.column;
 			const offsetY = row - center.row;
 
 			return {
 				key: `${column}-${row}`,
-				x: column * STEP,
-				y: row * STEP,
+				x,
+				y,
 				shade: toShade({ column, row }),
 				diagonal: column + row,
 				distance: Math.hypot(offsetX, offsetY),
@@ -52,6 +78,14 @@ const toTiles = ({ columns, rows }: { columns: number; rows: number }) => {
 				$first.distance - $second.distance ||
 				$first.angle - $second.angle,
 		);
+
+	return {
+		tiles,
+		tileSize,
+		centerX: width / 2,
+		centerY: height / 2,
+		diamondSize: tileSize * DIAMOND_SCALE,
+	};
 };
 
 const UnlockMosaic: React.FC<{
@@ -61,29 +95,26 @@ const UnlockMosaic: React.FC<{
 }> = ({ length, status, className }) => {
 	const { ref, size } = useElementSize<HTMLDivElement>();
 
-	const columns = toOddCount(size.width);
-	const rows = toOddCount(size.height);
-	const tiles = useMemo(() => toTiles({ columns, rows }), [columns, rows]);
-	const centerX = ((columns - 1) / 2) * STEP + TILE_SIZE / 2;
-	const centerY = ((rows - 1) / 2) * STEP + TILE_SIZE / 2;
+	const isMeasured = size.width > 0 && size.height > 0;
+	const { tiles, tileSize, centerX, centerY, diamondSize } = useMemo(
+		() => toGrid(size),
+		[size],
+	);
 	const isOpen = status === "open";
 	const isComplete =
-		!isOpen &&
-		status !== "error" &&
-		size.width > 0 &&
-		length >= tiles.length;
+		!isOpen && status !== "error" && isMeasured && length >= tiles.length;
 
 	return (
 		<div
+			ref={ref}
 			aria-hidden="true"
 			className={cn("relative overflow-hidden bg-band", className)}
 		>
-			<div ref={ref} className="absolute inset-4 sm:inset-6 sm:bottom-14">
+			{isMeasured && (
 				<svg
-					viewBox={`0 0 ${columns * STEP - GAP} ${rows * STEP - GAP}`}
-					preserveAspectRatio="xMidYMid meet"
+					viewBox={`0 0 ${size.width} ${size.height}`}
 					className={cn(
-						"size-full",
+						"absolute inset-0 size-full",
 						status === "error" && "motion-safe:animate-shake",
 					)}
 				>
@@ -95,8 +126,8 @@ const UnlockMosaic: React.FC<{
 								key={tile.key}
 								x={tile.x}
 								y={tile.y}
-								width={TILE_SIZE}
-								height={TILE_SIZE}
+								width={tileSize}
+								height={tileSize}
 								rx="5"
 								style={{
 									transitionDelay: isOpen
@@ -124,10 +155,10 @@ const UnlockMosaic: React.FC<{
 						);
 					})}
 					<rect
-						x={centerX - 11}
-						y={centerY - 11}
-						width="22"
-						height="22"
+						x={centerX - diamondSize / 2}
+						y={centerY - diamondSize / 2}
+						width={diamondSize}
+						height={diamondSize}
 						rx="4"
 						style={{ transformOrigin: `${centerX}px ${centerY}px` }}
 						className={cn(
@@ -140,16 +171,7 @@ const UnlockMosaic: React.FC<{
 						)}
 					/>
 				</svg>
-			</div>
-
-			<p
-				key={isComplete ? "complete" : "sealed"}
-				className="absolute bottom-5 left-6 font-mono text-[11px] tracking-wide text-band-muted motion-safe:animate-[hint-in_0.4s_var(--ease-out-quint)] max-sm:hidden"
-			>
-				{isComplete
-					? "Every tile in place. That's a long password."
-					: "AES-256-GCM · sealed on this device"}
-			</p>
+			)}
 		</div>
 	);
 };
