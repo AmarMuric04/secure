@@ -31,6 +31,8 @@ export default defineConfig([
 		rules: {
 			...nima.configs["flat/recommended"].rules,
 			"nima/restrict-console-methods": "off",
+			"nima/prefer-export-under-component": "off",
+			"nima/prefer-react-fc": "off",
 		},
 	},
 
