@@ -23,12 +23,13 @@ export default defineConfig([
 		rules: {
 			...unicorn.rules,
 			"no-unused-vars": "off",
-			"nima/prefer-arrow-functions": "error",
+			"nima/prefer-arrow-functions": "off",
 			"nima/no-handler-suffix": "error",
 			"nima/no-optional-call-expression": "warn",
 			"nima/params-naming-convention": [
 				"error",
 				{
+					allowedParameters: 2,
 					ignore: [
 						"_",
 						"ref",
