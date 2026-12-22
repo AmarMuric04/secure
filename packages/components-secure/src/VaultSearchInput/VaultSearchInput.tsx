@@ -1,7 +1,7 @@
 import { Search, X } from "lucide-react";
 
-import { Input } from "@/components/ui";
-import { cn } from "@/lib/utils";
+import { Input } from "ui";
+import { cn } from "ui";
 
 const VaultSearchInput: React.FC<{
 	value: string;

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "ui";
 
 const Wordmark: React.FC<{ className?: string }> = ({ className }) => {
 	return (

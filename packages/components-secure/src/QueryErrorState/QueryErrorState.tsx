@@ -1,8 +1,8 @@
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 
-import { Button } from "@/components/ui";
-import { EASE_OUT } from "@/lib/motion";
+import { Button } from "ui";
+import { EASE_OUT } from "../motion";
 
 const QueryErrorState: React.FC<{
 	title: string;

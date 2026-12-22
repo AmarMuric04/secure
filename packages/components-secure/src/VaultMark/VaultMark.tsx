@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "ui";
 
 const SIZES = {
 	sm: "size-7",

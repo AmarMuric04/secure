@@ -1,1 +1,1 @@
-export { VaultEntryAvatar } from "./VaultEntryAvatar";
+export { VaultEntryAvatar } from "components-secure";

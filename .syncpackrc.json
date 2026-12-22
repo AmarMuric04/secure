@@ -21,6 +21,7 @@
 			],
 			"dependencies": [
 				"business-logic-*",
+				"components-secure",
 				"crypto-service",
 				"eslint-config-base",
 				"eslint-config-react",

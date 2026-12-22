@@ -1,7 +1,7 @@
 import type { decryptVault } from "business-logic-secure";
 
-import { SiteIcon } from "@/components/shared/SiteIcon";
-import { cn } from "@/lib/utils";
+import { SiteIcon } from "../SiteIcon";
+import { cn } from "ui";
 
 const SIZES = {
 	xs: {

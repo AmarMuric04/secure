@@ -1,0 +1,30 @@
+{
+	"name": "components-secure",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"clean": "rimraf .turbo node_modules"
+	},
+	"dependencies": {
+		"business-logic-secure": "workspace:*",
+		"lucide-react": "^0.562.0",
+		"motion": "^14.12.0",
+		"react": "^19.2.3",
+		"ui": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/react": "^19.2.7",
+		"eslint-config-base": "workspace:*",
+		"eslint-config-react": "workspace:*",
+		"globals": "^15.15.0",
+		"typescript": "~5.7.2",
+		"typescript-config": "workspace:*"
+	}
+}

@@ -1,1 +1,1 @@
-export { FormError } from "./FormError";
+export { FormError } from "components-secure";

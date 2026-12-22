@@ -1,7 +1,7 @@
 import { secure, toFaviconUrls } from "business-logic-secure";
 import { useState } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "ui";
 
 const PLACEHOLDER_ICON_WIDTH = 16;
 

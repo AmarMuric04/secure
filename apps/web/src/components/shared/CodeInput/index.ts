@@ -1,1 +1,1 @@
-export { CodeInput } from "./CodeInput";
+export { CodeInput } from "components-secure";
