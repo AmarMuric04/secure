@@ -114,6 +114,13 @@ const runDeferredUnlock = async () => {
 	}
 };
 
+const adoptVaultKeyring = (next: NonNullable<typeof keyring>) => {
+	openVault(next);
+};
+
+const watchVaultKeyring = (listener: (current: typeof keyring) => void) =>
+	subscribe(() => listener(keyring));
+
 const closePrivateCategories = () => {
 	stopPrivateTimer();
 	notify();
@@ -148,6 +155,8 @@ const useVaultGeneration = () =>
 	useSyncExternalStore(subscribe, getVaultGeneration, getVaultGeneration);
 
 export {
+	adoptVaultKeyring,
+	watchVaultKeyring,
 	closeVault,
 	deferUnlock,
 	forgetPreviousKeys,
