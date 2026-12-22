@@ -1,14 +1,29 @@
 import { readDeviceLabel } from "business-logic-secure";
 import { formatRelativeTime } from "formatting-service";
-import { Monitor, Smartphone } from "lucide-react";
+import { Monitor, Puzzle, Smartphone } from "lucide-react";
 
 import { Button } from "@/components/ui";
 
 const MOBILE_PATTERN = /iPhone|iPad|Android|Mobile/;
 
+const readSessionIcon = ({
+	client,
+	userAgent,
+}: {
+	client: "web" | "extension";
+	userAgent: string | null;
+}) => {
+	if (client === "extension") {
+		return Puzzle;
+	}
+
+	return MOBILE_PATTERN.test(userAgent ?? "") ? Smartphone : Monitor;
+};
+
 const SessionRow: React.FC<{
 	session: {
 		id: string;
+		client: "web" | "extension";
 		userAgent: string | null;
 		ipAddress: string | null;
 		createdAt: string;
@@ -19,9 +34,7 @@ const SessionRow: React.FC<{
 	isDisabled: boolean;
 	onRevoke: (id: string) => void;
 }> = ({ session, isRevoking, isDisabled, onRevoke }) => {
-	const Icon = MOBILE_PATTERN.test(session.userAgent ?? "")
-		? Smartphone
-		: Monitor;
+	const Icon = readSessionIcon(session);
 	const activity = session.isCurrent
 		? "active now"
 		: `last active ${formatRelativeTime(session.lastActiveAt)}`;
@@ -35,7 +48,10 @@ const SessionRow: React.FC<{
 			<div className="min-w-0 flex-1">
 				<p className="flex items-center gap-2 text-sm font-medium">
 					<span className="truncate">
-						{readDeviceLabel(session.userAgent)}
+						{readDeviceLabel({
+							userAgent: session.userAgent,
+							client: session.client,
+						})}
 					</span>
 					{session.isCurrent && (
 						<span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-muted-foreground">

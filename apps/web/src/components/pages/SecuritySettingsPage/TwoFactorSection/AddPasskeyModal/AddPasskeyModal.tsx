@@ -17,7 +17,7 @@ const AddPasskeyForm: React.FC<{
 	const addPasskey = secure.user.useAddPasskey();
 
 	const [name, setName] = useState(() =>
-		readDeviceLabel(navigator.userAgent),
+		readDeviceLabel({ userAgent: navigator.userAgent, client: "web" }),
 	);
 	const [password, setPassword] = useState("");
 
