@@ -1,4 +1,10 @@
-export { assertOnline, isOfflineError, readErrorCause } from "./client";
+export {
+	assertOnline,
+	configureApi,
+	isOfflineError,
+	readErrorCause,
+	writeSessionToken,
+} from "./client";
 export {
 	categorySchema,
 	encryptedEntrySchema,
