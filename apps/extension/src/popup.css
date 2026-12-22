@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "ui/theme.css";
+
+@source "../../../packages/ui/src";
+@source "../../../packages/components-secure/src";
+
+#root {
+	display: flex;
+	flex-direction: column;
+	width: 360px;
+	height: 540px;
+}
