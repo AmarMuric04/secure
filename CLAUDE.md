@@ -179,8 +179,10 @@ Read the doc before touching its area (pointers, not imports):
   `UnlockScreen`, `VaultShell`, `OfflineBanner`).
 - `src/components/shared/`: components used by more than one page
   (`FormError`, `CodeInput`, `GoogleButton`, `AuthDivider`, …).
-- Unlike the stack file's shadcn/ui rules, `src/components/ui/` is a custom
-  shadcn-style kit, not CLI output. Import from `@/components/ui`. Not linted;
+- Components the extension also uses live in `packages/components-secure`;
+  their `src/components/shared/<Name>/index.ts` only re-exports them.
+- Unlike the stack file's shadcn/ui rules, the kit (`packages/ui`, re-exported
+  by `src/components/ui`) is custom, not CLI output. Import from `@/components/ui`. Not linted;
   keep edits minimal. If a component lacks a style you need, extend it with a
   prop.
 - Kit pieces with their own API: Button with `isLoading`,

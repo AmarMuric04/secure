@@ -6,11 +6,14 @@ Bun workspaces + Turborepo, laid out like Ledger.
 
 ```
 apps/web/                       the Vite app, its Vercel function (api/) and vercel.json
+apps/extension/                 the Chrome (MV3) extension: popup, keeper offscreen page, background worker
 packages/secure-api             the Hono backend: routes, Mongoose models, sessions, security primitives
 packages/business-logic-secure  query options and hooks (`secure`), vault session, derivations
 packages/secure-service         every browser → API call
 packages/crypto-service         browser crypto: key derivation, vault key wrapping, entry encryption, generators
 packages/formatting-service     date formatters
+packages/ui                     the shadcn-style kit, `cn` and the theme CSS (`ui/theme.css`), shared by both apps
+packages/components-secure      app components both apps use (`PendingState`, `FormError`, `CodeInput`, `SiteIcon`, …)
 packages/eslint-config-base     shared ESLint rules
 packages/eslint-config-react    React, hooks and router ESLint rules
 packages/typescript-config      base.json, react-library.json
@@ -20,9 +23,20 @@ Packages ship TypeScript source (`main`/`exports` point at `src`) with no build
 step. Vercel functions cannot load workspace packages, so `apps/web` bundles
 the API into `api/_lib/server.js` itself (`build:api`).
 
-Dependency direction: `apps/web` → `business-logic-secure` →
+Dependency direction: `apps/web`, `apps/extension` → `components-secure` →
+`ui`, and both apps → `business-logic-secure` →
 `secure-service`, `crypto-service`. The app never imports the services or the
 API package (enforced by ESLint).
+
+## Browser extension
+
+`cp apps/extension/.env.example apps/extension/.env.local` and set
+`VITE_API_URL` to the API origin; the manifest's `host_permissions` are built
+from it. `bun run build` (or `watch`) in `apps/extension`, then load
+`apps/extension/dist` unpacked from `chrome://extensions`. The extension signs
+in with a bearer token (`x-secure-client: extension`) instead of the cookie;
+the offscreen keeper page holds the vault keyring in memory until auto-lock and
+clears the clipboard.
 
 ## Local development
 
