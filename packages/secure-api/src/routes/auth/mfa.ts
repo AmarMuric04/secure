@@ -320,7 +320,7 @@ const mfaRoutes = factory
 			path: "/",
 			secure: true,
 		});
-		await startSession({ context, userId });
+		const sessionToken = await startSession({ context, userId });
 		await recordAudit({
 			context,
 			userId,
@@ -330,7 +330,10 @@ const mfaRoutes = factory
 			metadata: { mfaMethod: method },
 		});
 
-		return context.json({ user: toPublicUser(user) });
+		return context.json({
+			user: toPublicUser(user),
+			...(sessionToken ? { sessionToken } : {}),
+		});
 	});
 
 export { MFA_COOKIE, mfaRoutes, verifySecondFactor };

@@ -18,6 +18,9 @@ const callApi = ({
 	ip = "203.0.113.1",
 	cookie,
 	clientVersion,
+	client = "web",
+	sessionToken,
+	fetchSite,
 }: {
 	method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 	path: string;
@@ -25,14 +28,21 @@ const callApi = ({
 	ip?: string;
 	cookie?: string;
 	clientVersion?: number;
+	client?: "web" | "extension";
+	sessionToken?: string;
+	fetchSite?: string;
 }) =>
 	app.request(`/api${path}`, {
 		method,
 		headers: {
-			"x-secure-client": "web",
+			"x-secure-client": client,
 			"x-real-ip": ip,
 			"content-type": "application/json",
 			...(cookie ? { cookie } : {}),
+			...(sessionToken
+				? { authorization: `Bearer ${sessionToken}` }
+				: {}),
+			...(fetchSite ? { "sec-fetch-site": fetchSite } : {}),
 			...(clientVersion === undefined
 				? {}
 				: { "x-secure-client-version": String(clientVersion) }),

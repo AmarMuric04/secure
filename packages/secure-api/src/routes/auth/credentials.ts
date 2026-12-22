@@ -312,7 +312,7 @@ const credentialRoutes = factory
 			return context.json({ status: "mfa" as const, mfaToken });
 		}
 
-		await startSession({ context, userId });
+		const sessionToken = await startSession({ context, userId });
 		await recordAudit({
 			context,
 			userId,
@@ -324,6 +324,7 @@ const credentialRoutes = factory
 		return context.json({
 			status: "authenticated" as const,
 			user: toPublicUser(user),
+			...(sessionToken ? { sessionToken } : {}),
 		});
 	});
 

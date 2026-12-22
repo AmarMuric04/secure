@@ -36,7 +36,7 @@ const sessionRoutes = factory
 			expiresAt: { $gt: now },
 			absoluteExpiresAt: { $gt: now },
 		})
-			.select("userAgent ipAddress createdAt lastActiveAt")
+			.select("client userAgent ipAddress createdAt lastActiveAt")
 			.sort({ lastActiveAt: -1 })
 			.lean();
 

@@ -5,6 +5,12 @@ import { defineModel } from "../defineModel";
 const authSessionSchema = new Schema(
 	{
 		userId: { type: String, required: true },
+		client: {
+			type: String,
+			enum: ["web", "extension"],
+			default: "web",
+			required: true,
+		},
 		tokenHash: { type: String, required: true, unique: true },
 		userAgent: { type: String },
 		ipAddress: { type: String },
