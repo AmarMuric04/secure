@@ -27,7 +27,8 @@
 				"formatting-service",
 				"secure-api",
 				"secure-service",
-				"typescript-config"
+				"typescript-config",
+				"ui"
 			],
 			"dependencyTypes": [
 				"prod",

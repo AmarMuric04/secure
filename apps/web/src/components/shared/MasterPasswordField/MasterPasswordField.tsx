@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PasswordDots, Spinner } from "@/components/ui";
 import { useInputSelection } from "@/lib/useInputSelection";
-import { useTimedReveal } from "@/lib/useTimedReveal";
+import { useTimedReveal } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 const MasterPasswordField: React.FC<{

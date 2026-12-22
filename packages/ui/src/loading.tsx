@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "./cn";
 
 const SPINNER_TICKS = Array.from({ length: 8 }, (_, index) => index);
 

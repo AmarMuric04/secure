@@ -1,8 +1,8 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-import { useTimedReveal } from "@/lib/useTimedReveal";
-import { cn } from "@/lib/utils";
+import { useTimedReveal } from "./useTimedReveal";
+import { cn } from "./cn";
 
 interface InputProps extends React.ComponentProps<"input"> {
 	label?: string;
