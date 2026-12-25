@@ -100,6 +100,7 @@ const toAuthSession = ({
 }: {
 	session: {
 		_id: Types.ObjectId;
+		client?: "web" | "extension" | null;
 		userAgent?: string | null;
 		ipAddress?: string | null;
 		createdAt: Date;
@@ -108,6 +109,7 @@ const toAuthSession = ({
 	currentSessionId: string;
 }) => ({
 	id: session._id.toString(),
+	client: session.client ?? "web",
 	userAgent: session.userAgent ?? null,
 	ipAddress: session.ipAddress ?? null,
 	createdAt: session.createdAt.toISOString(),

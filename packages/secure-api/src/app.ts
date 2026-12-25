@@ -15,11 +15,11 @@ const rejectCrossSiteWrites = factory.createMiddleware(
 		const fetchSite = $context.req.header("sec-fetch-site");
 		const isCrossSite =
 			fetchSite !== undefined && fetchSite !== "same-origin";
+		const client = $context.req.header(CLIENT_HEADER);
+		const isTrustedWrite =
+			client === "extension" || (client === "web" && !isCrossSite);
 
-		if (
-			!SAFE_METHODS.has($context.req.method) &&
-			(isCrossSite || $context.req.header(CLIENT_HEADER) !== "web")
-		) {
+		if (!SAFE_METHODS.has($context.req.method) && !isTrustedWrite) {
 			throw apiError({
 				status: 403,
 				code: "FORBIDDEN",

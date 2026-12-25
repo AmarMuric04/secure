@@ -16,7 +16,7 @@ const PLATFORMS = [
 	{ pattern: /Linux/, name: "Linux" },
 ];
 
-const readDeviceLabel = (userAgent: string | null) => {
+const readBrowserLabel = (userAgent: string | null) => {
 	if (!userAgent) {
 		return "Unknown device";
 	}
@@ -32,6 +32,17 @@ const readDeviceLabel = (userAgent: string | null) => {
 		.filter(Boolean)
 		.join(" on ");
 };
+
+const readDeviceLabel = ({
+	userAgent,
+	client,
+}: {
+	userAgent: string | null;
+	client: "web" | "extension";
+}) =>
+	client === "extension"
+		? `Browser extension · ${readBrowserLabel(userAgent)}`
+		: readBrowserLabel(userAgent);
 
 const isEmailAddress = (value: string) => EMAIL_PATTERN.test(value.trim());
 

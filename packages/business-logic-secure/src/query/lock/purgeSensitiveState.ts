@@ -1,10 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { writeSessionToken } from "secure-service";
 
 import { closeVault } from "../../vaultSession";
 import { clearAccountData } from "../auth/clearAccountData";
 import { announceVaultEvent } from "./vaultChannel";
 
-const SENSITIVE_QUERY_ROOTS = new Set<unknown>(["vault", "pwnedRange", "mfaSetup"]);
+const SENSITIVE_QUERY_ROOTS = new Set<unknown>([
+	"vault",
+	"pwnedRange",
+	"mfaSetup",
+]);
 
 const purgeSensitiveState = (queryClient: QueryClient) => {
 	closeVault();
@@ -30,6 +35,7 @@ const lockVault = (queryClient: QueryClient) => {
 const endSignedInState = async (queryClient: QueryClient) => {
 	purgeSensitiveState(queryClient);
 	await clearAccountData(queryClient);
+	await writeSessionToken(null);
 };
 
 const signOutEverywhere = async (queryClient: QueryClient) => {
@@ -37,9 +43,4 @@ const signOutEverywhere = async (queryClient: QueryClient) => {
 	announceVaultEvent("signed-out");
 };
 
-export {
-	endSignedInState,
-	lockVault,
-	purgeSensitiveState,
-	signOutEverywhere,
-};
+export { endSignedInState, lockVault, purgeSensitiveState, signOutEverywhere };

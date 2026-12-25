@@ -4,7 +4,7 @@ export {
 	generateTotpCode,
 	parseTotpSecret,
 } from "crypto-service";
-export { readErrorCause } from "secure-service";
+export { configureApi, readErrorCause } from "secure-service";
 
 export * from "./query/auth/queryOptions";
 export * from "./query/demo";

@@ -12,6 +12,23 @@ const HOUR_MS = 60 * 60 * 1_000;
 const IDLE_TIMEOUT_MS = 7 * 24 * HOUR_MS;
 const ABSOLUTE_TIMEOUT_MS = 30 * 24 * HOUR_MS;
 const TOUCH_INTERVAL_MS = HOUR_MS;
+const CLIENT_HEADER = "x-secure-client";
+const BEARER_PREFIX = "Bearer ";
+
+const readClient = (context: Context) =>
+	context.req.header(CLIENT_HEADER) === "extension" ? "extension" : "web";
+
+const readSessionToken = (context: Context) => {
+	if (readClient(context) === "web") {
+		return getCookie(context, SESSION_COOKIE, "host");
+	}
+
+	const authorization = context.req.header("authorization");
+
+	return authorization?.startsWith(BEARER_PREFIX)
+		? authorization.slice(BEARER_PREFIX.length)
+		: undefined;
+};
 
 const startSession = async ({
 	context,
@@ -23,9 +40,11 @@ const startSession = async ({
 	const token = createToken();
 	const now = Date.now();
 	const absoluteExpiresAt = new Date(now + ABSOLUTE_TIMEOUT_MS);
+	const client = readClient(context);
 
 	await AuthSessionModel.create({
 		userId,
+		client,
 		tokenHash: hashToken(token),
 		userAgent: getUserAgent(context),
 		ipAddress: getClientIp(context),
@@ -39,6 +58,10 @@ const startSession = async ({
 		{ lastLoginAt: new Date(now), lastActiveAt: new Date(now) },
 	);
 
+	if (client === "extension") {
+		return token;
+	}
+
 	setCookie(context, SESSION_COOKIE, token, {
 		prefix: "host",
 		path: "/",
@@ -47,10 +70,12 @@ const startSession = async ({
 		sameSite: "Strict",
 		maxAge: ABSOLUTE_TIMEOUT_MS / 1_000,
 	});
+
+	return null;
 };
 
 const findSession = async (context: Context) => {
-	const token = getCookie(context, SESSION_COOKIE, "host");
+	const token = readSessionToken(context);
 
 	if (!token) {
 		return null;
@@ -59,6 +84,10 @@ const findSession = async (context: Context) => {
 	const now = Date.now();
 	const session = await AuthSessionModel.findOne({
 		tokenHash: hashToken(token),
+		client:
+			readClient(context) === "extension"
+				? "extension"
+				: { $ne: "extension" },
 		expiresAt: { $gt: new Date(now) },
 		absoluteExpiresAt: { $gt: new Date(now) },
 	}).lean();
@@ -86,10 +115,14 @@ const findSession = async (context: Context) => {
 };
 
 const endSession = async (context: Context) => {
-	const token = getCookie(context, SESSION_COOKIE, "host");
+	const token = readSessionToken(context);
 
 	if (token) {
 		await AuthSessionModel.deleteOne({ tokenHash: hashToken(token) });
+	}
+
+	if (readClient(context) === "extension") {
+		return;
 	}
 
 	deleteCookie(context, SESSION_COOKIE, {

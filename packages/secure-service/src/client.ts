@@ -10,6 +10,31 @@ const OFFLINE_WRITE_MESSAGE =
 const OFFLINE_READ_MESSAGE =
 	"You're offline. Check your connection and try again.";
 
+let apiConfig: {
+	baseUrl: string;
+	client: "web" | "extension";
+	sessionTokenStore: {
+		read: () => Promise<string | null>;
+		write: (token: string | null) => Promise<void>;
+	} | null;
+} = { baseUrl: "", client: "web", sessionTokenStore: null };
+
+const configureApi = (config: typeof apiConfig) => {
+	apiConfig = config;
+};
+
+const writeSessionToken = async (token: string | null) => {
+	await apiConfig.sessionTokenStore?.write(token);
+};
+
+const readAuthorizationHeader = async () => {
+	const token = await apiConfig.sessionTokenStore?.read();
+
+	return Object.fromEntries(
+		token ? [["Authorization", `Bearer ${token}`]] : [],
+	);
+};
+
 const errorBodySchema = z.object({
 	error: z.object({ code: z.string(), message: z.string() }),
 });
@@ -31,7 +56,7 @@ const sendRequest = async ({
 	init: RequestInit & { method: string };
 }) => {
 	try {
-		return await fetch(path, init);
+		return await fetch(`${apiConfig.baseUrl}${path}`, init);
 	} catch (error) {
 		if (error instanceof TypeError) {
 			throw createOfflineError(
@@ -64,10 +89,11 @@ const requestApi = async <Schema extends z.ZodType>({
 		path,
 		init: {
 			method,
-			credentials: "same-origin",
+			credentials: apiConfig.client === "web" ? "same-origin" : "omit",
 			headers: {
-				"x-secure-client": "web",
+				"x-secure-client": apiConfig.client,
 				"x-secure-client-version": String(CLIENT_VERSION),
+				...(await readAuthorizationHeader()),
 				...(body === undefined
 					? {}
 					: { "Content-Type": "application/json" }),
@@ -112,4 +138,11 @@ const readErrorCause = (error: unknown) => {
 const isOfflineError = (error: unknown) =>
 	readErrorCause(error)?.code === OFFLINE_ERROR_CODE;
 
-export { assertOnline, isOfflineError, readErrorCause, requestApi };
+export {
+	assertOnline,
+	configureApi,
+	isOfflineError,
+	readErrorCause,
+	requestApi,
+	writeSessionToken,
+};
