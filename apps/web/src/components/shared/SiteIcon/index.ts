@@ -1,1 +1,1 @@
-export { SiteIcon } from "./SiteIcon";
+export { SiteIcon } from "components-secure";

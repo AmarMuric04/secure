@@ -1,1 +1,1 @@
-export * from "./Wordmark";
+export { Wordmark } from "components-secure";

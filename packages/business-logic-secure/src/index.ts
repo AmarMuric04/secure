@@ -13,4 +13,5 @@ export * from "./query/user/queryOptions";
 export * from "./query/vault/queryOptions";
 export { secure } from "./secure";
 export { readSessionHint } from "./sessionHint";
+export { adoptVaultKeyring, watchVaultKeyring } from "./vaultSession";
 export * from "./service";

@@ -1,1 +1,1 @@
-export { VaultSearchInput } from "./VaultSearchInput";
+export { VaultSearchInput } from "components-secure";

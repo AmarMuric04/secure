@@ -1,1 +1,1 @@
-export { QueryErrorState } from "./QueryErrorState";
+export { QueryErrorState } from "components-secure";

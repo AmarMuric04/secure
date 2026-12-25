@@ -1,1 +1,1 @@
-export { PendingState } from "./PendingState";
+export { PendingState } from "components-secure";

@@ -1,1 +1,1 @@
-export * from "./VaultMark";
+export { VaultMark } from "components-secure";

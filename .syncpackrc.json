@@ -21,13 +21,15 @@
 			],
 			"dependencies": [
 				"business-logic-*",
+				"components-secure",
 				"crypto-service",
 				"eslint-config-base",
 				"eslint-config-react",
 				"formatting-service",
 				"secure-api",
 				"secure-service",
-				"typescript-config"
+				"typescript-config",
+				"ui"
 			],
 			"dependencyTypes": [
 				"prod",
